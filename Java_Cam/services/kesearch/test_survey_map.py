@@ -258,7 +258,8 @@ class SurveyMapTest(unittest.TestCase):
         leaf = {**root, "id":"diagram-method", "parentId":root["id"], "label":"Dense retrieval", "evidence":[ev],
                 "papers":[{"referenceId":"r1", "evidence":{**ev, "text":"Dense retrieval · Smith [1]"}}]}
         printed = [root, leaf]
-        def verify(model, instruction, records, *, tokens):
+        def verify(model, instruction, records, images, *, tokens):
+            self.assertEqual(images, [])
             row = next(c for c in records["categories"] if c["id"] == leaf["id"])
             source = next(key for key, text in row["passages"].items() if self.dense in text)
             return {"matches": {root["id"]: "invented-source", leaf["id"]: source}}
@@ -407,7 +408,7 @@ class SurveyMapTest(unittest.TestCase):
         self.save()
         figure = {"id": "local-diagram", "label": "Reranking losses", "parentId": None, "relation": "分类",
                   "origin": "author", "evidence": [], "papers": []}
-        with patch("survey_map._figure_tree", return_value=([figure], None)):
+        with patch("survey_map._figure_tree", return_value=([figure], None, None, None)):
             nodes = build_survey_map(self.folder)["nodes"]
         leaves = [n for n in nodes if n["label"] == "Error analysis"]
         self.assertEqual(len({n["parentId"] for n in leaves}), 2)

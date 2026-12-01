@@ -1,5 +1,5 @@
 """Adapt a PDF text layer to the existing offline Deal_survey processing pipeline."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import re
@@ -18,6 +18,48 @@ from ieee_references import restore_ieee_titles
 from reference_sources import apply_reference_sources
 
 NUMBERED_HEADING = re.compile(r"^(?:\d{1,2}(?:\.\d{1,2})*[.)]?\s+[A-Z\u3400-\u9fff]|第.{1,8}[章节])")
+ENTRY_YEAR = re.compile(r"(?:\.\s+|\()(?:19|20)\d{2}[a-z]?\)?\.\s+\S")
+
+
+def _hanging_entries(page, lines, start):
+    """Split unnumbered author–year bibliographies at their printed hanging indents."""
+    if not ENTRY_YEAR.search(" ".join(lines[start:])):
+        return {}
+    positions = []
+
+    def visit(text, cm, tm, _font, _size):
+        if text.strip():
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            if not positions or abs(positions[-1][1] - y) > .15:
+                positions.append((round(x), y))
+
+    page.extract_text(visitor_text=visit)
+    # Apply coordinates only when they correspond one-to-one to the original
+    # extracted baselines. Multi-column PDFs may have a different reading order.
+    offsets = [i for i, text in enumerate(lines) if text.strip()]
+    if len(positions) != len(offsets):
+        return {}
+    left = {i: x for i, (x, _) in zip(offsets, positions) if i >= start}
+    counts = Counter(left.values())
+    margins = [x for x, count in counts.items() if count >= 2 and
+               any(counts.get(x + indent, 0) >= 2 for indent in range(5, 19))]
+    starts = [i for i, x in left.items() if any(abs(x-margin) <= 1 for margin in margins)]
+    entries = {}
+    for begin, end in zip(starts, [*starts[1:], len(lines)]):
+        # Some PDFs print a page number below the last reference.
+        while end > begin and (not lines[end-1].strip() or lines[end-1].strip().isdecimal()):
+            end -= 1
+        raw = " ".join(" ".join(lines[begin:end]).split())
+        if raw and raw[0].isupper() and len(ENTRY_YEAR.findall(raw)) == 1:
+            entries[begin] = (end, raw)
+    # A table can share the same margins. Require every group to have the
+    # author/year boundary before replacing a page's normal text segmentation.
+    if len(entries) < 2 or len(entries) != len(starts):
+        return {}
+    if any(lines[i].strip() and not lines[i].strip().isdecimal() for i in range(start, starts[0])):
+        return {}
+    return entries
 
 
 def write_extracted_archive(pdf, reader, archive, title):
@@ -29,6 +71,7 @@ def write_extracted_archive(pdf, reader, archive, title):
     pages = []
     any_heading = False
     characters = 0
+    in_references = False
     for page_no, page in enumerate(reader.pages, 1):
         lines = (page.extract_text() or "").replace("\x00", "").splitlines()
         characters += sum(len(line) for line in lines)
@@ -40,7 +83,20 @@ def write_extracted_archive(pdf, reader, archive, title):
             if paragraph:
                 page_blocks.append({"type": "text", "text": "\n".join(paragraph), "page_idx": page_no - 1})
                 paragraph.clear()
-        for line in lines:
+        ref_heading = next((i for i, line in enumerate(lines) if REF_HEADING.fullmatch(line.strip())), None)
+        entries = {}
+        if ref_heading is not None or in_references:
+            entries = _hanging_entries(page, lines, ref_heading + 1 if ref_heading is not None else 0)
+        in_references = bool(entries) or ref_heading is not None
+        skip_until = 0
+        for i, line in enumerate(lines):
+            if i < skip_until:
+                continue
+            if i in entries:
+                flush()
+                skip_until, entry = entries[i]
+                page_blocks.append({"type": "ref_text", "text": entry, "page_idx": page_no - 1})
+                continue
             line = line.strip()
             if not line:
                 flush()

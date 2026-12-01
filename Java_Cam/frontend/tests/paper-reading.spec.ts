@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/test'
 import { pdfAt } from './pdf'
 
+test('清理缓存后，带馆藏编号的旧书签可以重新打开论文', async ({page}) => {
+  const id = '87044c41784c53eeae34b49dba2b31e9'
+  const paper = '2401.01313'
+  let reads = 0
+  await page.route('**/api/jobs/' + id, route => route.fulfill({status:404, body:''}))
+  await page.route('**/api/papers/read', route => {
+    expect(route.request().postDataJSON()).toEqual({paper_id:paper})
+    reads++
+    return route.fulfill({json:{id, paper_id:paper, title:'Hallucination Mitigation', status:'running',
+      stage:'download', message:'正在获取馆藏 PDF', has_reader:false, has_pdf:false}})
+  })
+  await page.goto('/reader.html?' + new URLSearchParams({job:id, surveyId:paper, page:'2'}))
+  await expect(page.locator('.status-filename')).toHaveText('Hallucination Mitigation')
+  expect(new URL(page.url()).searchParams.get('page')).toBe('2')
+  expect(reads).toBe(1)
+})
+
+test('任务查询暂时失败时，旧书签保留原任务并提示重连', async ({page}) => {
+  const id = '87044c41784c53eeae34b49dba2b31e9'
+  let reads = 0
+  await page.route('**/api/jobs/' + id, route => route.fulfill({status:503, json:{error:'解析服务暂时离线'}}))
+  await page.route('**/api/papers/read', route => { reads++; return route.abort() })
+  await page.goto('/reader.html?' + new URLSearchParams({job:id, surveyId:'2401.01313'}))
+  await expect(page.locator('.landing-message')).toHaveText('解析服务暂时离线')
+  await expect(page.getByRole('button', {name:'重新连接'})).toBeVisible()
+  expect(reads).toBe(0)
+})
+
 test('单篇精读箭头打开同篇任务，失败可重试，解析完成可查看引用', async ({ page }, info) => {
   const paperId = 'doi:10.1002/widm.1534'
   const topic = 'mathematical-logical-reasoning'

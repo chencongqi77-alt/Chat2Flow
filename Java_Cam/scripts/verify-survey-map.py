@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild four local survey maps offline and repeat the figure-based example with all figures removed.
+"""Rebuild five local survey maps offline, including two author figures and a figure removal check.
 
 Run with the KESearch Python dependencies installed: python scripts/verify-survey-map.py
 """
@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 FIGURE_PAPER = "2311.05232"
+MITIGATION_PAPER = "2401.01313"
 # Direct parent/child relationships checked against the printed surveys.
 BODY_EDGES = {
     "2402.06853": {
@@ -38,6 +39,55 @@ BODY_EDGES = {
                                    "Mitigating Inference-related Hallucination"],
     },
 }
+PAPERS = (*BODY_EDGES, MITIGATION_PAPER)
+
+# Figure 1, physical page 2. Each printed method is paired with a distinctive
+# title fragment from its bibliography, independently of the reader's reference IDs.
+MITIGATION_METHODS = {
+    "Before Generation": [
+        ("LLM-Augmenter", "Check your facts and try again"), ("FreshPrompt", "FreshLLMs: Refreshing"),
+    ],
+    "During Generation": [
+        ("Knowledge Retrieval", "A stitch in time saves nine"),
+        ("Decompose-and Query framework (D&Q)", "A step closer to comprehensive answers"),
+        ("EVER", "EVER: Mitigating hallucination"),
+    ],
+    "After Generation": [
+        ("RARR", "RARR: Researching and revising"),
+        ("High Entropy Word Spotting and Replacement", "The troubling emergence of hallucination"),
+    ],
+    "End-to-End": [("Retrieval-Augmented Generation (RAG)", "Retrieval-augmented generation for knowledge-intensive")],
+    "Self Refinement through Feedback and Reasoning": [
+        ("Prompting GPT-3 To Be Reliable", "Prompting GPT-3 to be reliable"),
+        ("ChatProtect", "Self-contradictory hallucinations"),
+        ("Self-Reflection Methodology", "Towards mitigating hallucination in large language models via self"),
+        ("Structured Comparative reasoning", "On what basis? Predicting text preference"),
+        ("Mind’s Mirror", "Mind’s mirror: Distilling self-evaluation"),
+        ("DRESS", "DRESS: Instructing large vision-language models"),
+        ("MixAlign", "The knowledge alignment problem"),
+        ("CoVe", "Chain-of-verification reduces hallucination"),
+        ("CoNLI", "Chain of natural language inference"),
+    ],
+    "Prompt Tuning": [("UPRISE", "Universal prompt retrieval"), ("SynTra", "Teaching language models to hallucinate less")],
+    "Introducing New Decoding Strategy": [
+        ("CAD", "Trusting your evidence"), ("DoLa", "Decoding by contrasting layers"),
+        ("Inference-Time Intervention (ITI)", "Eliciting truthful answers"),
+    ],
+    "Utilization of Knowledge Graph": [("RHO", "Reducing hallucination in open-domain dialogues"),
+                                      ("FLEEK", "Factual error detection and correction")],
+    "Introducing Faithfulness based Loss Function": [
+        ("THAM Framework", "Information-theoretic text hallucination reduction"),
+        ("Loss Weighting Method", "Detecting and mitigating hallucinations in multilingual summarisation"),
+    ],
+    "Supervised Finetuning": [
+        ("Knowledge Injection and Teacher-Student Approach", "Estimation and reduction of hallucinations"),
+        ("HAR", "Hallucination augmented recitations"),
+        ("Fine-tuning Language Models for Factuality", "Finetuning language models for factuality"),
+        ("BEINFO", "Improving factuality of information-seeking dialogue"),
+        ("R-Tuning", "Teaching large language models to refuse unknown questions"),
+        ("TWEAK", "Think while you write"),
+    ],
+}
 
 
 def check(condition, message):
@@ -55,13 +105,43 @@ def locate(workspace):
     for manifest in sorted(workspace.glob("*/job.json")):
         job = json.loads(manifest.read_text())
         paper = job.get("paper_id")
-        if paper in BODY_EDGES and all((manifest.parent / path).is_file() for path in required):
+        if paper in PAPERS and all((manifest.parent / path).is_file() for path in required):
             jobs[paper] = manifest.parent
-    missing = [paper for paper in BODY_EDGES if paper not in jobs]
+    missing = [paper for paper in PAPERS if paper not in jobs]
     if missing:
         raise SystemExit(f"缺少本地解析样本 {', '.join(missing)}。请先在阅读器完成这些论文的解析，"
                          f"或用 --workspace 指定含完整解析产物的目录。当前目录为 {workspace}")
     return jobs
+
+
+def verify_mitigation_figure(result, refs):
+    check(result.get("rootLabel") == "Hallucination Mitigation Techniques in LLMs", "Figure 1 root title changed")
+    figure = next((ev for ev in result["figures"] if ev["page"] == 2 and re.match(r"Figure\s+1\b", ev["text"], re.I)), None)
+    check(figure, "missing Figure 1 on physical page 2")
+    children = defaultdict(list)
+    labels = {n["id"]: re.sub(r"\s*\(§[\d.]+\)$", "", n["label"]) for n in result["nodes"]}
+    nodes = {}
+    for node in result["nodes"]:
+        label = labels[node["id"]]
+        nodes[label] = node
+        children[labels.get(node["parentId"])].append(label)
+    hierarchy = {
+        None: ["Prompt Engineering", "Developing Models"],
+        "Prompt Engineering": ["Retrieval Augmented Generation", "Self Refinement through Feedback and Reasoning", "Prompt Tuning"],
+        "Retrieval Augmented Generation": ["Before Generation", "During Generation", "After Generation", "End-to-End"],
+        "Developing Models": ["Introducing New Decoding Strategy", "Utilization of Knowledge Graph",
+                              "Introducing Faithfulness based Loss Function", "Supervised Finetuning"],
+    }
+    check(dict(children) == hierarchy, f"Figure 1 hierarchy changed: {dict(children)}")
+    for label, expected in MITIGATION_METHODS.items():
+        papers = [p for p in nodes[label]["papers"] if p["origin"] == "figure"]
+        check(len(papers) == len(expected), f"{label}: expected {len(expected)} printed methods, got {len(papers)}")
+        for paper, (method, title) in zip(papers, expected):
+            ev = paper["evidence"]
+            check(paper.get("methodLabel") == method, f"{label}: missing or reordered printed method {method}")
+            check(all(ev.get(k) == figure[k] for k in ("kind", "page", "blockIndex", "sectionId")) and key(method) in key(ev["text"]),
+                  f"{method}: missing original label or Figure 1 location")
+            check(key(title) in key(refs[paper["referenceId"]]["title"]), f"{method}: wrong bibliography entry")
 
 
 def verify(folder, paper, figure):
@@ -129,7 +209,10 @@ def verify(folder, paper, figure):
                     check(any(q and (q in quote or quote in q) for q in matches),
                           f"reference {rid} has no matching citation at {label} {loc}")
 
-    if figure:
+    if paper == MITIGATION_PAPER:
+        verify_mitigation_figure(result, refs)
+        anchors = "Figure 1 两条主分支、RAG 四阶段及 32 个方法的书目归属"
+    elif figure:
         roots = [node["label"] for node in nodes if node["parentId"] is None]
         check(roots == ["Hallucination Causes (§3)", "Hallucination Detection and Benchmarks(§4)",
                         "Hallucination Mitigation (§5)"], "original figure branches changed")
@@ -154,11 +237,11 @@ def main():
     jobs = locate(parser.parse_args().workspace.resolve())
     sys.dont_write_bytecode = True
     sys.path[:0] = [str(ROOT / "services/kesearch"), str(ROOT / "reference/KESearch/Deal_survey/src")]
-    for paper in BODY_EDGES:
+    for paper in PAPERS:
         job = jobs[paper]
         try:
             # build_survey_map and expand_survey_map run without a model and only read original inputs.
-            verify(job, paper, figure=paper == FIGURE_PAPER)
+            verify(job, paper, figure=paper in (FIGURE_PAPER, MITIGATION_PAPER))
             if paper == FIGURE_PAPER:
                 with TemporaryDirectory() as temp:
                     reader = json.loads((job / "reader.json").read_text())

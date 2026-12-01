@@ -16,6 +16,7 @@ const SurveyMapInspector=lazy(()=>import('./SurveyMapInspector'))
 const ResearchEvolution=lazy(()=>import('./ResearchEvolution'))
 const tabs={pdf:'原文阅读',references:'综述导图',evolution:'研究演进'} as const
 type Tab=keyof typeof tabs
+type Outline = {pages:number; sections:Section[]; aliases?:Record<string,string>}
 
 function readTab():Tab {
   const name=new URL(location.href).searchParams.get('tab') || 'pdf'
@@ -42,9 +43,11 @@ function Knowledge({job}:{job:Job}) {
     page:readPage(), sectionId:new URL(location.href).searchParams.get('section'),
   }))
   const [target,setTarget]=useState<{page:number; box?:PageBox}>(()=>({page:readPage()}))
-  const [outline,setOutline]=useState<{pages:number;sections:Section[]}|null>(null)
+  const [outline,setOutline]=useState<Outline|null>(null)
   const sections=outline?.sections ?? []
   const pages=outline?.pages ?? 0
+  const aliases=outline?.aliases
+  const visibleId=useCallback((id?:string|null)=>id ? (aliases?.[id] ?? id) : undefined,[aliases])
   const [graphSectionId,setGraphSectionId]=useState<string|null>(()=>new URL(location.href).searchParams.get('chapter'))
   const [conceptId,setConceptId]=useState<string|null|undefined>(()=>new URL(location.href).searchParams.get('concept') ?? undefined)
   const [browseChapter,setBrowseChapter]=useState(Boolean(graphSectionId && !conceptId))
@@ -52,8 +55,8 @@ function Knowledge({job}:{job:Job}) {
   const survey=useSurveyMap(job.id, tab==='references' && job.has_reader)
   const map=survey.map
   const chapterConcepts=useMemo(()=> graphSectionId ? map?.nodes.filter(n=>
-    n.evidence.some(e=>e.sectionId===graphSectionId) || n.papers.some(p=>p.evidence.sectionId===graphSectionId)) ?? [] : [],
-    [map,graphSectionId])
+    n.evidence.some(e=>visibleId(e.sectionId)===visibleId(graphSectionId)) || n.papers.some(p=>visibleId(p.evidence.sectionId)===visibleId(graphSectionId))) ?? [] : [],
+    [map,graphSectionId,visibleId])
   const defaultConcept=useMemo(()=>{
     if (!map) return
     const parents=new Set(map.nodes.map(n=>n.parentId))
@@ -87,7 +90,7 @@ function Knowledge({job}:{job:Job}) {
     })
   },[outlineOpen,inspectorOpen])
   const [assistance,setAssistance]=useState<AssistanceTab>('citations')
-  const citations=useReadingCitations(job)
+  const citations=useReadingCitations(job, aliases)
   const blocks=citations.data?.blocks
   const blocksByPage=useMemo(()=>{
     const grouped=new Map<number,ReadingCitations['blocks']>()
@@ -100,13 +103,13 @@ function Knowledge({job}:{job:Job}) {
   },[blocks])
   const firstBlock=blocksByPage.get(page)?.[0]
   // The first text on a page may continue the previous section before the next heading.
-  const activeSection=sections.find(s=>s.id===sectionId)
+  const activeSection=sections.find(s=>s.id===visibleId(sectionId))
     ?? sections.find(s=>s.id===firstBlock?.sectionId)
     ?? sections.find(s=>s.page===page)
     ?? sections.filter(s=>s.page!=null && s.page<page).at(-1)
   const conceptSection=graphSectionId ?? concept?.papers.find(p=>p.referenceId===mapPaper)?.evidence.sectionId
     ?? (concept?.evidence.find(e=>e.kind==='text') ?? concept?.evidence[0])?.sectionId
-  const panelSection=tab==='references' ? sections.find(s=>s.id===conceptSection) : activeSection
+  const panelSection=tab==='references' ? sections.find(s=>s.id===visibleId(conceptSection)) : activeSection
   const nextSection=panelSection && sections.slice(sections.indexOf(panelSection)+1)
     .find(s=>citations.data?.sections[s.id]?.some(ref=>citations.data?.references[ref.id]))
   useLayoutEffect(()=>{
@@ -125,11 +128,12 @@ function Knowledge({job}:{job:Job}) {
     if(!job.has_reader) return
     const abort=new AbortController()
     setOutlineError('')
-    getJson<{pages:number;sections:Section[]}>(prefix+'/outline',abort.signal)
+    getJson<Outline>(prefix+'/outline',abort.signal)
       .then(r=>{
         if(abort.signal.aborted) return
         setOutline(r)
-        const chapter=r.sections.find(section=>section.id===initialChapter.current)
+        const id=initialChapter.current
+        const chapter=r.sections.find(section=>section.id===(id && (r.aliases?.[id] ?? id)))
         initialChapter.current=null
         if(chapter?.page && readPage()===1) {
           setTarget({page:chapter.page})
@@ -240,7 +244,7 @@ function Knowledge({job}:{job:Job}) {
   }
   const selectedPaper=selection && citations.data?.references[selection.id]
   const citedIn=selection ? sections.filter(s=>citations.data?.sections[s.id]?.some(ref=>ref.id===selection.id)) : []
-  const evidenceSection=citedIn.find(s=>s.id===selection?.sectionId) ?? citedIn[0]
+  const evidenceSection=citedIn.find(s=>s.id===visibleId(selection?.sectionId)) ?? citedIn[0]
   const quotes=(selection && evidenceSection && citations.data?.sections[evidenceSection.id]?.find(ref=>ref.id===selection.id)?.quotes) || []
   const waiting=<p role="status" className="knowledge-empty">{job.message || '正在整理章节与引用。'}</p>
   const OutlineIcon=outlineOpen?PanelLeftClose:PanelLeftOpen

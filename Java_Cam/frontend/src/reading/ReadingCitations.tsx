@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useMemo, useState} from 'react'
 import {ArrowRight} from 'lucide-react'
 import type {Job, Section} from './types'
 import {getJson} from '../api'
@@ -14,7 +14,26 @@ export type ReadingCitations = {
   sections:Record<string, SectionReference[]>
   blocks:{blockIndex:number; page:number; sectionId:string; box:PageBox}[]
 }
-export function useReadingCitations(job:Job) {
+function groupVisibleSections(data?:ReadingCitations, aliases?:Record<string,string>) {
+  if (!data || !aliases || !Object.keys(aliases).length) return data
+  const sections = {...data.sections}
+  for (const [hidden, owner] of Object.entries(aliases)) {
+    const hiddenRefs = sections[hidden] ?? []
+    delete sections[hidden]
+    if (!hiddenRefs.length) continue
+    const refs = new Map((sections[owner] ?? []).map(r => [r.id, r]))
+    for (const ref of hiddenRefs) {
+      const same = refs.get(ref.id)
+      refs.set(ref.id, same ? {...ref, quotes:[...same.quotes, ...ref.quotes]} : ref)
+    }
+    sections[owner] = [...refs.values()]
+  }
+  const blocks = data.blocks.map(block => aliases[block.sectionId] ?
+    {...block, sectionId:aliases[block.sectionId]} : block)
+  return {...data, sections, blocks}
+}
+
+export function useReadingCitations(job:Job, aliases?:Record<string,string>) {
   const [data, setData] = useState<ReadingCitations>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -28,7 +47,8 @@ export function useReadingCitations(job:Job) {
       .catch(error => {if (!request.signal.aborted) setError(error.message)})
     return () => request.abort()
   }, [job.id, job.has_reader, checking, job.link_check?.checked_at, attempt])
-  return {data, error, retry:() => setAttempt(n => n + 1)}
+  const grouped = useMemo(() => groupVisibleSections(data, aliases), [data, aliases])
+  return {data:grouped, error, retry:() => setAttempt(n => n + 1)}
 }
 
 export function CitationHeading({title, section, count}:{title:string; section?:Section; count?:number}) {

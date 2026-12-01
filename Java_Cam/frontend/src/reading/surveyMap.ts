@@ -16,6 +16,7 @@ export type SurveyPaper = {
   evidence:SurveyEvidence
   origin?:'figure'|'survey'|'supplement'
   citationLabel?:string
+  methodLabel?:string
   findings?:{label:string; relation:string; text:string; url:string; title:string; section:'abstract'|'fulltext'; page?:number}[]
 }
 

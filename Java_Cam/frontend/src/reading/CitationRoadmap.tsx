@@ -130,14 +130,16 @@ function PaperColumn({node,references,paperId,onSelect,tone,nodeProps}:Pick<Prop
     className="roadmap-paper-column" data-tone={tone}>
     {node.papers.map(paper=>{
       const {number,title} = surveyPaperDetails(paper,references?.[paper.referenceId])
-      return <button type="button" key={paper.referenceId} className="roadmap-paper" title={title}
-        aria-label={'查看文献依据：'+title} {...nodeProps(paperNodeKey(node.id,paper.referenceId))}
+      const label = paper.methodLabel || title
+      return <button type="button" key={paper.referenceId} className="roadmap-paper" title={label===title ? title : label+'\n'+title}
+        aria-label={'查看文献依据：'+label} aria-description={label===title ? undefined : title}
+        {...nodeProps(paperNodeKey(node.id,paper.referenceId))}
         data-parent={node.id} data-reference-id={paper.referenceId} data-origin={paper.origin}
         aria-current={paperId===paper.referenceId || undefined} onClick={()=>onSelect(node,paper.referenceId)}>
         <span className="roadmap-paper-icon"><FileText size={16} aria-hidden="true"/></span>
         <span className="roadmap-paper-content">
           <span className="roadmap-paper-meta">{paper.year && <b>{paper.year}</b>}{number!=null && <span>[{number}]</span>}<span>{paperOrigin(paper)}</span></span>
-          <strong>{title}</strong>
+          <strong>{label}</strong>
         </span>
       </button>
     })}
@@ -171,14 +173,22 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
 
   // A bookmark or outline selection can target a concept several levels down.
   useLayoutEffect(() => {
-    if (!selectedId || !byId.has(selectedId)) return
-    if (clicked.current === selectedId) {clicked.current = null; return}
+    const selected = selectedId ? byId.get(selectedId) : undefined
+    if (!selected) {clicked.current = null; return}
+    const manual = clicked.current === selected.id && !paperId
+    const first = manual ? byId.get(selected.parentId ?? '') : selected
     const ancestors = new Set<string>()
-    for (let current = byId.get(selectedId); current && !ancestors.has(current.id); current = byId.get(current.parentId ?? '')) {
+    for (let current = first; current && !ancestors.has(current.id); current = byId.get(current.parentId ?? '')) {
       ancestors.add(current.id)
     }
-    navigation.current = {id:selectedId,children:true,center:true,paperId}
-    setExpanded(previous => new Set([...previous,...ancestors]))
+    if (!manual) {
+      clicked.current = null
+      navigation.current = {id:selected.id,children:true,center:true,paperId}
+    }
+    // A worker refresh may replace the tree. Reveal any new ancestors while
+    // respecting a disclosure the reader has explicitly closed.
+    setExpanded(previous => manual && [...ancestors].every(id=>previous.has(id))
+      ? previous : new Set([...previous,...ancestors]))
   },[selectedId,byId,paperId])
 
   useLayoutEffect(()=>{
@@ -194,14 +204,11 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
     return ()=>observer.disconnect()
   },[selectedId,paperId])
 
-  function select(node:SurveyNode, hasChildren:boolean) {
-    clicked.current = hasChildren ? node.id : null
+  function select(node:SurveyNode, currentlyOpen:boolean|undefined) {
+    clicked.current = node.id
     onSelect(node)
-    if (!hasChildren) {
-      if (selectedId===node.id && host.current) reveal(host.current,camera.current,{id:node.id,children:true,center:true})
-      return
-    }
-    const open = !expanded.has(node.id)
+    if (currentlyOpen === undefined) return
+    const open = !currentlyOpen
     navigation.current = {id:node.id,children:open}
     setExpanded(previous => {
       const next = new Set(previous)
@@ -212,14 +219,14 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
   }
 
   const selected = selectedId ? byId.get(selectedId) : undefined
-  const paperLeaf = selected && !children.has(selected.id) && selected.papers.length ? selected : undefined
+  const paperLeaf = selected && expanded.has(selected.id) && !children.has(selected.id) && selected.papers.length ? selected : undefined
   let topBranch = paperLeaf
   while (topBranch?.parentId) topBranch = byId.get(topBranch.parentId)
   const paperTone = topBranch ? roots.indexOf(topBranch) % toneCount : 0
 
   function branch(node:SurveyNode,tone?:number) {
     const next = children.get(node.id) ?? []
-    const open = next.length > 0 && expanded.has(node.id)
+    const open = next.length ? expanded.has(node.id) : node.papers.length ? paperLeaf?.id === node.id : undefined
     const Disclosure = open ? ChevronDown : ChevronRight
     const description = [node.relation,originLabel(node)]
     if (next.length) description.push(next.length+' 个子概念')
@@ -227,16 +234,16 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
     return <li key={node.id} className="roadmap-branch" data-tone={tone}>
       <button type="button" className="roadmap-node" {...nodeProps('concept:'+node.id)} data-concept={node.id} data-parent={node.parentId ?? ''}
         data-origin={node.origin} title={node.label} aria-label={node.label} aria-current={selectedId === node.id || undefined}
-        aria-expanded={next.length ? open : undefined} aria-description={description.filter(Boolean).join(' · ')}
-        onClick={() => select(node,next.length>0)}>
+        aria-expanded={open} aria-description={description.filter(Boolean).join(' · ')}
+        onClick={() => select(node,open)}>
         <strong>{node.label}</strong>
         <span className="roadmap-meta">
           {next.length > 0 && <span title={next.length+' 个子概念'}><GitFork size={11} aria-hidden="true"/>{next.length}</span>}
           {node.papers.length > 0 && <span title={node.papers.length+' 篇代表文献'}><BookOpen size={11} aria-hidden="true"/>{node.papers.length}</span>}
         </span>
-        {next.length > 0 && <Disclosure className="roadmap-disclosure" size={14} aria-hidden="true"/>}
+        {open !== undefined && <Disclosure className="roadmap-disclosure" size={14} aria-hidden="true"/>}
       </button>
-      {open && <ul className="roadmap-children" aria-label={node.label+' 的分支与文献'}>
+      {open && next.length > 0 && <ul className="roadmap-children" aria-label={node.label+' 的分支与文献'}>
         {next.map(child => branch(child))}
       </ul>}
     </li>

@@ -71,3 +71,24 @@ class LocalWorkbenchTest(TestCase):
             self.assertEqual(method["references"][0]["quotes"][0]["page"], 1)
             self.assertIn("evidence [1]", (root / "cloud/full.md").read_text())
             self.assertEqual(reader["pages"], 2)
+
+
+class AuthorYearLayoutTest(TestCase):
+    def test_separates_hanging_entries_and_keeps_numbered_bibliographies_on_the_normal_path(self):
+        from offline import _hanging_entries
+        from types import SimpleNamespace
+
+        lines = ["References", "Anna Li, Min Liu, and T. Park.", "2022. A first study.",
+                 "Bo Wu, Min Liu, and Z. Wang.", "2023a. A second study."]
+        x = [10, 10, 20, 10, 20]
+
+        def extract(visitor_text):
+            for i, line in enumerate(lines):
+                visitor_text(line, (1, 0, 0, 1, 0, 0), (1, 0, 0, 1, x[i], 100-i*10), None, 10)
+
+        page = SimpleNamespace(extract_text=extract)
+        entries = _hanging_entries(page, lines, 1)
+        self.assertEqual(entries, {1: (3, "Anna Li, Min Liu, and T. Park. 2022. A first study."),
+                                   3: (5, "Bo Wu, Min Liu, and Z. Wang. 2023a. A second study.")})
+        lines[1], lines[3] = "[1] " + lines[1], "[2] " + lines[3]
+        self.assertEqual(_hanging_entries(page, lines, 1), {})

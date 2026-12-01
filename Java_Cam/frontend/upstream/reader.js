@@ -30,8 +30,14 @@ async function api(path, options) {
   catch { throw new Error("无法连接工作台，请检查本地服务后重试。"); }
   let result;
   try { result = await response.json(); }
-  catch { throw new Error("服务响应异常，请重新连接。"); }
-  if (!response.ok) throw new Error(result.error || (typeof result.detail === "string" && result.detail) || "请求未完成，请重试。");
+  catch {
+    if (response.ok) throw new Error("服务响应异常，请重新连接。");
+  }
+  if (!response.ok) {
+    const error = new Error(result?.error || (typeof result?.detail === "string" && result.detail) || "请求未完成，请重试。");
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -137,7 +143,7 @@ async function loadLibrary() {
   try {
     const {jobs} = await api("/api/jobs");
     list.replaceChildren();
-    if (!jobs.length) list.append(node("p", "library-empty", "尚未上传综述。"));
+    if (!jobs.length) list.append(node("p", "library-empty", "暂无综述记录。"));
     for (const job of jobs) {
       const item = action("", () => {
         $("library-dialog").close();
@@ -279,12 +285,24 @@ async function initialize() {
     } catch { /* Fall back to the topic link. */ }
   }
   const id = url.searchParams.get("job");
-  if (id) { openJob(id); return; }
+  const surveyId = url.searchParams.get("surveyId");
+  if (id && !surveyId) { openJob(id); return; }
   const version = ++requestVersion;
   clearTimeout(poll);
   notice("");
   try {
-    const paper = url.searchParams.get("surveyId") || url.searchParams.get("paper");
+    if (id && surveyId) {
+      try {
+        const job = await api("/api/jobs/" + encodeURIComponent(id));
+        if (version === requestVersion) openJob(id, false, job);
+        return;
+      } catch (error) {
+        if (version !== requestVersion) return;
+        if (error.status !== 404) throw error;
+        // A catalogue link can rebuild its reader after the local job cache is cleared.
+      }
+    }
+    const paper = surveyId || url.searchParams.get("paper");
     if (paper !== null) {
       landing("正在打开精读", "正在读取这篇论文的解析记录…", null);
       const job = await api("/api/papers/read", {

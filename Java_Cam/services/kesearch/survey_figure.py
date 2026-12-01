@@ -1,4 +1,4 @@
-"""Read a vector taxonomy when its PDF text order and column geometry agree."""
+"""Recover printed taxonomy labels, edges and examples from survey diagrams."""
 from collections import Counter, defaultdict
 from functools import lru_cache
 from hashlib import sha256
@@ -6,6 +6,8 @@ import json
 import re
 from zipfile import ZipFile
 
+from deal_survey.citation_identity import title_identity_key
+from deal_survey.citations import _author_info, _author_calls, _key as author_key
 from deal_survey.reader import reference_catalogue
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
@@ -152,3 +154,205 @@ def read_figure_tree(folder, figure, reader):
 def read_figure_root(folder, figure):
     _, root = _figure_text(folder, figure)
     return root
+
+
+_CAPTION = re.compile(r"(?im)^\s*(?:fig(?:ure)?\.?|图)\s*(\d+)\s*[:.：]\s*")
+_SECTION = re.compile(r"(?m)^([^\n§]{1,140}?)\s*§\s*(\d+(?:\.\d+)*)")
+_CITATION = re.compile(r"\((?:[^()\n]{1,90}?[, ]\s*(?:19|20)\d{2}[a-z]?)\)")
+
+
+@lru_cache(maxsize=12)
+def _page_text(path, size, mtime, page):
+    try:
+        with path.open("rb") as file:
+            return PdfReader(file).pages[page - 1].extract_text() or ""
+    except (PyPdfError, ValueError, IndexError, TypeError, KeyError):
+        return ""
+
+
+def caption_key(figure):
+    match = _CAPTION.match(figure["text"])
+    return (figure["page"], match[1]) if match else None
+
+
+def text_captions(reader):
+    """Keep the real block/page anchor when the local PDF reader only yielded a text layer."""
+    for section in reader.get("sections", []):
+        for block in section.get("blocks", []):
+            text = block.get("text") or ""
+            if block.get("type") != "text" or not isinstance(text, str):
+                continue
+            for hit in _CAPTION.finditer(text):
+                if type(block.get("page")) is not int or type(block.get("block_index")) is not int:
+                    continue
+                description = " ".join(text[hit.end():hit.end() + 700].split())
+                description = re.split(r"(?<=\w)\.\s+(?=[A-Z])", description, maxsplit=1)[0]
+                caption = f"{hit[0].strip()} {description}"
+                if re.search(r"taxonom|classification|categorization|分类", caption[:120], re.I):
+                    yield {"sectionId": section["id"], "blockIndex": block["block_index"],
+                           "page": block["page"], "kind": "figure", "text": caption}
+
+
+def _restore_wrap(label, source):
+    # TeX can place two baselines in one PDF text object. Restore a missing
+    # space only when the adjoining words occur separately in the source.
+    for before, after in re.findall(r"(?=\b([^\W_]+)\s+([^\W_]+)\b)", source):
+        label = re.sub(r"\b" + re.escape(before + after) + r"\b", lambda m: m[0][:len(before)] + " " + m[0][len(before):],
+                       label, flags=re.I)
+    return label
+
+
+def _author_index(refs):
+    by_author = defaultdict(list)
+    for rid, ref in refs.items():
+        surname, year, words, _ = _author_info(ref.get("entry") or "")
+        if surname and year:
+            by_author[surname, year].append((rid, words))
+    return by_author
+
+
+def _printed_reference(marker, by_author, refs):
+    parsed = list(_author_calls(marker))
+    if len(parsed) != 1:
+        return None
+    call = parsed[0][2]
+    ids = by_author.get((author_key(call["author"]), call["years"]), [])
+    coauthor = author_key(call["coauthor"] or "")
+    ids = [rid for rid, words in ids if not coauthor or coauthor in words]
+    if len(ids) == 1:
+        return ids[0]
+    # A bibliography may print the same paper twice. Never choose between
+    # different titles on the strength of a shared first author and year.
+    titles = {title_identity_key(refs[rid].get("title") or "") for rid in ids}
+    if ids and len(titles) == 1 and all(titles):
+        return ids[0]
+    return None
+
+
+def _record_example(papers, evidence, method, citation, ids):
+    quote = {**evidence[0], "text": f"{method} {citation}".strip()}
+    if not ids or None in ids:
+        if quote not in evidence:
+            evidence.append(quote)
+    for rid in filter(None, ids):
+        if rid not in papers:
+            papers[rid] = {"referenceId": rid, "evidence": dict(quote), "origin": "figure"}
+        paper = papers[rid]
+        if method and method not in paper.get("methodLabel", "").split(" / "):
+            paper["methodLabel"] = " / ".join(filter(None, [paper.get("methodLabel"), method]))
+            if quote["text"] != paper["evidence"]["text"]:
+                paper["evidence"]["text"] += " · " + quote["text"]
+
+
+def _method_papers(text, evidence, by_author, refs):
+    papers = {}
+    start = 0
+    for marker in _CITATION.finditer(text):
+        method = " ".join(text[start:marker.start()].split()).strip(" ,;")
+        start = marker.end()
+        if not 1 <= len(method) <= 160 or "§" in method:
+            return None
+        rid = _printed_reference(marker[0], by_author, refs)
+        _record_example(papers, evidence, method, marker[0], [rid])
+    return None if text[start:].strip() else list(papers.values())
+
+
+def section_figure_tree(folder, figure, reader):
+    """Recover section-linked cells and method/citation pairs in PDF painting order."""
+    caption = _CAPTION.match(figure["text"])
+    pdf = folder / "source.pdf"
+    if not caption or not pdf.is_file() or type(figure.get("page")) != int or figure["page"] < 1:
+        return [], None
+    stat = pdf.stat()
+    page = _page_text(pdf, stat.st_size, stat.st_mtime_ns, figure["page"])
+    hits = [m for m in _CAPTION.finditer(page) if m[1] == caption[1]]
+    if len(hits) != 1:
+        return [], None
+    prefix = page[:hits[0].start()].rstrip()[-16000:]
+    marks = list(_SECTION.finditer(prefix))
+    if not 3 <= len(marks) <= 100:
+        return [], None
+    preceding = prefix[:marks[0].start()].strip().splitlines()
+    if not preceding or len(preceding[-1]) > 150:
+        return [], None
+    title = reader.get("title") or ""
+    root = _restore_wrap(preceding[-1], title + " " + figure["text"])
+    headings = {}
+    for section in reader.get("sections", []):
+        m = re.match(r"^\s*(\d+(?:\.\d+)*)\.?\s+(.+)", section.get("title") or "")
+        if m:
+            headings[m[1]] = m[2]
+    refs = reference_catalogue(reader)
+    by_author = _author_index(refs)
+    nodes, by_section = [], {}
+    printed_examples = set()
+    numbers = [tuple(map(int, mark[2].split("."))) for mark in marks]
+    if numbers != sorted(set(numbers)):
+        return [], None
+    for i, mark in enumerate(marks):
+        section = mark[2]
+        parent = section
+        while "." in parent:
+            parent = parent.rsplit(".", 1)[0]
+            if parent in by_section:
+                break
+        parent_id = by_section.get(parent)
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(prefix)
+        examples = prefix[mark.end():end].strip()
+        label = _restore_wrap(mark[1].strip(), headings.get(section, "") + " " + figure["text"])
+        label += " (§" + section + ")"
+        nid = "fig-" + sha256(f"{figure['blockIndex']}/{section}".encode()).hexdigest()[:14]
+        evidence = [{**figure, "text": label}]
+        papers = _method_papers(examples, evidence, by_author, refs)
+        if papers is None:
+            return [], None
+        if examples:
+            printed_examples.add(nid)
+        nodes.append({"id": nid, "parentId": parent_id, "label": label, "origin": "author",
+                      "relation": "作者图示分类", "evidence": evidence, "papers": papers})
+        by_section[section] = nid
+    parents = {node["parentId"] for node in nodes if node["parentId"] is not None}
+    if not parents or not {node["id"] for node in nodes} <= parents | printed_examples:
+        return [], None
+    return nodes, root
+
+
+def transcribed_figure_tree(reader, figure, draft):
+    """Decode a bounded image transcription, grounding publication IDs in the source bibliography."""
+    if not isinstance(draft, dict):
+        return [], None
+    rows = draft.get("nodes")
+    root = draft.get("root")
+    if not isinstance(root, str) or not 2 <= len(root.strip()) <= 150 or not isinstance(rows, list) or not 2 <= len(rows) <= 100:
+        return [], None
+    refs = reference_catalogue(reader)
+    by_author = _author_index(refs)
+    numbers = unique_printed_numbers(refs)
+    nodes, seen = [], set()
+    for row in rows:
+        if not isinstance(row, dict) or "parent" not in row:
+            return [], None
+        label, parent, examples = row.get("label"), row["parent"], row.get("examples", [])
+        if not isinstance(label, str) or not 2 <= len(label.strip()) <= 140 or "\n" in label:
+            return [], None
+        if parent is not None and (type(parent) != int or not 0 <= parent < len(nodes)):
+            return [], None
+        label = label.strip()
+        if (parent, label.casefold()) in seen or not isinstance(examples, list) or len(examples) > 80:
+            return [], None
+        seen.add((parent, label.casefold()))
+        parent_id = nodes[parent]["id"] if parent is not None else None
+        nid = "fig-" + sha256(f"{figure['blockIndex']}/{parent_id}/{label}".encode()).hexdigest()[:14]
+        evidence = [{**figure, "text": label}]
+        papers = {}
+        for example in examples:
+            if not isinstance(example, list) or len(example) != 2 or not all(isinstance(s, str) and len(s) <= 160 for s in example):
+                return [], None
+            method, citation = example
+            match = _MARKER.fullmatch(citation)
+            ids = [numbers.get(n.strip()) for n in match[1].replace("，", ",").split(",")] if match else [
+                _printed_reference(citation, by_author, refs)]
+            _record_example(papers, evidence, method.strip(), citation, ids)
+        nodes.append({"id": nid, "parentId": parent_id, "relation": "作者图示分类", "label": label,
+                      "origin": "author", "evidence": evidence, "papers": list(papers.values())})
+    return nodes, root.strip()

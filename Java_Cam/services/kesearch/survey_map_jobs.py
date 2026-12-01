@@ -22,7 +22,7 @@ from survey_paper_sources import paper_link_signature
 
 
 READING_RECIPE = "grounded-survey-agent-1"
-TREE_RECIPE = "scoped-survey-review-2"
+TREE_RECIPE = "printed-taxonomy-review-3"
 EXPANSION_RECIPE = "survey-paper-review-1"
 PAPER_RETRY_SECONDS = 6 * 3600
 

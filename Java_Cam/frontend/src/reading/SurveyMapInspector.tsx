@@ -65,7 +65,7 @@ export default function SurveyMapInspector({map,node,paperId,sections,references
           const reference = references?.[paper.referenceId]
           const {number,title} = surveyPaperDetails(paper,reference)
           return <li key={paper.referenceId}>
-            <span className="survey-cite-provenance">{paperOrigin(paper)}</span>
+            <span className="survey-cite-provenance">{paperOrigin(paper)}{paper.methodLabel && paper.methodLabel!==title && ' · '+paper.methodLabel}</span>
             <h5>{selected ? <><BookOpen size={14} aria-hidden="true"/>{number != null && `[${number}] `}{title}</> :
               <button type="button" onClick={()=>onSelect(node,paper.referenceId)}>{number != null && `[${number}] `}{title}</button>}
             </h5>

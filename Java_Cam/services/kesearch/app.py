@@ -20,6 +20,7 @@ import httpx
 from catalog_jobs import WorkbenchStore, configured_parser, load_papers
 from exploration import analyze_figure, document_manifest
 from online import OnlineError, translate_excerpt
+from reader_outline import reading_outline
 from reading_citations import reading_citations
 from research_evolution import research_evolution
 from survey_map_jobs import SurveyMapJobs
@@ -159,11 +160,8 @@ def reading_job(job_id: str, request: Request):
 
 @app.get("/api/jobs/{job_id}/outline")
 def outline(job_id: str, request: Request):
-    folder = ready_folder(request, job_id)
-    reader = json.loads((folder / "reader.json").read_text())
-    return {"title": reader["title"], "pages": reader.get("pages"), "sections": [
-        {key: section.get(key) for key in ("id", "title", "parent_id", "level", "page")}
-        for section in reader.get("sections", [])]}
+    return JSONResponse(reading_outline(ready_folder(request, job_id)), headers={"Cache-Control": "no-store"})
+
 
 
 @app.get("/api/jobs/{job_id}/exploration")

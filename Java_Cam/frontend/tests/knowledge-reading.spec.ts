@@ -457,3 +457,29 @@ test('手机从语义节点的文献依据回到 PDF', async ({page, request}, i
   await pdfAt(page, paper.evidence.page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+test('去掉页首伪标题后，篇首仍能查看其物理页引文并进入原引言', async ({page}) => {
+  const id = 'c'.repeat(32)
+  const api = '**/api/jobs/' + id
+  await mockParsedSurvey(page, id, 'Sample Survey')
+  await page.route(api + '/outline', route => route.fulfill({json:{
+    pages:3, aliases:{'metadata':'document'}, sections:[
+      {id:'document', title:'Sample Survey', parent_id:null, level:0, page:1},
+      {id:'intro', title:'1 Introduction', parent_id:'document', level:1, page:2},
+    ],
+  }}))
+  const quote = {page:1, blockIndex:1, text:'Prior work is cited on this page [1].'}
+  await page.route(api + '/reading-citations', route => route.fulfill({json:{
+    references:{r1:{title:'Prior Work', number:1}},
+    sections:{document:[], metadata:[{id:'r1', quotes:[quote]}], intro:[]},
+    blocks:[{sectionId:'metadata', blockIndex:1, page:1, box:[5,5,90,20]}],
+  }}))
+  await page.goto('/reader.html?job=' + id + '&section=metadata')
+  const toc = page.getByRole('navigation', {name:'文章章节'})
+  await expect(toc.getByRole('button')).toHaveCount(2)
+  await expect(toc.getByRole('button', {name:'篇首'})).toHaveAttribute('aria-current', 'location')
+  await expect(page.getByText(quote.text)).toBeVisible()
+  await toc.getByRole('button', {name:'1 Introduction'}).click()
+  await pdfAt(page, 2)
+  await expect(toc.getByRole('button', {name:'1 Introduction'})).toHaveAttribute('aria-current', 'location')
+})

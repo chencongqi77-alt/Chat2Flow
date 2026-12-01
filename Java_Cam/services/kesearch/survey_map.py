@@ -14,7 +14,8 @@ from deal_survey.server import RequestError
 import aliyun
 from exploration import document_manifest
 from reference_metadata import printed_number
-from survey_figure import read_figure_root, read_figure_tree
+from survey_figure import (caption_key, read_figure_root, read_figure_tree, section_figure_tree,
+                           text_captions, transcribed_figure_tree)
 
 TAXONOMY = re.compile(r"taxonom|categori[sz]|classif(?:ication|ying)|technolog(?:y|ical) tree|technical tree|"
                       r"family tree|hierarch(?:y|ical)|taxonomy|分类|分类体系|技术树|分类框架", re.I)
@@ -117,7 +118,8 @@ class Sources:
                     continue
                 src = self.add(sid, block.get("page"), block.get("block_index"),
                                block.get("caption") or block.get("text"), kind, reader.get("pages"))
-                if src and kind != "text" and TAXONOMY.search(self.text[src]["text"]):
+                if src and kind != "text" and (TAXONOMY.search(self.text[src]["text"]) or
+                                               _overview_caption(self.text[src]["text"])):
                     self.figures.append(self.text[src])
                     name = (block.get("src") or "").rsplit("/", 1)[-1]
                     if re.fullmatch(r"[a-f0-9]{64}\.(?:png|jpe?g|webp)", name):
@@ -837,21 +839,64 @@ def _overview_caption(text):
         _clean(text), re.I))
 
 
-def _figure_tree(folder, reader, corpus):
+def _survey_subject_match(text, title, *, root=False):
+    def topics(value):
+        value = re.sub(r"large language models?", "LLM", value, flags=re.I)
+        return _terms(value) - {"survey", "review", "taxonomy", "comprehensive", "systematic", "technique",
+                                "large", "language", "model", "llm", "for", "overview"}
+    subject, printed = topics(title), topics(text)
+    shared = len(subject & printed)
+    return bool(subject) and shared >= .75 * len(subject) and (not root or shared >= .75 * len(printed))
+
+
+def _figure_tree(folder, reader, corpus, model):
+    title = reader.get("title") or ""
+    candidates = [(figure, next((path for src, path in corpus.images.items() if corpus.text[src] == figure), None))
+                  for figure in corpus.figures if figure["kind"] == "figure"]
+    if (folder / "source.pdf").is_file():
+        keys = {caption_key(figure) for figure, _ in candidates}
+        for figure in text_captions(reader):
+            key = caption_key(figure)
+            if key not in keys:
+                candidates.append((figure, None))
+                keys.add(key)
     local_tree = []
-    for figure in corpus.figures:
-        nodes = read_figure_tree(folder, figure, reader)
+    visual_candidates = []
+    for figure, image in candidates:
+        explicit = _overview_caption(figure["text"])
+        subject = _survey_subject_match(figure["text"].split(",")[0], title)
+        nodes, root = section_figure_tree(folder, figure, reader)
+        if not nodes:
+            nodes = read_figure_tree(folder, figure, reader)
+            root = read_figure_root(folder, figure) if nodes else None
         if nodes:
-            # A diagram can compare work from several chapters and still cover
-            # just one method. Keep the body unless the caption states its scope.
-            if _overview_caption(figure["text"]):
-                return nodes, figure
+            if explicit or (root and subject and _survey_subject_match(root, title, root=True)):
+                return nodes, figure, root, image
             if not local_tree:
                 local_tree = nodes
-    return local_tree, None
+        elif model and (explicit or subject) and image and image.is_file() and image.stat().st_size <= 8 * 1024 * 1024:
+            visual_candidates.append((figure, image, explicit))
+    for figure, image, explicit in visual_candidates:
+        records = {"title": title, "caption": figure["text"]}
+        draft = _ask(model, """Transcribe the supplied image only if it is the author's taxonomy of the
+whole survey. Follow the drawn connectors, reading branches in order. Copy the root and every category.
+For each category use its printed label (including any section number). parent is the zero-based
+index of a preceding category or null for a direct child of the root. Keep named studies as examples
+on their printed category, copying their method label and citation (including brackets or parentheses).
+Return {"root":"...","nodes":[{"parent":null,"label":"...","examples":[["method","(Li et al., 2022)"]]}]}.
+For a local example, non-tree or unreadable diagram return {"nodes":[]}.""", records, [image], tokens=6500)
+        nodes, root = transcribed_figure_tree(reader, figure, draft)
+        if nodes and (explicit or _survey_subject_match(root, title, root=True)):
+            check = _ask(model, """Compare the proposed transcription to the supplied original diagram.
+Check the root, completeness, each printed parent-child edge and example placement. Return JSON
+{"faithful":true} only when all agree and it covers the survey taxonomy. Otherwise return {"faithful":false}.""",
+                         {**records, "transcription": draft}, [image], tokens=250)
+            if check.get("faithful") is True:
+                return nodes, figure, root, image
+    return local_tree, None, None, None
 
 
-def _corroborate(nodes, corpus, *, model=None):
+def _corroborate(nodes, corpus, *, model=None, figure_image=None):
     body = [s for s, e in corpus.text.items() if e["kind"] == "text"]
     terms = {src: _terms(corpus.text[src]["text"]) for src in body}
     opening = {next((s for s in ids if s in terms), None) for ids in corpus.by_section.values()}
@@ -896,9 +941,10 @@ def _corroborate(nodes, corpus, *, model=None):
             batch = records[offset:offset+32]
             answer = _ask(model, """Review the printed taxonomy of a survey against its original body passages.
 For each category select the one supplied passage that best explains it in its parent's context.
+If an original figure is supplied, follow its printed connectors and labels.
 Omit irrelevant or incidental mentions. Keep the author's labels and relationships intact.
 Return JSON {"matches":{"category ID":"passage ID"}}. Use only IDs supplied for that category.""",
-                          {"categories": batch}, tokens=2400)
+                          {"categories": batch}, [figure_image] if figure_image else [], tokens=2400)
             matches = answer.get("matches")
             if not isinstance(matches, dict):
                 raise ValueError("Expected reviewed diagram passages")
@@ -914,10 +960,9 @@ Return JSON {"matches":{"category ID":"passage ID"}}. Use only IDs supplied for 
     return nodes
 
 
-def _author_figure_map(folder, reader, corpus, nodes, figure, model):
+def _author_figure_map(reader, corpus, nodes, figure, root, image, model):
     result = {"title": reader.get("title") or "综述", "structure": "author-figure",
-              "nodes": _corroborate(nodes, corpus, model=model), "figures": [figure]}
-    root = read_figure_root(folder, figure)
+              "nodes": _corroborate(nodes, corpus, model=model, figure_image=image), "figures": [figure]}
     if root:
         result["rootLabel"] = root
     return result
@@ -1506,9 +1551,9 @@ def build_survey_map(folder, *, model=None, source_version=None):
     reader = json.loads((folder / "reader.json").read_text())
     title = reader.get("title") or "综述"
     corpus = Sources(folder, reader)
-    figure, overview = _figure_tree(folder, reader, corpus)
+    figure, overview, root, image = _figure_tree(folder, reader, corpus, model)
     if overview:
-        return _author_figure_map(folder, reader, corpus, figure, overview, model)
+        return _author_figure_map(reader, corpus, figure, overview, root, image, model)
     figure = _corroborate(figure, corpus)
     withheld = 0
     if model:
