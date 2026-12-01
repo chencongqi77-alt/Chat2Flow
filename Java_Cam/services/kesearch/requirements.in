@@ -1,0 +1,6 @@
+# Runtime and build tools for the pinned Deal_survey checkout.
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.28.1
+setuptools==70.2.0
+wheel==0.45.1

@@ -1,0 +1,16 @@
+.reading-translation {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.reading-translation-result {
+  margin: 8px 0 0;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reading-translation-error {
+  margin: 0;
+  color: #9a2828;
+  font-size: 13px;
+}

@@ -1,0 +1,34 @@
+.ex-side-heading {
+  display:flex;align-items:center;gap:8px;min-height:60px;
+  padding:8px 20px;background:var(--ex-white);
+}
+.ex-side-heading h2 {
+  display:flex;align-items:center;gap:8px;min-width:0;
+  font:600 14px/1.4 var(--ex-sans);
+}
+.ex-side-heading h2 svg {flex:none}
+.ex-side-heading>span {margin-inline-start:auto;color:var(--ex-muted);font-size:12px;white-space:nowrap}
+.ex-side-toggle,.ex-side-rail-action {display:none}
+.ex-llm-guide #ex-side-content {padding:0 clamp(16px,1.5vw,24px) 24px}
+.ex-llm-guide .ex-side-heading h2 {font:600 20px/1.4 var(--ex-serif)}
+.ex-llm-guide .ex-guide-lead {margin-block:0 20px;font-size:15px;color:var(--ex-ink)}
+.ex-llm-guide section {border-top:var(--ex-border);padding-block-start:15px}
+.ex-llm-guide section+section {margin-block-start:17px}
+.ex-llm-guide section h3 {font:600 15px/1.55 var(--ex-sans);margin-bottom:6px;scroll-margin-block-start:70px}
+.ex-llm-guide p {font-size:14px;line-height:1.85;color:#555}
+
+@media (min-width:861px) {
+  .ex-side-heading {position:sticky;top:0;z-index:1;padding-inline-end:10px}
+  .ex-side-toggle,.ex-side-rail-action>:is(a,button) {
+    display:grid;place-items:center;width:30px;height:30px;flex:none;padding:0;
+    border:0;border-radius:6px;background:transparent;color:var(--ex-muted);
+  }
+  .ex-side-toggle {align-self:flex-start;margin-block-start:7px;margin-inline-start:auto}
+  .ex-side-heading>span+.ex-side-toggle {margin-inline-start:0}
+  .ex-side-toggle:hover,.ex-side-rail-action>:is(a,button):hover {background:var(--ex-soft);color:var(--ex-ink)}
+  .ex-side-pane[data-collapsed="true"] {overflow:hidden;scrollbar-gutter:auto}
+  .ex-side-pane[data-collapsed="true"] .ex-side-heading {justify-content:center;padding-inline:0;background:transparent}
+  .ex-side-pane[data-collapsed="true"] .ex-side-toggle {margin-inline:0}
+  .ex-side-pane[data-collapsed="true"] :is(.ex-side-heading h2,.ex-side-heading>span,#ex-side-content) {display:none}
+  .ex-side-pane[data-collapsed="true"] .ex-side-rail-action {display:grid;justify-items:center;gap:8px}
+}

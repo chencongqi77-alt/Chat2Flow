@@ -1,0 +1,36 @@
+import type { Viewer } from '@embedpdf/viewer-react'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+export const ragSurveyJob = '17417517e14f53e1b974d6bcb634bc8c'
+
+export async function requireRagSurvey({request}:{request:APIRequestContext}) {
+  await requireParsedSurvey(request, ragSurveyJob, 'Gao 等人的 RAG 综述')
+}
+
+export async function requireParsedSurvey(request: APIRequestContext, id: string, title: string) {
+  const response = await request.get('/api/jobs/' + id)
+  test.skip(response.status() === 404, '本机尚未准备' + title)
+  expect(response.ok()).toBeTruthy()
+  const job = await response.json()
+  test.skip(!job.has_reader || !job.has_pdf, title + '尚未准备好 PDF 和解析结果')
+}
+
+export async function mockParsedSurvey(page: Page, id: string, title: string) {
+  const job = {id, title, status:'ready', has_pdf:true, has_reader:true}
+  const prefix = '**/api/jobs/' + id
+  await page.route(prefix, route => route.fulfill({json: job}))
+  await page.route(prefix + '/outline', route => route.fulfill({json:{pages:3, sections:[]}}))
+  await page.route(prefix + '/reading-citations', route => route.fulfill({json:{blocks:[], sections:{}, references:{}}}))
+  const sample = fileURLToPath(new URL('../../backend/src/main/resources/sample.pdf', import.meta.url))
+  await page.route(prefix + '/pdf', route => route.fulfill({path:sample, contentType:'application/pdf'}))
+  return job
+}
+
+export async function pdfAt(page: Page, physical: number) {
+  await expect.poll(() => page.locator('.knowledge-pdf embedpdf-viewer').evaluate(el => {
+    const viewer = (el as HTMLElement & {viewer?: Viewer}).viewer
+    const active = viewer?.documents.getActive()
+    return viewer && active?.status === 'ready' ? viewer.forDocument(active.id).get('stage').getCurrentPageIndex() + 1 : null
+  })).toBe(physical)
+}

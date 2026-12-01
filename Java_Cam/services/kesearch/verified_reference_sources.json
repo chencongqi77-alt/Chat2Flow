@@ -1,0 +1,95 @@
+[
+  {
+    "title": "Computer Vision: A Modern Approach",
+    "author": "David A. Forsyth", "year": "2011", "link_kind": "source",
+    "url": "https://www.pearson.com/en-us/subject-catalog/p/computer-vision-a-modern-approach/P200000003374/9780136085928"
+  },
+  {
+    "title": "Graph Theory with Applications",
+    "author": "J. A. Bondy", "year": "1976", "link_kind": "source",
+    "url": "https://www.zib.de/userpage/groetschel/teaching/WS1314/BondyMurtyGTWA.pdf"
+  },
+  {
+    "title": "A Neural Probabilistic Language Model",
+    "author": "Yoshua Bengio", "year": "2003", "link_kind": "source",
+    "url": "https://www.jmlr.org/papers/v3/bengio03a.html",
+    "alternate_urls": ["https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf"]
+  },
+  {
+    "title": "Efficient Estimation of Word Representations in Vector Space",
+    "author": "Tomas Mikolov", "year": "2013", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/1301.3781", "alternate_urls": ["https://arxiv.org/pdf/1301.3781"]
+  },
+  {
+    "title": "A Survey on Visual Transformer",
+    "author": "Kai Han", "year": "2020", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/2012.12556v1", "alternate_urls": ["https://arxiv.org/pdf/2012.12556v1"]
+  },
+  {
+    "title": "Improving Language Understanding by Generative Pre-Training",
+    "author": "Alec Radford", "year": "2018", "link_kind": "source",
+    "url": "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf",
+    "alternate_urls": ["https://openai.com/index/language-unsupervised/"]
+  },
+  {
+    "title": "Language Models are Unsupervised Multitask Learners",
+    "author": "Alec Radford", "year": "2019", "link_kind": "source",
+    "url": "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf",
+    "alternate_urls": ["https://openai.com/index/better-language-models/"]
+  },
+  {
+    "title": "Language Models are Few-Shot Learners",
+    "author": "Tom Brown", "year": "2020", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/2005.14165", "alternate_urls": ["https://arxiv.org/pdf/2005.14165"]
+  },
+  {
+    "title": "Attention Is All You Need",
+    "author": "Ashish Vaswani", "year": "2017", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/1706.03762", "alternate_urls": ["https://arxiv.org/pdf/1706.03762"]
+  },
+  {
+    "title": "Multitask Learning",
+    "author": "Rich Caruana", "year": "1997", "link_kind": "doi",
+    "url": "https://doi.org/10.1023/A:1007379606734"
+  },
+  {
+    "title": "Deep Contextualized Word Representations",
+    "author": "Matthew E. Peters", "year": "2018", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/1802.05365", "alternate_urls": ["https://aclanthology.org/N18-1202/"]
+  },
+  {
+    "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "author": "Jacob Devlin", "year": "2019", "link_kind": "doi",
+    "url": "https://doi.org/10.18653/v1/N19-1423", "alternate_urls": ["https://aclanthology.org/N19-1423.pdf"]
+  },
+  {
+    "title": "Google’s Neural Machine Translation System: Bridging the Gap between Human and Machine Translation",
+    "author": "Yonghui Wu", "year": "2016", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/1609.08144"
+  },
+  {
+    "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+    "author": "Yinhan Liu", "year": "2019", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/1907.11692"
+  },
+  {
+    "title": "Neural Machine Translation of Rare Words with Subword Units",
+    "author": "Rico Sennrich", "year": "2015", "link_kind": "arxiv",
+    "url": "https://arxiv.org/abs/1508.07909", "alternate_urls": ["https://aclanthology.org/P16-1162/"]
+  },
+  {
+    "title": "XLNet: Generalized Autoregressive Pretraining for Language Understanding",
+    "author": "Zhilin Yang", "second_author": "Zihang Dai", "venue": "NeurIPS", "year": "2019", "link_kind": "source",
+    "url": "https://proceedings.neurips.cc/paper/2019/hash/dc6a7e655d7e5840e66733e9ee67cc69-Abstract.html"
+  },
+  {
+    "title": "MPNet: Masked and Permuted Pre-training for Language Understanding",
+    "author": "Kaitao Song", "year": "2020", "link_kind": "source",
+    "url": "https://proceedings.neurips.cc/paper/2020/hash/c3a690be93aa602ee2dc0ccab5b7b67e-Abstract.html"
+  },
+  {
+    "title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",
+    "author": "Mike Lewis", "second_author": "Yinhan Liu", "venue": "ACL", "year": "2020", "link_kind": "doi",
+    "url": "https://doi.org/10.18653/v1/2020.acl-main.703", "alternate_urls": ["https://aclanthology.org/2020.acl-main.703.pdf"]
+  }
+]

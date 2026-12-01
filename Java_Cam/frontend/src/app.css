@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  color: #202124;
+  background: #f8f8f8;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.mast { min-height: 58px; padding: 12px 24px; display: flex; align-items: center; gap: 14px; }
+.brand { color: inherit; text-decoration: none; font: 600 26px/1 Georgia, serif; letter-spacing: -.8px; }
+.mast h1 { padding-left: 15px; border-left: 1px solid #d0d0d0; color: #6b6b6b; font-size: 13px; font-weight: 500; }
+.workspace {
+  display: grid; grid-template-columns: clamp(192px, 17.3vw, 278px) minmax(0,1fr) clamp(200px,21vw,325px);
+  gap: clamp(8px,1.25vw,22px); padding: 10px 16px 16px; min-height: 460px; height: calc(100dvh - 58px);
+}
+.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: white; border: 1px solid #eaeaea; border-radius: 26px; overflow: hidden; box-shadow: 0 2px 12px rgb(0 0 0 / 2.5%); }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; padding: 17px 20px; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 14px; }
+.document-panel h2 { font: 500 23px/1.2 Georgia, "Songti SC", serif; }
+.graph-hint { margin: 0 20px 10px; color: #6b6b6b; font-size: 12px; }
+.services { padding: 0 20px; }
+.service { display: flex; align-items: center; gap: 8px; padding: 13px 0; border-top: 1px solid #eaeaea; font-size: 13px; font-weight: 600; }
+.service small { margin-left: auto; }
+.service i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid #777; }
+.service[data-state="up"] i { background: #333; border-color: #333; }
+.service small, .panel-head span, output { color: #6b6b6b; font-size: 12px; font-weight: 400; }
+output { font-variant-numeric: tabular-nums; }
+.document-panel { border-radius: 14px; }
+.flow, .reader { flex: 1; min-height: 0; }
+.flow { background: #fff; }
+.section-card { height: 100%; display: grid; align-content: center; gap: 4px; padding-inline: 13px; background: white; border: 1px solid #aaa; border-radius: 6px; color: #202124; cursor: pointer; }
+.section-card small { font: 11px/1.2 "Courier New", monospace; color: #6b6b6b; }
+.section-card strong { font-size: 16px; letter-spacing: -.02em; }
+.current .section-card { background: #202124; border-color: #202124; color: white; }
+.current .section-card small { color: #ededed; }
+.section-card .react-flow__handle { background: #888; width: 5px; height: 5px; }
+.flow .react-flow__edge-path { stroke: #999; stroke-width: 1.5; }
+.reader { background: #f2f2f2; }
+.loading { padding: 18px; color: #6b6b6b; }
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; height: auto; padding: 4px 12px 12px; }
+  .panel { border-radius: 20px; }
+  .flow { min-height: 160px; }
+  .reader { min-height: max(440px, 70dvh); }
+  .mast { min-height: 50px; padding: 8px 16px; }
+}

@@ -1,0 +1,22 @@
+.reading-citation-caption {padding-top:2px}
+.reading-citation-count {display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.reading-citation-count h3 {font-size:15px;font-weight:650;line-height:1.4}
+.reading-citation-count span {flex:none;color:var(--k-muted);font-size:13px;font-variant-numeric:tabular-nums}
+.reading-citation-caption h4 {margin:9px 0 0;font:inherit;font-size:13px;color:var(--k-muted)}
+.reading-citation-list {list-style:none;margin:0;padding:0}
+.reading-citation {padding:15px 0;border-bottom:1px solid var(--k-line)}
+.reading-citation:first-child {padding-top:11px}
+.reading-citation-title {margin:0;color:var(--k-ink);font:500 15px/1.4 var(--ex-sans,Arial),sans-serif}
+.reading-citation-title span {font-variant-numeric:tabular-nums}
+.reading-quote {margin:5px 0 0}
+.reading-quote figcaption {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 9px;color:var(--k-muted);font-size:12px}
+.reading-quote figcaption button {padding:0;font:inherit;text-align:start;color:inherit}
+.reading-citation .reading-quote blockquote {margin:3px 0 0;padding-inline-start:8px;border-inline-start:2px solid #aebeb4;color:#555;font:inherit;font-size:13px;line-height:1.5}
+.reading-citation-meta {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;color:var(--k-muted);font-size:12px}
+.reading-citation-meta a {display:inline-flex;align-items:center;gap:2px;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.reading-quote .reading-citation-meta {font-size:11px}
+.reading-citation summary {width:fit-content;margin-top:7px;cursor:pointer;color:var(--k-muted);font-size:12px}
+.reading-citation summary:hover,.reading-citation-meta a:hover,.reading-quote button:hover {color:var(--k-ink);text-decoration:underline}
+.reading-citation-note {padding-top:4px;color:var(--k-muted);font-size:12px}
+.reading-citation-empty {display:grid;justify-items:start;gap:8px;padding:16px 0;color:var(--k-muted);font-size:13px}
+.reading-citation-empty button {display:inline-flex;align-items:center;gap:5px;padding:2px 0;color:var(--k-ink);font-size:12px;text-align:start;text-decoration:underline;text-underline-offset:3px}

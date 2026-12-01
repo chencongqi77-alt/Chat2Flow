@@ -1,0 +1,37 @@
+:root { --pane-gap: 6px; }
+.pane-splitter { display: none; }
+
+@media (min-width: 861px) {
+  .pane-splitter {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 2;
+    inset-block: 10px 16px;
+    width: 12px;
+    transform: translateX(-50%);
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+  }
+  .pane-splitter::after {
+    content: '';
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    color: #999;
+    background: currentColor;
+    box-shadow: 0 -6px currentColor, 0 6px currentColor;
+  }
+  .pane-splitter:is(:hover, :focus-visible, .dragging)::after {
+    color: #505050;
+  }
+  .pane-splitter:focus-visible::after { transform: scale(1.35); }
+  .resizing-panes { user-select: none; }
+}
+
+@media (forced-colors: active) {
+  .pane-splitter::after { forced-color-adjust: none; color: ButtonText; }
+  .pane-splitter:is(:hover, :focus-visible, .dragging)::after { color: Highlight; }
+}
