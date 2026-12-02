@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Chat2Flow catalogue supplement from a survey list and independently verified metadata."""
+"""Review historical survey candidates against the Chat2Flow catalogue and verified metadata."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
+LIBRARY = ROOT / "data/SurveyLibrary"
 ARXIV = r"\d{2}(?:0[1-9]|1[0-2])\.\d{4,5}"
 ARXIV_HOSTS = {"arxiv.org", "www.arxiv.org", "export.arxiv.org"}
 ROW = re.compile(
@@ -38,8 +39,23 @@ class Candidate:
     recommendation: str
 
 
+def taxonomy_branches(path):
+    if path.suffix.lower() != ".json":
+        ids = re.findall(r"^\| [^|]+ \| `([a-z0-9-]+)` \|$", path.read_text(encoding="utf-8"), re.M)
+        return {topic_id: topic_id for topic_id in ids}
+
+    branches = {}
+    for root in read_json(path):
+        for topic in (root, *(root.get("children") or ())):
+            topic_id = topic["id"]
+            for name in (topic_id, *(topic.get("aliases") or ())):
+                if branches.setdefault(name, topic_id) != topic_id:
+                    raise ValueError(f"Conflicting taxonomy alias {name}")
+    return branches
+
+
 def read_candidates(path, taxonomy):
-    branches = set(re.findall(r"^\| [^|]+ \| `([a-z0-9-]+)` \|$", taxonomy.read_text(encoding="utf-8"), re.M))
+    branches = taxonomy_branches(taxonomy)
     candidates = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not re.match(r"^\| \d+ \|", line):
@@ -50,7 +66,7 @@ def read_candidates(path, taxonomy):
         number, title, arxiv_id, branch, claimed_date, publication, recommendation = match.groups()
         if not arxiv_id.startswith("26") or date.fromisoformat(claimed_date).year != 2026 or branch not in branches:
             raise ValueError(f"Invalid year, identifier or branch in candidate {number}")
-        candidates.append(Candidate(int(number), title, arxiv_id, branch, claimed_date, publication, recommendation))
+        candidates.append(Candidate(int(number), title, arxiv_id, branches[branch], claimed_date, publication, recommendation))
     if [paper.number for paper in candidates] != list(range(1, 151)):
         raise ValueError("Expected 150 candidates in consecutive order")
     if len({paper.arxiv_id for paper in candidates}) != len(candidates):
@@ -83,8 +99,8 @@ def catalogue_keys(papers):
     for paper in papers:
         paper_id = paper["id"]
         url = paper["url"]
-        doi = doi_key(paper_id) or doi_key(url)
-        arxiv = arxiv_identifier(url, "abs")
+        doi = doi_key(paper_id) or doi_key(url) or doi_key(paper.get("doi"))
+        arxiv = arxiv_identifier(url, "abs") or arxiv_identifier(paper.get("pdfUrl") or "", "pdf")
         if re.fullmatch(ARXIV, paper_id):
             keys[("arxiv", paper_id)].add(paper_id)
         if arxiv:
@@ -275,7 +291,7 @@ class Batch2Candidate:
 
 
 def read_batch2(path, taxonomy):
-    branches = set(re.findall(r"^\| [^|]+ \| `([a-z0-9-]+)` \|$", taxonomy.read_text(encoding="utf-8"), re.M))
+    branches = taxonomy_branches(taxonomy)
     sections = path.read_text(encoding="utf-8").split("## 4. 完整推荐清单", 1)[1].split("## 5.", 1)[0]
     blocks = BATCH2_HEADING.split(sections)[1:]
     candidates = []
@@ -283,9 +299,10 @@ def read_batch2(path, taxonomy):
         fields = dict(BATCH2_FIELD.findall(body))
         primary = re.findall(r"`([a-z0-9-]+)`", fields["主分支"])
         secondary = re.findall(r"`([a-z0-9-]+)`", fields["辅分支"])
-        topics = (*primary, *secondary)
-        if len(primary) != 1 or len(secondary) > 2 or len(set(topics)) != len(topics) or not branches.issuperset(topics):
-            raise ValueError(f"Invalid topics in {number}: {topics}")
+        claimed_topics = (*primary, *secondary)
+        topics = tuple(branches.get(topic) for topic in claimed_topics)
+        if len(primary) != 1 or len(secondary) > 2 or len(set(topics)) != len(topics) or None in topics:
+            raise ValueError(f"Invalid topics in {number}: {claimed_topics}")
         ids = tuple(re.findall(r"`([^`]+)`", fields["记录键"]))
         if not ids or not re.fullmatch(r"(?:arxiv|doi|acl|openreview|author):\S+", ids[0]):
             raise ValueError(f"Missing identity for {number}")
@@ -375,7 +392,7 @@ def identity_keys(value):
 
 def paper_keys(paper):
     publication = paper.get("publication") or {}
-    identifiers = [paper.get(k) for k in ("id", "arxivId", "doi", "sourceRecordId", "url", "pdf")]
+    identifiers = [paper.get(k) for k in ("id", "arxivId", "doi", "sourceRecordId", "url", "pdf", "pdfUrl")]
     identifiers += [publication.get("url"), *paper.get("identifiers", [])]
     identifiers += [source["url"] for source in paper.get("sourceUrls", []) if source["kind"] != "listed"]
     keys = set().union(*(identity_keys(value) for value in identifiers))
@@ -557,30 +574,40 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verification", type=Path, required=True, help="arXiv verification JSON keyed by unversioned ID")
     parser.add_argument("--publisher-verification", type=Path, help="Publisher verification JSON keyed by unversioned arXiv ID")
-    parser.add_argument("--batch2", action="store_true", help="Import the second batch using evidence keyed by B2-xxx")
+    parser.add_argument("--batch2", action="store_true", help="Review the second batch using evidence keyed by B2-xxx")
     parser.add_argument("--source-verification", type=Path, help="Batch2 non-arXiv verification JSON keyed by B2-xxx")
-    parser.add_argument("--report", type=Path, required=True)
-    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--candidates", type=Path, help="Historical candidate Markdown")
+    parser.add_argument("--taxonomy", type=Path, default=LIBRARY / "taxonomy.json",
+                        help="Catalogue taxonomy JSON or a historical Markdown branch table")
+    parser.add_argument("--report", type=Path, required=True, help="Write a review report with proposed records")
+    parser.add_argument("--manifest", type=Path, help="Optionally export the proposed records as a separate review file")
     args = parser.parse_args()
-    index = ROOT / "data/SurveyLibrary/index.json"
-    base = read_json(index)
-    taxonomy = ROOT / "KESearch_Taxonomy_v2.md"
+    outputs = [path.resolve() for path in (args.report, args.manifest) if path is not None]
+    if any(path.is_relative_to(LIBRARY.resolve()) for path in outputs):
+        parser.error("write review output outside the published SurveyLibrary")
+    if len(set(outputs)) != len(outputs):
+        parser.error("--report and --manifest must name different files")
+    legacy_candidates = "KESearch_2026_Surveys_Batch2.md" if args.batch2 else "KESearch_2026_150_Surveys.md"
+    candidates_path = args.candidates or ROOT / legacy_candidates
+    if not candidates_path.is_file() and args.candidates is None:
+        parser.error("supply the historical Markdown with --candidates")
+    base = read_json(LIBRARY / "index.json")
     if args.batch2:
         if not args.source_verification:
             parser.error("--batch2 requires --source-verification")
-        candidates = read_batch2(ROOT / "KESearch_2026_Surveys_Batch2.md", taxonomy)
-        previous = read_json(ROOT / "backend/src/main/resources/catalog/surveys-2026.json")["papers"]
+        candidates = read_batch2(candidates_path, args.taxonomy)
         arxiv = read_json(args.verification)
         sources = read_json(args.source_verification)
         if arxiv.keys() & sources.keys():
             parser.error("Batch2 arXiv and other verification IDs overlap")
-        manifest, report = reconcile_batch2(candidates, base + previous, arxiv | sources)
+        manifest, report = reconcile_batch2(candidates, base, arxiv | sources)
     else:
-        candidates = read_candidates(ROOT / "KESearch_2026_150_Surveys.md", taxonomy)
+        candidates = read_candidates(candidates_path, args.taxonomy)
         publishers = read_json(args.publisher_verification) if args.publisher_verification else {}
         manifest, report = reconcile(candidates, base, read_json(args.verification), publishers)
-    write_json(args.report, report, 0o600)
-    write_json(args.manifest, manifest, 0o644)
+    write_json(args.report, {**report, "proposedPapers": manifest["papers"]}, 0o600)
+    if args.manifest is not None:
+        write_json(args.manifest, manifest, 0o644)
     print(json.dumps({key: value for key, value in report.items() if key != "items"}))
 
 

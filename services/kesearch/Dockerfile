@@ -7,9 +7,6 @@ RUN --mount=type=cache,target=/root/.cache/pip python -m pip install --only-bina
 COPY --from=deal_survey /pyproject.toml /README.md /tmp/deal_survey/
 COPY --from=deal_survey /src /tmp/deal_survey/src
 RUN python -m pip install --no-index --no-build-isolation --no-deps /tmp/deal_survey && rm -rf /tmp/deal_survey && python -m pip check
-COPY --from=catalog_index /index.json ./catalog/index.json
-COPY --from=catalog_supplement /surveys-2026.json ./catalog/surveys-2026.json
-COPY --from=catalog_supplement /surveys-2026-batch2.json ./catalog/surveys-2026-batch2.json
 COPY *.py ./
 COPY verified_reference_sources.json ./
 RUN install -d -o 1000 -g 1000 /data

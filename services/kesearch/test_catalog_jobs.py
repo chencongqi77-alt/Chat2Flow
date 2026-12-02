@@ -51,9 +51,7 @@ class CatalogueTests(TestCase):
         self.root = Path(self.temp.name)
         self.enterContext(patch.dict(os.environ, {"JAVACAM_ONLINE_PROCESSING": "0"}))
         self.catalogue_papers = self.root / "catalogue-papers"
-        self.supplement_pdfs = self.root / "supplement-pdfs"
         self.enterContext(patch("catalog_jobs.CATALOG_PDF_DIRECTORY", self.catalogue_papers))
-        self.enterContext(patch("catalog_jobs.SUPPLEMENT_PDF_DIRECTORY", self.supplement_pdfs))
 
     def test_concurrent_open_caches_one_reader_and_summary(self):
         started, release = Event(), Event()
@@ -181,11 +179,12 @@ class CatalogueTests(TestCase):
         paper_id = "2604.10098"
         pdf_url = f"https://arxiv.org/pdf/{paper_id}v2"
         index = self.root / "index.json"
-        index.write_text(json.dumps([{"id": PAPER, "title": TITLE, "pdf": "papers/Pinned.pdf"}]))
-        supplement = self.root / "supplement.json"
-        supplement.write_text(json.dumps({"papers": [{"id": paper_id, "arxivId": paper_id,
-                                                      "title": TITLE, "pdf": pdf_url}]}))
-        papers = load_papers(index, supplement, None)
+        index.write_text(json.dumps([
+            {"id": PAPER, "title": TITLE, "pdf": "papers/Pinned.pdf"},
+            {"id": paper_id, "arxivId": paper_id, "title": TITLE,
+             "pdf": f"papers/{paper_id}v2.pdf", "pdfUrl": pdf_url},
+        ]))
+        papers = load_papers(index)
         self.assertEqual(papers[PAPER]["filename"], "Pinned.pdf")
 
         def serve(request):
@@ -199,7 +198,9 @@ class CatalogueTests(TestCase):
             try:
                 job_id = store.open_paper(paper_id)["id"]
                 job = wait_for(store, job_id, "ready")
-                self.assertEqual(job["filename"], f"{paper_id}.pdf")
+                self.assertEqual(job["filename"], f"{paper_id}v2.pdf")
+                self.assertEqual(job_id, uuid5(NAMESPACE_URL, pdf_url).hex)
+                self.assertEqual(job["catalog_revision"], f"arxiv:{paper_id}v2")
                 self.assertTrue(job["has_reader"] and store.is_public_catalogue(job_id))
                 self.assertEqual(store.open_paper(paper_id)["id"], job_id)
             finally:
@@ -208,17 +209,16 @@ class CatalogueTests(TestCase):
     def test_cached_supplement_reuses_existing_identity_and_skips_download(self):
         pdf_url = "https://aclanthology.org/2026.findings-emnlp.1194.pdf"
         papers = {PAPER: {**PAPERS[PAPER], "pdf_url": pdf_url}}
-        self.supplement_pdfs.mkdir()
-        cached = self.supplement_pdfs / (sha256(PAPER.encode("utf-8")).hexdigest() + ".pdf")
+        self.catalogue_papers.mkdir()
+        cached = self.catalogue_papers / PAPERS[PAPER]["filename"]
         write_pdf("", cached, None)
-        identity, revision = catalogue_identity(PAPER, papers[PAPER])
         with patch("catalog_jobs.download_paper") as download:
             store = WorkbenchStore(self.root / "jobs", papers)
             try:
                 job_id = store.open_paper(PAPER)["id"]
                 job = wait_for(store, job_id, "ready")
-                self.assertEqual(job_id, uuid5(NAMESPACE_URL, identity).hex)
-                self.assertEqual(job["catalog_revision"], revision)
+                self.assertEqual(job_id, uuid5(NAMESPACE_URL, f"{pdf_url}#{PAPER}").hex)
+                self.assertEqual(job["catalog_revision"], "pdf:" + sha256(pdf_url.encode()).hexdigest())
                 self.assertEqual(job["parser"], "local")
                 self.assertTrue(job["has_reader"] and store.is_public_catalogue(job_id))
                 self.assertEqual((store.root / job_id / "source.pdf").read_bytes(), cached.read_bytes())
@@ -230,8 +230,8 @@ class CatalogueTests(TestCase):
     def test_invalid_cached_supplement_falls_back_to_its_catalogue_source(self):
         pdf_url = "https://aclanthology.org/2026.findings-emnlp.1194.pdf"
         papers = {PAPER: {**PAPERS[PAPER], "pdf_url": pdf_url}}
-        self.supplement_pdfs.mkdir()
-        cached = self.supplement_pdfs / (sha256(PAPER.encode("utf-8")).hexdigest() + ".pdf")
+        self.catalogue_papers.mkdir()
+        cached = self.catalogue_papers / PAPERS[PAPER]["filename"]
         cached.write_bytes(b"not a PDF")
         with patch("catalog_jobs.download_paper", side_effect=write_pdf) as download:
             store = WorkbenchStore(self.root / "jobs", papers)
@@ -251,13 +251,12 @@ class CatalogueTests(TestCase):
         source_only = "openreview:paperWithoutPdf"
         pdf_url = "https://aclanthology.org/2026.findings-emnlp.1194.pdf"
         index = self.root / "index.json"
-        index.write_text("[]")
-        batch = self.root / "batch.json"
-        batch.write_text(json.dumps({"papers": [
-            {"id": paper_id, "arxivId": None, "title": TITLE, "pdf": pdf_url, "access": "open_pdf"},
-            {"id": source_only, "arxivId": None, "title": TITLE, "pdf": None, "access": "source_only"},
-        ]}))
-        papers = load_papers(index, None, batch)
+        index.write_text(json.dumps([
+            {"id": paper_id, "arxivId": None, "title": TITLE, "pdf": "papers/2026.findings-emnlp.1194.pdf",
+             "pdfUrl": pdf_url, "access": "open_pdf"},
+            {"id": source_only, "arxivId": None, "title": TITLE, "pdf": "", "access": "source_only"},
+        ]))
+        papers = load_papers(index)
         self.assertNotIn("/", papers[paper_id]["filename"])
         store = WorkbenchStore(self.root / "jobs", papers, download=write_pdf)
         try:

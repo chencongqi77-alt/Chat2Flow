@@ -1,12 +1,12 @@
 package org.javacam;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 @Transactional(readOnly=true)
@@ -16,21 +16,16 @@ class CatalogService {
     record Taxonomy(int totalPapers, List<Topic> topics, Map<String,String> aliases) {}
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record Paper(String id, String title, int year, String url, String pdf, List<String> topics,
-                 List<String> labels, SourceEvidence sourceEvidence, SourceMetadata sourceMetadata) {}
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    record SourceEvidence(String arxivId, String published, String updated, String doi, List<String> alternateTitles,
-                          CatalogSupplement.Publication publication, String sourceUrl, String yearBasis,
-                          String publicVersionDate, String access) {}
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    record SourceMetadata(String sourceRecordId, List<String> identifiers, List<CatalogSupplement.SourceLink> sourceUrls,
-                          List<String> authors, @JsonProperty("abstract") String abstractText, String abstractLanguage,
-                          String license, String curationNote) {}
+                 List<String> labels, CatalogEvidence.Summary sourceEvidence, CatalogEvidence.Metadata sourceMetadata) {}
     record Page(List<Paper> items, int total, int page, int size, List<CatalogMapper.YearCount> years) {}
     record Search(List<Topic> topics, List<Paper> papers, int totalPapers) {}
 
     private final CatalogMapper mapper;
     private final CatalogSource source;
-    CatalogService(CatalogMapper mapper, CatalogSource source) { this.mapper=mapper; this.source=source; }
+    private final ObjectMapper json;
+    CatalogService(CatalogMapper mapper, CatalogSource source, ObjectMapper json) {
+        this.mapper=mapper; this.source=source; this.json=json;
+    }
 
     Taxonomy taxonomy() {
         var topics = new LinkedHashMap<String,Topic>();
@@ -98,14 +93,12 @@ class CatalogService {
         for (var tag : mapper.tags(ids)) byPaper.computeIfAbsent(tag.paperId(), k -> new ArrayList<>()).add(tag.topicId());
         var labels = new HashMap<String,List<String>>();
         for (var label : mapper.labels(ids)) labels.computeIfAbsent(label.paperId(), k -> new ArrayList<>()).add(label.label());
+        var sources = new HashMap<String,CatalogMapper.EvidenceRow>();
+        for (var row : mapper.evidence(ids,includeMetadata)) sources.put(row.paperId(),row);
         return papers.stream().map(p -> {
-            var entry = source.supplement.get(p.id());
-            var evidence = entry == null ? null : new SourceEvidence(entry.arxivId(), entry.published(),
-                    entry.updated(), entry.doi(), entry.alternateTitles(), entry.publication(),
-                    entry.sourceRecordId() == null ? null : entry.url(), entry.yearBasis(), entry.publicVersionDate(), entry.access());
-            var metadata = includeMetadata && entry != null && entry.sourceRecordId() != null
-                    ? new SourceMetadata(entry.sourceRecordId(), entry.identifiers(), entry.sourceUrls(), entry.authors(),
-                        entry.abstractText(), entry.abstractLanguage(), entry.license(), entry.curationNote()) : null;
+            var row = sources.get(p.id());
+            var evidence = row == null || row.summary() == null ? null : json.readValue(row.summary(),CatalogEvidence.Summary.class);
+            var metadata = row == null || row.metadata() == null ? null : json.readValue(row.metadata(),CatalogEvidence.Metadata.class);
             return new Paper(p.id(),p.title(),p.year(),p.url(),p.pdf(),byPaper.getOrDefault(p.id(),List.of()),
                     labels.getOrDefault(p.id(),List.of()),evidence,metadata);
         }).toList();

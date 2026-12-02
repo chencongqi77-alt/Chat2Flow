@@ -16,6 +16,10 @@
         </foreach> AS incoming
         ON DUPLICATE KEY UPDATE title=incoming.title,year=incoming.year,url=incoming.url,pdf=incoming.pdf,active=TRUE
     </insert>
+    <insert id="saveEvidence">
+        INSERT INTO catalog_paper_evidence(paper_id,data) VALUES
+        <foreach collection="rows" item="r" separator=",">(#{r.paperId},#{r.data})</foreach>
+    </insert>
     <insert id="saveMemberships">
         INSERT INTO catalog_membership(topic_id,paper_id,direct,position_index) VALUES
         <foreach collection="rows" item="m" separator=",">
@@ -96,5 +100,11 @@
         SELECT paper_id,label FROM catalog_paper_label WHERE paper_id IN
         <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
         ORDER BY paper_id,label
+    </select>
+    <select id="evidence" resultType="org.javacam.CatalogMapper$EvidenceRow">
+        SELECT paper_id, JSON_EXTRACT(data,'$.summary') AS summary,
+            <choose><when test="detail">JSON_EXTRACT(data,'$.metadata')</when><otherwise>NULL</otherwise></choose> AS metadata
+        FROM catalog_paper_evidence WHERE paper_id IN
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
     </select>
 </mapper>

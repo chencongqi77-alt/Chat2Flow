@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS catalog_paper (
     INDEX catalog_pub_year (active, year, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS catalog_paper_evidence (
+    paper_id VARCHAR(191) COLLATE utf8mb4_bin PRIMARY KEY,
+    data JSON NOT NULL,
+    FOREIGN KEY (paper_id) REFERENCES catalog_paper(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- One row per topic/paper. position_index retains the source order of direct tags.
 CREATE TABLE IF NOT EXISTS catalog_membership (
     topic_id VARCHAR(191) COLLATE utf8mb4_bin NOT NULL,

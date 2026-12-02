@@ -61,7 +61,10 @@
     <build>
         <finalName>java-cam</finalName>
         <resources>
-            <resource><directory>src/main/resources</directory></resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes><exclude>catalog/**</exclude></excludes>
+            </resource>
             <resource>
                 <directory>${chat2flow.catalog.dir}</directory>
                 <targetPath>catalog</targetPath>

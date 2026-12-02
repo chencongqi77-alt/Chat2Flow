@@ -6,7 +6,7 @@ Chat2Flow 是一个在本机运行的论文阅读工作台。你可以从大语�
 
 在 Linux 或 WSL 的 Bash 中准备 JDK 21、Node.js 24 LTS（24.22.1 或更高的 24.x 版本）、npm、Python 3、Git、curl 和 util-linux。Docker Engine 需已运行，Docker Compose 需支持 BuildKit 的 `additional_contexts` 和 `up --wait`。Java 使用仓库中的 Maven Wrapper，两个 Python 服务通过 Docker 构建。
 
-Chat2Flow 源码位于本仓库根目录。完整克隆包含 961 份基础馆藏 PDF 和 231 份补录 PDF。也可以使用下面的命令轻量检出源码、题录和校验清单。
+Chat2Flow 源码位于本仓库根目录。完整克隆包含 1,192 份馆藏 PDF。只需源码、馆藏题录、主题树和校验清单时，可以轻量检出。
 
 ```bash
 git clone --depth=1 --filter=blob:none --no-checkout https://github.com/chencongqi77-alt/Chat2Flow.git
@@ -18,7 +18,7 @@ git sparse-checkout set --no-cone --stdin <<'EOF'
 /data/SurveyLibrary/README.md
 /data/SurveyLibrary/index.json
 /data/SurveyLibrary/taxonomy.json
-/data/public-survey-pdfs/manifest.tsv
+/data/SurveyLibrary/manifest.tsv
 EOF
 git checkout main
 ```
@@ -31,7 +31,7 @@ git checkout main
 ./scripts/dev.sh up --pageindex
 ```
 
-启动后可打开 [Chat2Flow 知识地图](http://127.0.0.1:5173/)、[个人中心](http://127.0.0.1:5173/?account=1)或[论文上传与阅读入口](http://127.0.0.1:5173/reader.html)。轻量检出时，进入馆藏精读会按需获取 PDF。默认配置从 PDF 文本层和书签恢复章节，可用上传的文字型 PDF 开始阅读。使用模型生成工作台目录或综述导图时，按下节配置阿里云。`./scripts/dev.sh up` 启动基础服务，附加的 `--pageindex` 启用按页问答。
+启动后可打开 [Chat2Flow 知识地图](http://127.0.0.1:5173/)、[个人中心](http://127.0.0.1:5173/?account=1)或[论文上传与阅读入口](http://127.0.0.1:5173/reader.html)。轻量检出时，浏览馆藏目录使用本机题录，首次精读有 PDF 的馆藏综述时按需联网获取原文。默认配置从 PDF 文本层和书签恢复章节，可用上传的文字型 PDF 开始阅读。使用模型生成工作台目录或综述导图时，按下节配置阿里云。`./scripts/dev.sh up` 启动基础服务，附加的 `--pageindex` 启用按页问答。
 
 ```bash
 ./scripts/dev.sh status
@@ -98,23 +98,22 @@ PDF 解析完成后，工作器会在后台生成综述导图。打开「综述�
 | [backend](./backend) | Spring Boot、MyBatis、馆藏、上传任务、访问控制和同源 API。 |
 | [services/kesearch](./services/kesearch) | 论文解析、正文证据、阿里云模型调用与综述导图生成。 |
 | [services/pageindex](./services/pageindex) | 按需建立本地物理页索引，供阅读器检索问答。 |
-| [data/SurveyLibrary](./data/SurveyLibrary) | 基础馆藏的题录、分类和 PDF 原件。 |
-| [data/public-survey-pdfs](./data/public-survey-pdfs) | 231 份补录 PDF 的原件、来源、页数和 SHA-256 校验清单。 |
+| [data/SurveyLibrary](./data/SurveyLibrary) | 整库题录、主题树、PDF 原件和校验清单。 |
 | `reference/` | 本地上游工作树，由依赖脚本创建。 |
 | [docs](./docs/upstream.md) | 上游依赖版本、馆藏来源及授权出处。 |
 | [scripts](./scripts) | 依赖获取、启动停止和验收工具。 |
 
 ### 平台馆藏与账号数据
 
-公共知识地图有 **1,194 条题录**，由 961 篇基础馆藏和 233 篇补录组成。当前本机资源库共有 **1,192 份 PDF**。基础馆藏使用索引中的相对路径，补录的 231 份原件按论文 ID 的 SHA-256 存放在 `data/public-survey-pdfs/`。另有两条题录保留作者或出版方的来源页，分别是社会推理游戏中的大模型社会智能综述、混合推理系统综述。 [基础索引](./data/SurveyLibrary/index.json) · [主题分类](./data/SurveyLibrary/taxonomy.json) · [首批补录](./backend/src/main/resources/catalog/surveys-2026.json) · [第二批补录](./backend/src/main/resources/catalog/surveys-2026-batch2.json)
+公共知识地图有 **1,194 条题录**，由 961 篇基础馆藏和 233 篇补录组成，覆盖 **12 个一级主题和 81 个二级主题**。其中 **1,192 篇**的 PDF 统一存放在 `data/SurveyLibrary/papers/`。其余 **2 篇**可通过题录中的来源页查看，分别是社会推理游戏中的大模型社会智能综述和混合推理系统综述。 [整库索引](./data/SurveyLibrary/index.json) · [主题分类](./data/SurveyLibrary/taxonomy.json) · [PDF 校验清单](./data/SurveyLibrary/manifest.tsv)
 
-阅读服务以只读方式挂载两个公共 PDF 目录。首次打开有原件的综述时，服务从本机复制到阅读任务目录后解析。轻量检出缺少本地副本时，服务会尝试题录指定的远端。迁移到另一台机器时，完整克隆即可取得两组原件。运行以下命令可以离线核对文件与正式清单，并复验补录 PDF 的 SHA-256。
+阅读服务只读挂载 `data/SurveyLibrary/`。首次精读时，服务优先从本地馆藏复制 PDF 到阅读任务目录，再进行解析。轻量检出时，服务可从题录记录的 PDF 来源或公开 GitHub 馆藏按需获取原文。完成原件检出后，从仓库根目录运行以下命令，可离线核对索引、全部 PDF 文件与校验清单中的大小和 SHA-256。
 
 ```bash
-python3 scripts/audit-catalog-pdfs.py --supplement-manifest data/public-survey-pdfs/manifest.tsv
+python3 scripts/audit-catalog-pdfs.py
 ```
 
-MySQL 使用 Compose 命名卷。启动时，后端在一个事务内将正式清单同步到 `catalog_*` 表，下架条目的馆藏行、分类关联、标签和推荐一并清理。个人工作台、上传附件、阅读历史、笔记和对话由各自的账号数据表管理。备份用户精读数据时，应同时备份 MySQL 卷和 `data/kesearch/` 中的上传原件与解析结果。
+Java 构建从 `data/SurveyLibrary/` 打包整库索引和主题树。后端启动时在一个事务内将它们同步到 MySQL 的 `catalog_*` 表，每条题录的 PDF 相对路径保存在 `catalog_paper.pdf`，已收集的出版与来源信息通过论文 ID 存入 `catalog_paper_evidence`。下架条目的馆藏行、来源信息、分类关联、标签和推荐一并清理。个人工作台、上传附件、阅读历史、笔记和对话按账号管理。MySQL 使用 Compose 命名卷 `mysql-data`。备份用户精读数据时，应同时备份该卷和 `data/kesearch/` 中的上传原件与解析结果。
 
 ## 测试
 

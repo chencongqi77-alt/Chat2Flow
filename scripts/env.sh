@@ -8,7 +8,7 @@ compose() {
 }
 
 init_env() {
-  mkdir -p "$RUN_DIR" data/documents data/kesearch data/pageindex data/SurveyLibrary data/public-survey-pdfs
+  mkdir -p "$RUN_DIR" data/documents data/kesearch data/pageindex data/SurveyLibrary
   if [[ ! -e .env ]]; then
     python3 - <<'PY'
 import os

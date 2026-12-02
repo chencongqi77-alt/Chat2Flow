@@ -5,16 +5,19 @@ import java.util.function.Consumer;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
-/** The index and taxonomy in the jar come from the same pinned checkout as the PDF worker. */
+/** Keeps the catalogue tables in sync with the authoritative public index and taxonomy. */
 @Service
 class CatalogImport implements SmartInitializingSingleton {
     private final CatalogMapper mapper;
     private final CatalogSource source;
+    private final ObjectMapper json;
 
-    CatalogImport(CatalogMapper mapper, CatalogSource source) {
+    CatalogImport(CatalogMapper mapper, CatalogSource source, ObjectMapper json) {
         this.mapper = mapper;
         this.source = source;
+        this.json = json;
     }
 
     @Override
@@ -36,11 +39,15 @@ class CatalogImport implements SmartInitializingSingleton {
             flatten(root, null, topics, recommendations);
 
         var papers = new ArrayList<CatalogMapper.PaperRow>();
+        var evidence = new ArrayList<CatalogMapper.NewEvidence>();
         var memberships = new ArrayList<CatalogMapper.Membership>();
         var labels = new ArrayList<CatalogMapper.PaperLabel>();
         var byTopic = new HashMap<String,Set<String>>();
         for (var paper : source.papers) {
             papers.add(new CatalogMapper.PaperRow(paper.id(),paper.title(),paper.year(),paper.url(),paper.pdf()));
+            var paperEvidence = source.evidence.get(paper.id());
+            if (paperEvidence != null)
+                evidence.add(new CatalogMapper.NewEvidence(paper.id(),json.writeValueAsString(paperEvidence)));
             for (var membership : memberships(paper,topics)) {
                 memberships.add(membership);
                 byTopic.computeIfAbsent(membership.topicId(), id -> new HashSet<>()).add(paper.id());
@@ -52,9 +59,11 @@ class CatalogImport implements SmartInitializingSingleton {
         mapper.clearRecommendations();
         mapper.clearMemberships();
         mapper.clearLabels();
+        mapper.clearEvidence();
         mapper.archiveTopics();
         batch(new ArrayList<>(topics.values()), mapper::saveTopics);
         batch(papers, mapper::savePapers);
+        batch(evidence, mapper::saveEvidence);
         batch(memberships, mapper::saveMemberships);
         batch(recommendations, mapper::saveRecommendations);
         batch(labels, mapper::saveLabels);

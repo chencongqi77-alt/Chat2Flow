@@ -21,7 +21,7 @@ class CatalogTest {
     }
 
     @Test void invalidMvcParametersAreRejectedBeforeQuery() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new CatalogController(new CatalogService(null,null),null)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new CatalogController(new CatalogService(null,null,null),null)).build();
         mvc.perform(get("/api/surveys").param("size","101")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/surveys").param("year","unknown")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/surveys").param("sort","anything")).andExpect(status().isBadRequest());

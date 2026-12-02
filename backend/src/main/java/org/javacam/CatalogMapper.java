@@ -7,6 +7,8 @@ import org.apache.ibatis.annotations.*;
 interface CatalogMapper {
     record StoredTopic(String id, String parentId, String name, String nameZh, String number, int position) {}
     record PaperRow(String id, String title, int year, String url, String pdf) {}
+    record NewEvidence(String paperId, String data) {}
+    record EvidenceRow(String paperId, String summary, String metadata) {}
     record Membership(String topicId, String paperId, boolean direct, int position) {}
     record Recommendation(String topicId, String paperId, int rank) {}
     record TopicRow(String id, String parentId, String name, String nameZh, String number, int paperCount, int directCount) {}
@@ -37,8 +39,11 @@ interface CatalogMapper {
     void clearMemberships();
     @Delete("DELETE FROM catalog_paper_label")
     void clearLabels();
+    @Delete("DELETE FROM catalog_paper_evidence")
+    void clearEvidence();
     void saveTopics(@Param("rows") List<StoredTopic> rows);
     void savePapers(@Param("rows") List<PaperRow> rows);
+    void saveEvidence(@Param("rows") List<NewEvidence> rows);
     void saveMemberships(@Param("rows") List<Membership> rows);
     void saveRecommendations(@Param("rows") List<Recommendation> rows);
     void saveLabels(@Param("rows") List<PaperLabel> rows);
@@ -55,5 +60,6 @@ interface CatalogMapper {
                           @Param("label") String label);
     List<Tag> tags(@Param("ids") List<String> ids);
     List<PaperLabel> labels(@Param("ids") List<String> ids);
+    List<EvidenceRow> evidence(@Param("ids") List<String> ids, @Param("detail") boolean detail);
 
 }

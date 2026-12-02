@@ -32,11 +32,9 @@ CATALOG_COMMIT = "87fe6e5646bf29fa301292d56972a667773ad41a"
 CATALOG_NAMESPACE = f"https://raw.githubusercontent.com/chencongqi77-alt/KESearch/{CATALOG_COMMIT}/SurveyLibrary/papers/"
 PUBLIC_PDF_ROOT = "https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/main/data/SurveyLibrary/papers/"
 PINNED_PDF_ROOT = f"https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/{CATALOG_COMMIT}/SurveyLibrary/papers/"
-CATALOG_PDF_DIRECTORY = Path("/survey-library/papers")
-SUPPLEMENT_PDF_DIRECTORY = Path("/public-survey-pdfs")
-INDEX_PATH = Path("/app/catalog/index.json")
-SUPPLEMENT_PATH = Path("/app/catalog/surveys-2026.json")
-BATCH2_PATH = Path("/app/catalog/surveys-2026-batch2.json")
+CATALOG_DIRECTORY = Path("/survey-library")
+CATALOG_PDF_DIRECTORY = CATALOG_DIRECTORY / "papers"
+INDEX_PATH = CATALOG_DIRECTORY / "index.json"
 PDF_CHUNK_BYTES = 256 * 1024
 ARXIV_PDF = re.compile(r"https://arxiv\.org/pdf/(26(?:0[1-9]|1[0-2])\.\d{4,5})(?:v[1-9]\d*)?")
 CATALOG_PDF_HOSTS = frozenset({
@@ -63,37 +61,29 @@ def allowed_pdf_url(value):
             and url.path.startswith("/") and not url.fragment)
 
 
-def load_papers(index_path=INDEX_PATH, supplement_path=SUPPLEMENT_PATH, batch2_path=BATCH2_PATH):
+def pdf_filename(filename):
+    return ("/" not in filename and "\\" not in filename and filename.lower().endswith(".pdf")
+            and filename.isprintable())
+
+
+def load_papers(index_path=INDEX_PATH):
     records = json.loads(index_path.read_text(encoding="utf-8"))
     papers = {}
     for record in records:
-        directory, sep, filename = record["pdf"].partition("/")
-        if (directory != "papers" or not sep or "/" in filename or "\\" in filename
-                or not filename.lower().endswith(".pdf") or not filename.isprintable()
-                or record["id"] in papers):
-            raise ValueError("SurveyLibrary 索引含有无效的记录")
-        papers[record["id"]] = {"filename": filename, "title": record["title"]}
-    for path in (supplement_path, batch2_path):
-        if path is None:
-            continue
-        seen = set()
-        for record in json.loads(path.read_text(encoding="utf-8"))["papers"]:
-            paper_id = record["id"]
-            pdf_url = record["pdf"]
-            arxiv_id = record["arxivId"]
-            if paper_id in seen or (not pdf_url and record.get("access") != "source_only"):
-                raise ValueError(f"2026 年馆藏补录含有无效的记录 {paper_id}")
-            seen.add(paper_id)
-            if pdf_url:
-                match = ARXIV_PDF.fullmatch(pdf_url)
-                if not allowed_pdf_url(pdf_url) or (arxiv_id and (not match or match[1] != arxiv_id)):
-                    raise ValueError(f"补录论文的 PDF 来源无效 {paper_id}")
-            existing = papers.get(paper_id)
-            if existing and not existing.get("source_only"):
-                continue
-            filename = re.sub(r"[^a-zA-Z0-9._-]", "_", paper_id) + ".pdf"
-            papers[paper_id] = {"filename": filename, "title": record["title"],
-                                "pdf_url": pdf_url, "source_only": not pdf_url}
+        paper_id, path = record["id"], record["pdf"]
+        source_only = record.get("access") == "source_only"
+        pdf_url = record.get("pdfUrl")
+        directory, sep, filename = path.partition("/")
+        if (paper_id in papers or (source_only and (path or pdf_url))
+                or (not source_only and (directory != "papers" or not sep or not pdf_filename(filename)))):
+            raise ValueError(f"SurveyLibrary 索引含有无效的记录 {paper_id}")
+        if pdf_url:
+            match = ARXIV_PDF.fullmatch(pdf_url)
+            arxiv_id = record.get("arxivId")
+            if not allowed_pdf_url(pdf_url) or (arxiv_id and (not match or match[1] != arxiv_id)):
+                raise ValueError(f"馆藏论文的 PDF 来源无效 {paper_id}")
+        papers[paper_id] = {"filename": filename, "title": record["title"],
+                            "pdf_url": pdf_url, "source_only": source_only}
     return papers
 
 
@@ -126,6 +116,13 @@ def local_pdf_stream(path):
         yield os.fstat(body.fileno()).st_size, iter(lambda: body.read(PDF_CHUNK_BYTES), b"")
 
 
+def local_catalogue_pdf(filename):
+    path = CATALOG_PDF_DIRECTORY / filename
+    if not CATALOG_PDF_DIRECTORY.is_symlink() and path.is_file() and not path.is_symlink():
+        return path
+    return None
+
+
 @contextmanager
 def paper_stream(source):
     if source.startswith("https://"):
@@ -133,10 +130,10 @@ def paper_stream(source):
             raise CatalogError("馆藏 PDF 来源无效。")
         urls = (source,)
     else:
-        if "/" in source or "\\" in source or not source.lower().endswith(".pdf") or not source.isprintable():
+        if not pdf_filename(source):
             raise CatalogError("馆藏 PDF 文件名无效。")
-        local = CATALOG_PDF_DIRECTORY / source
-        if not CATALOG_PDF_DIRECTORY.is_symlink() and local.is_file() and not local.is_symlink():
+        local = local_catalogue_pdf(source)
+        if local is not None:
             with local_pdf_stream(local) as stream:
                 yield stream
             return
@@ -191,11 +188,10 @@ def download_paper(source, target: Path, progress):
         raise CatalogError(f"无法从 {provider} 下载这篇 PDF，请检查联网后重试。") from None
 
 
-def copy_cached_supplement_pdf(paper_id, target, progress):
-    filename = sha256(paper_id.encode("utf-8")).hexdigest() + ".pdf"
-    source = SUPPLEMENT_PDF_DIRECTORY / filename
+def copy_local_catalogue_pdf(filename, target, progress):
     try:
-        if not SUPPLEMENT_PDF_DIRECTORY.is_symlink() and not source.is_symlink() and source.is_file():
+        source = local_catalogue_pdf(filename)
+        if source is not None:
             publish_pdf(local_pdf_stream(source), target, progress)
             return True
     except (OSError, CatalogError):
@@ -476,7 +472,7 @@ class WorkbenchStore(JobStore):
             progress("download", "正在获取馆藏 PDF")
             target = folder / "source.pdf"
             source = record.get("pdf_url")
-            if not source or not copy_cached_supplement_pdf(job["paper_id"], target, progress):
+            if not source or not copy_local_catalogue_pdf(record["filename"], target, progress):
                 self.download(source or record["filename"], target, progress)
         if parser == "mineru":
             title = process_online(folder, progress)

@@ -3,6 +3,7 @@ package org.javacam;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,19 +28,13 @@ class CatalogDatabaseTest {
             var catalog = context.getBean(CatalogService.class);
             var json = context.getBean(ObjectMapper.class);
             var source = context.getBean(CatalogSource.class);
-            var upstream = json.readValue(new ClassPathResource("catalog/index.json").getContentAsByteArray(),
-                                          CatalogSource.Paper[].class);
+            var index = json.readValue(new ClassPathResource("catalog/index.json").getContentAsByteArray(),
+                                       CatalogEntry[].class);
             var taxonomy = catalog.taxonomy();
-            var expectedIds = new HashSet<>(Arrays.stream(upstream).map(CatalogSource.Paper::id).toList());
-            assertEquals(961,Arrays.stream(upstream).filter(p -> p.year() != 2020 && p.year() != 2021).count());
-            expectedIds.addAll(source.supplement.keySet());
-            var excludedIds = new HashSet<>(Arrays.stream(upstream).filter(p -> p.year() == 2020 || p.year() == 2021)
-                    .map(CatalogSource.Paper::id).toList());
-            excludedIds.add("2003.08271");
-            expectedIds.removeAll(excludedIds);
-            assertEquals(1194,expectedIds.size());
-            assertEquals(expectedIds,new HashSet<>(source.papers.stream().map(CatalogSource.Paper::id).toList()));
-            assertEquals(expectedIds.size(),taxonomy.totalPapers());
+            var excludedIds = Set.of("2003.08271");
+            assertEquals(1194,index.length);
+            assertEquals(Arrays.stream(index).map(CatalogEntry::paper).toList(),source.papers);
+            assertEquals(index.length,taxonomy.totalPapers());
             assertEquals(12,taxonomy.topics().size());
             assertEquals(81,taxonomy.topics().stream().mapToInt(t -> t.children().size()).sum());
             assertEquals(Map.of("mechanistic-interpretability","interpretability", "omni-modal","multimodal-modeling-fusion",
@@ -73,7 +68,10 @@ class CatalogDatabaseTest {
             assertEquals("2026-10", anthology.sourceEvidence().publication().published());
             assertEquals(List.of("architectures", "long-context"), anthology.topics());
             assertEquals(4, anthology.sourceMetadata().authors().size());
-            assertTrue(catalog.search("2026.findings-emnlp.1194").papers().stream().anyMatch(p -> p.id().equals(anthology.id())));
+            var abbreviated = catalog.search("2026.findings-emnlp.1194").papers().getFirst();
+            assertEquals(anthology.id(),abbreviated.id());
+            assertEquals(anthology.sourceEvidence(),abbreviated.sourceEvidence());
+            assertNull(abbreviated.sourceMetadata());
             var mvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext)context).build();
             var legacyIndex = mvc.perform(get("/api/catalog/legacy/index")).andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsByteArray();
@@ -115,6 +113,18 @@ class CatalogDatabaseTest {
 
             var sql = context.getBean(JdbcTemplate.class);
             assertEquals(1194,sql.queryForObject("SELECT COUNT(*) FROM catalog_paper", Integer.class));
+            assertEquals(1192,sql.queryForObject("SELECT COUNT(*) FROM catalog_paper WHERE pdf LIKE 'papers/%.pdf'", Integer.class));
+            assertEquals(2,sql.queryForObject("SELECT COUNT(*) FROM catalog_paper WHERE pdf=''", Integer.class));
+            var paths = new HashMap<String,String>();
+            sql.query("SELECT id,pdf FROM catalog_paper", result -> { paths.put(result.getString(1),result.getString(2)); });
+            for (var entry : index) assertEquals(entry.pdf(),paths.get(entry.id()),entry.id());
+            var documents = new HashMap<String,String>();
+            sql.query("SELECT paper_id,data FROM catalog_paper_evidence", result -> {
+                documents.put(result.getString(1),result.getString(2));
+            });
+            assertEquals(source.evidence.keySet(),documents.keySet());
+            for (var entry : source.evidence.entrySet())
+                assertEquals(json.valueToTree(entry.getValue()),json.readTree(documents.get(entry.getKey())),entry.getKey());
             String importedAt = sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1", String.class);
             context.getBean(CatalogImport.class).afterSingletonsInstantiated();
             assertEquals(importedAt,sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1",String.class));
@@ -123,6 +133,38 @@ class CatalogDatabaseTest {
                .andExpect(status().isForbidden());
             assertTrue(sql.queryForObject("SELECT COUNT(*) FROM operation_audit WHERE id>? AND route='/api/papers/read' AND status=403",
                                           Integer.class,lastAudit)>0);
+        }
+    }
+
+    @Test void upgradesExistingCataloguePathsAndLoadsPersistedEvidence() {
+        try (var context = new SpringApplicationBuilder(Application.class).run("--server.port=0","--debug=false")) {
+            var sql = context.getBean(JdbcTemplate.class);
+            var catalog = context.getBean(CatalogService.class);
+            var source = context.getBean(CatalogSource.class);
+            var importer = context.getBean(CatalogImport.class);
+            var sessions = context.getBean(SqlSessionTemplate.class);
+            var transaction = new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+            transaction.executeWithoutResult(status -> {
+                status.setRollbackOnly();
+                String id = "doi:10.18653/2026.findings-emnlp.1194";
+                var originals = catalog.detail(id);
+                sql.update("UPDATE catalog_paper SET pdf=? WHERE id=?",source.evidence.get(id).pdfUrl(),id);
+                sql.update("DELETE FROM catalog_paper_evidence WHERE paper_id=?",id);
+                sql.update("UPDATE catalog_import SET fingerprint=REPEAT('0',64) WHERE id=1");
+                sessions.clearCache();
+                assertNull(catalog.detail(id).sourceEvidence());
+
+                importer.afterSingletonsInstantiated();
+                assertEquals(originals,catalog.detail(id));
+                assertTrue(originals.pdf().startsWith("papers/"));
+                assertEquals(source.fingerprint,sql.queryForObject("SELECT fingerprint FROM catalog_import WHERE id=1",String.class));
+
+                sql.update("UPDATE catalog_paper_evidence SET data=JSON_SET(data,'$.metadata.license',?) WHERE paper_id=?",
+                        "verified database value",id);
+                sessions.clearCache();
+                assertEquals("verified database value",catalog.detail(id).sourceMetadata().license());
+                assertNull(catalog.search(id).papers().getFirst().sourceMetadata());
+            });
         }
     }
 
@@ -153,6 +195,7 @@ class CatalogDatabaseTest {
                 sql.update("INSERT INTO catalog_membership(topic_id,paper_id,direct,position_index) VALUES (?,?,TRUE,99)",topic,removed);
                 sql.update("INSERT INTO catalog_recommendation(topic_id,paper_id,rank_index) VALUES (?,?,99)",topic,removed);
                 sql.update("INSERT INTO catalog_paper_label(paper_id,label) VALUES (?,'retired-label')",removed);
+                sql.update("INSERT INTO catalog_paper_evidence(paper_id,data) VALUES (?,JSON_OBJECT())",removed);
                 sql.update("INSERT INTO library_user(username,password_hash) VALUES (?,'fixture'),(?,'fixture')",owner,other);
                 context.getBean(JobMapper.class).observe(job,"Historical survey.pdf",removed,"ready","ready");
                 sql.update("INSERT INTO reading_history(username,job_id) VALUES(?,?)",owner,job);
@@ -176,7 +219,7 @@ class CatalogDatabaseTest {
                 importer.afterSingletonsInstantiated();
                 importer.afterSingletonsInstantiated();
 
-                for (String table : List.of("catalog_membership","catalog_recommendation","catalog_paper_label"))
+                for (String table : List.of("catalog_membership","catalog_recommendation","catalog_paper_label","catalog_paper_evidence"))
                     assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM "+table+" WHERE paper_id=?",Integer.class,removed));
                 assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM catalog_paper WHERE id=?",Integer.class,removed));
                 assertEquals(1194,catalog.taxonomy().totalPapers());
