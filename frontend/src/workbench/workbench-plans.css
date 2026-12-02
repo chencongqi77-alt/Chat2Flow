@@ -1,0 +1,223 @@
+.ex-workbench-plan-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.ex-workbench-plan-inner {
+  width: min(calc(100% - 48px), 1120px);
+  margin-inline: auto;
+  padding-block: clamp(26px, 5vw, 58px) 22px;
+}
+
+.ex-workbench-plan-intro h1 {
+  font: 500 clamp(28px, 4vw, 46px)/1.25 var(--ex-serif);
+}
+
+.ex-workbench-plan-intro p {
+  margin-top: 9px;
+  color: var(--ex-muted);
+  font: 14px/1.6 var(--ex-sans);
+}
+
+.ex-workbench-plan-grid {
+  display: grid;
+  grid-template-columns: minmax(222px, 300px) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  margin-top: 25px;
+}
+
+.ex-workbench-plan-options {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ex-workbench-plan-options legend {
+  padding: 0 0 8px;
+  color: var(--ex-muted);
+  font: 600 12px/1.5 var(--ex-sans);
+}
+
+.ex-workbench-plan-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+  padding: 14px 13px;
+  border: var(--ex-border);
+  border-radius: 12px;
+  background: var(--ex-white);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ex-workbench-plan-option:has(input:checked) {
+  border-color: #757575;
+  background: #ededed;
+}
+
+.ex-workbench-plan-option input {
+  accent-color: #292929;
+  margin: 2px 0 0;
+}
+
+.ex-workbench-plan-option > span {
+  display: grid;
+  gap: 5px;
+}
+
+.ex-workbench-plan-option strong {
+  font: 600 14px/1.4 var(--ex-sans);
+}
+
+.ex-workbench-plan-option span span,
+.ex-workbench-plan-option small {
+  color: #626262;
+  font: 13px/1.55 var(--ex-sans);
+}
+
+.ex-workbench-plan-option small {
+  font-size: 12px;
+}
+
+.ex-workbench-plan-preview {
+  padding: clamp(16px, 3vw, 30px);
+  border: var(--ex-border);
+  border-radius: 17px;
+  background: var(--ex-white);
+  overflow-wrap: anywhere;
+}
+
+.ex-workbench-plan-preview header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.ex-workbench-plan-preview h2 {
+  font: 500 23px/1.4 var(--ex-serif);
+}
+
+.ex-workbench-plan-preview header span {
+  color: var(--ex-muted);
+  font: 12px/1.5 var(--ex-sans);
+}
+
+.ex-workbench-plan-preview ol {
+  margin: 17px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ex-workbench-plan-preview ol > li {
+  padding: 16px 0;
+  border-top: var(--ex-border);
+}
+
+.ex-workbench-plan-preview ol > li:last-child {
+  padding-bottom: 0;
+}
+
+.ex-workbench-plan-preview h3 {
+  font: 600 16px/1.45 var(--ex-sans);
+}
+
+.ex-workbench-plan-preview p {
+  margin-top: 4px;
+  color: #565656;
+  font: 13px/1.6 var(--ex-sans);
+}
+
+.ex-workbench-plan-preview ul {
+  margin: 12px 0 0 2px;
+  padding-left: 15px;
+  border-left: 1px solid #d4d4d4;
+}
+
+.ex-workbench-plan-preview ul > li + li {
+  margin-top: 10px;
+}
+
+.ex-workbench-plan-preview h4 {
+  margin: 0;
+  font: 550 13px/1.45 var(--ex-sans);
+}
+
+.ex-workbench-plan-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 16px;
+  margin-top: 13px;
+  padding-block: 12px;
+  border-top: var(--ex-border);
+  background: var(--ex-bg);
+}
+
+.ex-workbench-plan-actions p {
+  flex: 1 1 240px;
+  color: var(--ex-ink);
+  font: 13px/1.5 var(--ex-sans);
+}
+
+.ex-workbench-plan-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #252525;
+  color: #fff;
+  font: 600 14px/1.35 var(--ex-sans);
+}
+
+.ex-workbench-plan-actions button:hover {
+  background: #404040;
+}
+
+.ex-workbench-plan-actions button:disabled {
+  cursor: wait;
+  opacity: .64;
+}
+
+@media (width < 861px) {
+  .ex-workbench-plan-page {
+    overflow: visible;
+  }
+}
+
+@media (width >= 861px) {
+  .ex-workbench-plan-options {
+    position: sticky;
+    top: 15px;
+  }
+}
+
+@media (width < 700px) {
+  .ex-workbench-plan-inner {
+    width: calc(100% - 28px);
+  }
+
+  .ex-workbench-plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .ex-workbench-plan-actions button {
+    width: 100%;
+  }
+}

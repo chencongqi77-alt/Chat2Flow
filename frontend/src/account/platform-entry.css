@@ -1,0 +1,15 @@
+html[data-session-checking] body {visibility:hidden}
+body:has(#platform-gate) {margin:0}
+.platform-entry {
+  min-height:100dvh;box-sizing:border-box;display:grid;align-items:center;justify-items:center;
+  padding:24px 16px;background:#f7f7f6;color:#202124;font:14px/1.55 system-ui,sans-serif
+}
+.platform-entry-card {
+  width:min(100%,400px);box-sizing:border-box;padding:clamp(24px,6vw,36px);background:#fff;
+  border:1px solid #e7e7e6;border-radius:22px;box-shadow:0 6px 30px rgb(0 0 0 / 4%);
+  --ex-ink:#202124;--ex-muted:#686868;--ex-accent:#202124;--ex-border:1px solid #e7e7e6
+}
+.platform-wordmark {margin:0;color:#202124;font:700 31px/1.2 Georgia,serif;letter-spacing:-.045em}
+.platform-entry-card h1 {margin:12px 0 21px;font-size:19px;font-weight:600}
+.platform-entry-card input {min-height:42px}
+.platform-entry-card button {min-height:40px}

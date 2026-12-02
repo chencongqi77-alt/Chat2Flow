@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+/.local-tools/
+/data/*
+!/data/.gitkeep
+!/data/SurveyLibrary/
+/backend/target/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+/reference/

@@ -1,0 +1,3428 @@
+{
+  "papers": [
+    {
+      "id": "2610.33451",
+      "arxivId": "2610.33451",
+      "title": "A Comprehensive Framework for All Stages of Large-Model Training: From Data and Tokenization, through Pretraining, to Post-Training Alignment",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.33451",
+      "pdf": "https://arxiv.org/pdf/2610.33451v1",
+      "topics": [
+        "comprehensive-surveys"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-24",
+      "updated": "2026-10-24",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.25536",
+      "arxivId": "2605.25536",
+      "title": "A Tertiary Review of Large Language Model-Based Code Generating Tasks: Trends, Challenges, and Future Directions",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.25536",
+      "pdf": "https://arxiv.org/pdf/2605.25536v1",
+      "topics": [
+        "survey-of-surveys"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-25",
+      "updated": "2026-05-25",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.10098",
+      "arxivId": "2604.10098",
+      "title": "Attention Sink in Transformers: A Survey on Utilization, Interpretation, and Mitigation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.10098",
+      "pdf": "https://arxiv.org/pdf/2604.10098v2",
+      "topics": [
+        "transformer-attention"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-11",
+      "updated": "2026-06-05",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.25380",
+      "arxivId": "2607.25380",
+      "title": "Memory for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.25380",
+      "pdf": "https://arxiv.org/pdf/2607.25380v1",
+      "topics": [
+        "architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-28",
+      "updated": "2026-07-28",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.33391",
+      "arxivId": "2610.33391",
+      "title": "How To Build A Modern Diffusion Language Model",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.33391",
+      "pdf": "https://arxiv.org/pdf/2610.33391v1",
+      "topics": [
+        "architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-24",
+      "updated": "2026-10-24",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.06387",
+      "arxivId": "2610.06387",
+      "title": "Scaling Down the Scaling Laws: Parameter Efficiency and Compute-Optimal Training in Resource-Constrained Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.06387",
+      "pdf": "https://arxiv.org/pdf/2610.06387v2",
+      "topics": [
+        "scaling-laws"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-05",
+      "updated": "2026-10-07",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.14311",
+      "arxivId": "2601.14311",
+      "title": "Tracing the Data Trail: A Survey of Data Provenance, Transparency and Traceability in LLMs",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.14311",
+      "pdf": "https://arxiv.org/pdf/2601.14311v1",
+      "topics": [
+        "data-management"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-19",
+      "updated": "2026-01-19",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.16380",
+      "arxivId": "2604.16380",
+      "title": "Data Mixing for Large Language Models Pretraining: A Survey and Outlook",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.16380",
+      "pdf": "https://arxiv.org/pdf/2604.16380v1",
+      "topics": [
+        "data-management"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-25",
+      "updated": "2026-03-25",
+      "doi": "10.3724/2096-7004.di.2026.0055",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Data Intelligence",
+        "url": "https://www.sciengine.com/doi/10.3724/2096-7004.di.2026.0055",
+        "venue": "Data Intelligence",
+        "published": "2026-03-03",
+        "publishedOnline": "2026-03-03",
+        "publishedPrint": "2026-03-01",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.3724/2096-7004.di.2026.0055"
+      }
+    },
+    {
+      "id": "2610.33405",
+      "arxivId": "2610.33405",
+      "title": "Data Optimization for LLMs: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.33405",
+      "pdf": "https://arxiv.org/pdf/2610.33405v1",
+      "topics": [
+        "data-management"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-24",
+      "updated": "2026-10-24",
+      "doi": "10.1145/3859244",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "ACM Transactions on Knowledge Discovery from Data",
+        "url": "https://doi.org/10.1145/3859244",
+        "venue": "ACM Transactions on Knowledge Discovery from Data",
+        "published": "2026-10-16",
+        "publishedOnline": "2026-10-16",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1145/3859244"
+      }
+    },
+    {
+      "id": "2601.17717",
+      "arxivId": "2601.17717",
+      "title": "A Survey on Evaluating Quality and Trustworthiness in LLM-Generated Data",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.17717",
+      "pdf": "https://arxiv.org/pdf/2601.17717v3",
+      "topics": [
+        "synthetic-data"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-25",
+      "updated": "2026-06-09",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=f2gS9Ly6tA",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "June 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": false
+      }
+    },
+    {
+      "id": "2605.09176",
+      "arxivId": "2605.09176",
+      "title": "Navigating LLM Valley: From AdamW to Memory-Efficient and Matrix-Based Optimizers",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.09176",
+      "pdf": "https://arxiv.org/pdf/2605.09176v1",
+      "topics": [
+        "pre-training"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-09",
+      "updated": "2026-05-09",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.25681",
+      "arxivId": "2603.25681",
+      "title": "Self-Improvement of Large Language Models: A Technical Overview and Future Outlook",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.25681",
+      "pdf": "https://arxiv.org/pdf/2603.25681v3",
+      "topics": [
+        "post-training"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-26",
+      "updated": "2026-09-07",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=7Sc51w6mIC",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "September 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2604.07941",
+      "arxivId": "2604.07941",
+      "title": "Large Language Model Post-Training: A Unified View of Off-Policy and On-Policy Learning",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.07941",
+      "pdf": "https://arxiv.org/pdf/2604.07941v2",
+      "topics": [
+        "post-training"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-09",
+      "updated": "2026-04-16",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.24982",
+      "arxivId": "2608.24982",
+      "title": "Unsupervised Post-Training of Foundation Models: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.24982",
+      "pdf": "https://arxiv.org/pdf/2608.24982v2",
+      "topics": [
+        "post-training"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-25",
+      "updated": "2026-08-27",
+      "doi": "10.18653/2026.findings-emnlp.2044",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.2044/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.2044/"
+      }
+    },
+    {
+      "id": "2601.22708",
+      "arxivId": "2601.22708",
+      "title": "A Unified Study of LoRA Variants: Taxonomy, Review, Codebase, and Empirical Evaluation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.22708",
+      "pdf": "https://arxiv.org/pdf/2601.22708v1",
+      "topics": [
+        "fine-tuning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-30",
+      "updated": "2026-01-30",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.00928",
+      "arxivId": "2610.00928",
+      "title": "Efficient Task Adaptation in Large Language Models: A Survey of Weight-Based, Prompt-Based, and Embedding-Based Adaptations",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.00928",
+      "pdf": "https://arxiv.org/pdf/2610.00928v1",
+      "topics": [
+        "fine-tuning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-01",
+      "updated": "2026-10-01",
+      "doi": "10.18653/2026.aacl-short.40",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 2: Short Papers)",
+        "url": "https://aclanthology.org/2026.aacl-short.40/",
+        "venue": "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 2: Short Papers)",
+        "published": "2026/11",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.aacl-short.40/"
+      }
+    },
+    {
+      "id": "2601.06108",
+      "arxivId": "2601.06108",
+      "title": "From RLHF to Direct Alignment: A Theoretical Unification of Preference Learning for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.06108",
+      "pdf": "https://arxiv.org/pdf/2601.06108v1",
+      "topics": [
+        "preference-alignment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-03",
+      "updated": "2026-01-03",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.26442",
+      "arxivId": "2605.26442",
+      "title": "Alignment Tuning for Large Language Models: A Data-Centric Lens on Alignment Data Pipelines",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.26442",
+      "pdf": "https://arxiv.org/pdf/2605.26442v1",
+      "topics": [
+        "preference-alignment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-07",
+      "updated": "2026-04-07",
+      "doi": "10.18653/v1/2026.findings-acl.121",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.121/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.121/"
+      }
+    },
+    {
+      "id": "2605.02913",
+      "arxivId": "2605.02913",
+      "title": "Generate, Filter, Control, Replay: A Comprehensive Survey of Rollout Strategies for LLM Reinforcement Learning",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.02913",
+      "pdf": "https://arxiv.org/pdf/2605.02913v1",
+      "topics": [
+        "preference-alignment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-08",
+      "updated": "2026-04-08",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=aB848FutiR",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "September 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": false
+      }
+    },
+    {
+      "id": "2604.17312",
+      "arxivId": "2604.17312",
+      "title": "A Survey of Reinforcement Learning for Large Language Models under Data Scarcity: Challenges and Solutions",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.17312",
+      "pdf": "https://arxiv.org/pdf/2604.17312v1",
+      "topics": [
+        "preference-alignment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-19",
+      "updated": "2026-04-19",
+      "doi": "10.18653/v1/2026.acl-long.1045",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "url": "https://aclanthology.org/2026.acl-long.1045/",
+        "venue": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.acl-long.1045/"
+      }
+    },
+    {
+      "id": "2608.27505",
+      "arxivId": "2608.27505",
+      "title": "A Survey on Rubric-Guided Reinforcement Learning for Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.27505",
+      "pdf": "https://arxiv.org/pdf/2608.27505v2",
+      "topics": [
+        "preference-alignment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-27",
+      "updated": "2026-08-31",
+      "doi": "10.18653/2026.findings-emnlp.1599",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.1599/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.1599/"
+      }
+    },
+    {
+      "id": "2603.12658",
+      "arxivId": "2603.12658",
+      "title": "Beyond Static Models: An Evolving Framework for Continual Learning in Large Language Models across Training Stages",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.12658",
+      "pdf": "https://arxiv.org/pdf/2603.12658v2",
+      "topics": [
+        "continual-learning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-13",
+      "updated": "2026-08-09",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.09938",
+      "arxivId": "2603.09938",
+      "title": "Model Merging in the Era of Large Language Models: Methods, Applications, and Future Directions",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.09938",
+      "pdf": "https://arxiv.org/pdf/2603.09938v2",
+      "topics": [
+        "model-merging"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-10",
+      "updated": "2026-03-30",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.19553",
+      "arxivId": "2609.19553",
+      "title": "From Parameters to Behaviors: A Survey of Model Fusion for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.19553",
+      "pdf": "https://arxiv.org/pdf/2609.19553v2",
+      "topics": [
+        "model-merging"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-17",
+      "updated": "2026-10-10",
+      "doi": "10.18653/2026.findings-emnlp.722",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.722/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.722/"
+      }
+    },
+    {
+      "id": "2601.13264",
+      "arxivId": "2601.13264",
+      "title": "Unlearning in LLMs: Methods, Evaluation, and Open Challenges",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.13264",
+      "pdf": "https://arxiv.org/pdf/2601.13264v1",
+      "topics": [
+        "machine-unlearning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-19",
+      "updated": "2026-01-19",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.07907",
+      "arxivId": "2607.07907",
+      "title": "Multimodal Unlearning Across Vision, Language, Video, and Audio: Survey of Methods, Datasets, and Benchmarks",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.07907",
+      "pdf": "https://arxiv.org/pdf/2607.07907v1",
+      "topics": [
+        "machine-unlearning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-08",
+      "updated": "2026-07-08",
+      "doi": "10.18653/v1/2026.findings-acl.1379",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.1379/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.1379/"
+      }
+    },
+    {
+      "id": "2609.30909",
+      "arxivId": "2609.30909",
+      "title": "Machine Unlearning for Large Language Models: Foundations, Advances, and Agentic Extensions",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.30909",
+      "pdf": "https://arxiv.org/pdf/2609.30909v1",
+      "topics": [
+        "machine-unlearning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-25",
+      "updated": "2026-09-25",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.07494",
+      "arxivId": "2608.07494",
+      "title": "How to Ask the AI: A User Perspective Survey for Large Language Model Prompting",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.07494",
+      "pdf": "https://arxiv.org/pdf/2608.07494v1",
+      "topics": [
+        "prompt-engineering"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-17",
+      "updated": "2026-06-17",
+      "doi": "10.1109/tai.2026.3700136",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "IEEE Transactions on Artificial Intelligence",
+        "url": "https://doi.org/10.1109/tai.2026.3700136",
+        "venue": "IEEE Transactions on Artificial Intelligence",
+        "published": "2026-10",
+        "publishedPrint": "2026-10",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1109/tai.2026.3700136"
+      }
+    },
+    {
+      "id": "2604.03174",
+      "arxivId": "2604.03174",
+      "title": "Beyond the Parameters: A Technical Survey of Contextual Enrichment in Large Language Models: From In-Context Prompting to Causal Retrieval-Augmented Generation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.03174",
+      "pdf": "https://arxiv.org/pdf/2604.03174v1",
+      "topics": [
+        "context-engineering"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-03",
+      "updated": "2026-04-03",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.21165",
+      "arxivId": "2610.21165",
+      "title": "From Long Context to Selective Memory:A Survey of Memory-Centric Compression for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.21165",
+      "pdf": "https://arxiv.org/pdf/2610.21165v1",
+      "topics": [
+        "context-engineering"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-15",
+      "updated": "2026-10-15",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.37681",
+      "arxivId": "2610.37681",
+      "title": "Supervised Fine-Tuning for Reasoning Large Language Models: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.37681",
+      "pdf": "https://arxiv.org/pdf/2610.37681v1",
+      "topics": [
+        "reasoning-training"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-13",
+      "updated": "2026-10-13",
+      "doi": "10.18653/2026.emnlp-main.1189",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
+        "url": "https://aclanthology.org/2026.emnlp-main.1189/",
+        "venue": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.emnlp-main.1189/"
+      }
+    },
+    {
+      "id": "2606.08231",
+      "arxivId": "2606.08231",
+      "title": "Test-Time Scaling in Multimodal Foundation Models: A Comprehensive Survey of Generation and Reasoning",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.08231",
+      "pdf": "https://arxiv.org/pdf/2606.08231v1",
+      "topics": [
+        "test-time-scaling"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-06",
+      "updated": "2026-06-06",
+      "doi": "10.18653/v1/2026.findings-acl.383",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.383/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.383/"
+      }
+    },
+    {
+      "id": "2611.00166",
+      "arxivId": "2611.00166",
+      "title": "Early Stopping in Large Reasoning Models: A Survey and Empirical Audit of Efficiency and Reliability",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.00166",
+      "pdf": "https://arxiv.org/pdf/2611.00166v3",
+      "topics": [
+        "test-time-scaling"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-30",
+      "updated": "2026-11-28",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.08016",
+      "arxivId": "2604.08016",
+      "title": "Wiring the 'Why': A Unified Taxonomy and Survey of Abductive Reasoning in LLMs",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.08016",
+      "pdf": "https://arxiv.org/pdf/2604.08016v2",
+      "topics": [
+        "mathematical-logical-reasoning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-09",
+      "updated": "2026-04-23",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.19723",
+      "arxivId": "2605.19723",
+      "title": "Mathematical Reasoning in Large Language Models: Benchmarks, Architectures, Evaluation, and Open Challenges",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.19723",
+      "pdf": "https://arxiv.org/pdf/2605.19723v3",
+      "topics": [
+        "mathematical-logical-reasoning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-19",
+      "updated": "2026-07-08",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.08728",
+      "arxivId": "2606.08728",
+      "title": "Artificial Intelligence for Mathematical Reasoning: An Integrated Survey of Language Models, Neuro-symbolic Systems, and Verified Discovery",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.08728",
+      "pdf": "https://arxiv.org/pdf/2606.08728v4",
+      "topics": [
+        "mathematical-logical-reasoning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-07",
+      "updated": "2026-07-26",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2602.11175",
+      "arxivId": "2602.11175",
+      "title": "Barriers to Discrete Reasoning with Transformers: A Survey Across Depth, Exactness, and Bandwidth",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.11175",
+      "pdf": "https://arxiv.org/pdf/2602.11175v1",
+      "topics": [
+        "reasoning-methods"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-19",
+      "updated": "2026-01-19",
+      "doi": "10.18653/v1/2026.eacl-long.87",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 19th Conference of the European Chapter of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "url": "https://aclanthology.org/2026.eacl-long.87/",
+        "venue": "Proceedings of the 19th Conference of the European Chapter of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "published": "2026/3",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.eacl-long.87/"
+      }
+    },
+    {
+      "id": "2606.11470",
+      "arxivId": "2606.11470",
+      "title": "The Periodic Table of LLM Reasoning: A Structured Survey of Reasoning Paradigms, Methods, and Failure Modes",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.11470",
+      "pdf": "https://arxiv.org/pdf/2606.11470v2",
+      "topics": [
+        "reasoning-methods"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-09",
+      "updated": "2026-08-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.22409",
+      "arxivId": "2609.22409",
+      "title": "Contextual Causality with Large Language Models: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.22409",
+      "pdf": "https://arxiv.org/pdf/2609.22409v1",
+      "topics": [
+        "causal-reasoning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-18",
+      "updated": "2026-09-18",
+      "doi": "10.18653/2026.findings-emnlp.493",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.493/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.493/"
+      }
+    },
+    {
+      "id": "2603.08291",
+      "arxivId": "2603.08291",
+      "title": "A Survey of Multimodal Mathematical Reasoning: From Perception, Alignment to Reasoning",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.08291",
+      "pdf": "https://arxiv.org/pdf/2603.08291v3",
+      "topics": [
+        "cross-modal-reasoning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-09",
+      "updated": "2026-04-14",
+      "doi": "10.18653/v1/2026.acl-long.1961",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "url": "https://aclanthology.org/2026.acl-long.1961/",
+        "venue": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.acl-long.1961/"
+      }
+    },
+    {
+      "id": "2601.00536",
+      "arxivId": "2601.00536",
+      "title": "Retrieval--Reasoning Processes for Multi-hop Question Answering: A Four-Axis Design Framework and Empirical Trends",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.00536",
+      "pdf": "https://arxiv.org/pdf/2601.00536v1",
+      "topics": [
+        "rag"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-02",
+      "updated": "2026-01-02",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.01936",
+      "arxivId": "2610.01936",
+      "title": "Rethinking Knowledge Retrieval for Generation: A Survey on RAG Architectures and Applications",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.01936",
+      "pdf": "https://arxiv.org/pdf/2610.01936v2",
+      "topics": [
+        "rag"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-01",
+      "updated": "2026-10-06",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.30181",
+      "arxivId": "2611.30181",
+      "title": "Retrieval-Augmented Generation in the Agentic Era: Tradition, Present, and Prospect",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.30181",
+      "pdf": "https://arxiv.org/pdf/2611.30181v1",
+      "topics": [
+        "rag"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-11-23",
+      "updated": "2026-11-23",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.00063",
+      "arxivId": "2605.00063",
+      "title": "A Survey of Reasoning-Intensive Retrieval: Progress and Challenges",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.00063",
+      "pdf": "https://arxiv.org/pdf/2605.00063v1",
+      "topics": [
+        "retrieval-embedding"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-30",
+      "updated": "2026-04-30",
+      "doi": "10.18653/v1/2026.acl-long.1949",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "url": "https://aclanthology.org/2026.acl-long.1949/",
+        "venue": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.acl-long.1949/"
+      }
+    },
+    {
+      "id": "2611.05953",
+      "arxivId": "2611.05953",
+      "title": "Graph-Mediated Large Language Model Systems in the Agentic Era: Reasoning, Knowledge, Retrieval, Execution, and Coordination",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.05953",
+      "pdf": "https://arxiv.org/pdf/2611.05953v1",
+      "topics": [
+        "knowledge-graphs"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-11-04",
+      "updated": "2026-11-04",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.08630",
+      "arxivId": "2610.08630",
+      "title": "Towards In-Parameter Memory Augmentation for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.08630",
+      "pdf": "https://arxiv.org/pdf/2610.08630v1",
+      "topics": [
+        "knowledge-representation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-06",
+      "updated": "2026-10-06",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.08224",
+      "arxivId": "2604.08224",
+      "title": "Externalization in LLM Agents: A Unified Review of Memory, Skills, Protocols and Harness Engineering",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.08224",
+      "pdf": "https://arxiv.org/pdf/2604.08224v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-09",
+      "updated": "2026-04-09",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.12191",
+      "arxivId": "2606.12191",
+      "title": "Agentic Environment Engineering for Large Language Models: A Survey of Environment Modeling, Synthesis, Evaluation, and Application",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.12191",
+      "pdf": "https://arxiv.org/pdf/2606.12191v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-10",
+      "updated": "2026-06-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.20683",
+      "arxivId": "2606.20683",
+      "title": "From Question Answering to Task Completion: A Survey on Agent System and Harness Design",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.20683",
+      "pdf": "https://arxiv.org/pdf/2606.20683v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-14",
+      "updated": "2026-06-14",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.20379",
+      "arxivId": "2608.20379",
+      "title": "A Survey on Foundations and Frontiers of Multimodal Agentic Frameworks: Techniques and Applications",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.20379",
+      "pdf": "https://arxiv.org/pdf/2608.20379v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-28",
+      "updated": "2026-06-28",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=eaVoaI7f8v",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "May 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": false
+      }
+    },
+    {
+      "id": "2607.23942",
+      "arxivId": "2607.23942",
+      "title": "From Cognitive Architectures to Language Agents: A Mechanism-Level Review of Lineage, Convergence, and Migration Gaps",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.23942",
+      "pdf": "https://arxiv.org/pdf/2607.23942v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-27",
+      "updated": "2026-07-27",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.23260",
+      "arxivId": "2611.23260",
+      "title": "Software Engineering for LLM-Based Agents: A Lifecycle-Oriented Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.23260",
+      "pdf": "https://arxiv.org/pdf/2611.23260v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-03",
+      "updated": "2026-10-03",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.23281",
+      "arxivId": "2611.23281",
+      "title": "Log Analysis for LLM-Based Agents: A Lifecycle-Oriented Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.23281",
+      "pdf": "https://arxiv.org/pdf/2611.23281v1",
+      "topics": [
+        "agent-architectures"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-23",
+      "updated": "2026-10-23",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.12538",
+      "arxivId": "2601.12538",
+      "title": "A Survey of Agentic Reasoning for Large Language Models: Towards Recursively Self-Improving and Collective Agents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.12538",
+      "pdf": "https://arxiv.org/pdf/2601.12538v2",
+      "topics": [
+        "agent-planning"
+      ],
+      "labels": [],
+      "alternateTitles": [
+        "Agentic Reasoning for Large Language Models",
+        "Agentic Reasoning for Large Language Models: A Survey"
+      ],
+      "published": "2026-01-18",
+      "updated": "2026-09-20",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=2HIxxXIq2u",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "November 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": false
+      }
+    },
+    {
+      "id": "2603.22386",
+      "arxivId": "2603.22386",
+      "title": "From Static Templates to Dynamic Runtime Graphs: A Survey of Workflow Optimization for LLM Agents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.22386",
+      "pdf": "https://arxiv.org/pdf/2603.22386v1",
+      "topics": [
+        "agent-planning"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-23",
+      "updated": "2026-03-23",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2602.06052",
+      "arxivId": "2602.06052",
+      "title": "A Survey of Agent Memory in the Second Half: Towards Self-Evolving and Long-Horizon Agents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.06052",
+      "pdf": "https://arxiv.org/pdf/2602.06052v4",
+      "topics": [
+        "agent-memory"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-14",
+      "updated": "2026-08-04",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=XycbogUAeJ",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "August 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2602.05665",
+      "arxivId": "2602.05665",
+      "title": "Graph-based Agent Memory: Taxonomy, Techniques, and Applications",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.05665",
+      "pdf": "https://arxiv.org/pdf/2602.05665v1",
+      "topics": [
+        "agent-memory"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-02-05",
+      "updated": "2026-02-05",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.06716",
+      "arxivId": "2605.06716",
+      "title": "From Storage to Experience: A Survey on the Evolution of LLM Agent Memory Mechanisms",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.06716",
+      "pdf": "https://arxiv.org/pdf/2605.06716v1",
+      "topics": [
+        "agent-memory"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-07",
+      "updated": "2026-05-07",
+      "doi": "10.18653/v1/2026.findings-acl.2069",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.2069/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.2069/"
+      }
+    },
+    {
+      "id": "2606.30306",
+      "arxivId": "2606.30306",
+      "title": "Always-OnAgents:A Survey of Persistent Memory, State, and Governance in LLMAgents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.30306",
+      "pdf": "https://arxiv.org/pdf/2606.30306v1",
+      "topics": [
+        "agent-memory"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-29",
+      "updated": "2026-06-29",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.08599",
+      "arxivId": "2609.08599",
+      "title": "Graph-Based Personalized Memory for LLM Agents: Representation, Evolution, Retrieval, and Evaluation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.08599",
+      "pdf": "https://arxiv.org/pdf/2609.08599v1",
+      "topics": [
+        "agent-memory"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-08",
+      "updated": "2026-09-08",
+      "doi": null,
+      "publication": {
+        "status": "author_reported",
+        "claim": "作者元数据：ICKG 2026 (acceptance reported by authors on arXiv; publisher record not checked)（出版方未独立核实）",
+        "url": null,
+        "authorNote": "Accepted by ICKG 2026"
+      }
+    },
+    {
+      "id": "2610.35089",
+      "arxivId": "2610.35089",
+      "title": "Learning to Remember: Advances in Memory Mechanisms for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.35089",
+      "pdf": "https://arxiv.org/pdf/2610.35089v1",
+      "topics": [
+        "agent-memory"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-26",
+      "updated": "2026-10-26",
+      "doi": "10.1007/s44336-026-00044-1",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Vicinagearth",
+        "url": "https://link.springer.com/article/10.1007/s44336-026-00044-1",
+        "venue": "Vicinagearth",
+        "published": "2026/12",
+        "publicationType": "journal",
+        "evidenceUrl": "https://link.springer.com/article/10.1007/s44336-026-00044-1"
+      }
+    },
+    {
+      "id": "2603.22862",
+      "arxivId": "2603.22862",
+      "title": "The Evolution of Tool Use in LLM Agents: From Single-Tool Call to Multi-Tool Orchestration",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.22862",
+      "pdf": "https://arxiv.org/pdf/2603.22862v2",
+      "topics": [
+        "tool-use"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-24",
+      "updated": "2026-04-02",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.27955",
+      "arxivId": "2604.27955",
+      "title": "Reinforcement Learning in GUI Agents: A Survey Toward Digital Inhabitants",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.27955",
+      "pdf": "https://arxiv.org/pdf/2604.27955v2",
+      "topics": [
+        "tool-use"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-30",
+      "updated": "2026-11-04",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=cLFnzcCYx6",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "October 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2605.07358",
+      "arxivId": "2605.07358",
+      "title": "A Comprehensive Survey on Agent Skills: Taxonomy, Techniques, and Applications",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.07358",
+      "pdf": "https://arxiv.org/pdf/2605.07358v3",
+      "topics": [
+        "tool-use"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-08",
+      "updated": "2026-05-26",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.20485",
+      "arxivId": "2608.20485",
+      "title": "Terminal Agents: A Survey of AI Agents in Command-Line Environments",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.20485",
+      "pdf": "https://arxiv.org/pdf/2608.20485v1",
+      "topics": [
+        "tool-use"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-20",
+      "updated": "2026-08-20",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.29596",
+      "arxivId": "2608.29596",
+      "title": "A Systematic Survey of Agentic Skills: Architecture, Lifecycle, and Security",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.29596",
+      "pdf": "https://arxiv.org/pdf/2608.29596v2",
+      "topics": [
+        "tool-use"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-30",
+      "updated": "2026-09-28",
+      "doi": "10.2139/ssrn.7245419",
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2602.11583",
+      "arxivId": "2602.11583",
+      "title": "The Five Ws of Multi-Agent Communication: Who Talks to Whom, When, What, and Why -- A Survey from MARL to Emergent Language and LLMs",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.11583",
+      "pdf": "https://arxiv.org/pdf/2602.11583v1",
+      "topics": [
+        "multi-agent"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-02-12",
+      "updated": "2026-02-12",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=LGsed0QQVq",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "February 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2604.16321",
+      "arxivId": "2604.16321",
+      "title": "LLM-Based Multi-Agent Systems for Code Generation: A Multi-Vocal Literature Review",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.16321",
+      "pdf": "https://arxiv.org/pdf/2604.16321v1",
+      "topics": [
+        "multi-agent"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-02-25",
+      "updated": "2026-02-25",
+      "doi": "10.1016/j.jss.2026.113142",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Journal of Systems and Software",
+        "url": "https://doi.org/10.1016/j.jss.2026.113142",
+        "venue": "Journal of Systems and Software",
+        "published": "2026-10-14",
+        "publishedOnline": "2026-10-14",
+        "publishedPrint": "2027-02",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1016/j.jss.2026.113142"
+      }
+    },
+    {
+      "id": "2605.14892",
+      "arxivId": "2605.14892",
+      "title": "Beyond Individual Intelligence: Surveying Collaboration, Failure Attribution, and Self-Evolution in LLM-based Multi-Agent Systems",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.14892",
+      "pdf": "https://arxiv.org/pdf/2605.14892v2",
+      "topics": [
+        "multi-agent"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-14",
+      "updated": "2026-05-15",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.26212",
+      "arxivId": "2607.26212",
+      "title": "Multi-Agent Debate Strategies: Survey, Taxonomy, and Challenges",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.26212",
+      "pdf": "https://arxiv.org/pdf/2607.26212v1",
+      "topics": [
+        "multi-agent"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-28",
+      "updated": "2026-07-28",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.18104",
+      "arxivId": "2608.18104",
+      "title": "Self-Evolving Agents as Dynamic Graph Transformation: A Survey and New Perspective",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.18104",
+      "pdf": "https://arxiv.org/pdf/2608.18104v1",
+      "topics": [
+        "self-evolving-agents"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-10",
+      "updated": "2026-06-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.10113",
+      "arxivId": "2607.10113",
+      "title": "Dynamic Agent Skills: A Lifecycle Survey and Taxonomy of Evolving Skill Libraries",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.10113",
+      "pdf": "https://arxiv.org/pdf/2607.10113v1",
+      "topics": [
+        "self-evolving-agents"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-11",
+      "updated": "2026-07-11",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=cjU3YbcRr8",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "July 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2607.13104",
+      "arxivId": "2607.13104",
+      "title": "Self-Improvements in Modern Agentic Systems: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.13104",
+      "pdf": "https://arxiv.org/pdf/2607.13104v1",
+      "topics": [
+        "self-evolving-agents"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-14",
+      "updated": "2026-07-14",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.14256",
+      "arxivId": "2611.14256",
+      "title": "A Cross-Scenario Survey and Analysis of Self-Evolving Multimodal Agents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.14256",
+      "pdf": "https://arxiv.org/pdf/2611.14256v1",
+      "topics": [
+        "self-evolving-agents"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-11-10",
+      "updated": "2026-11-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.09917",
+      "arxivId": "2611.09917",
+      "title": "Puzzles to Paradigms: A Survey of Human--Agent Collaboration in Scientific Innovation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.09917",
+      "pdf": "https://arxiv.org/pdf/2611.09917v1",
+      "topics": [
+        "human-agent-interaction"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-31",
+      "updated": "2026-08-31",
+      "doi": "10.18653/2026.findings-emnlp.1645",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.1645/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.1645/"
+      }
+    },
+    {
+      "id": "2605.09965",
+      "arxivId": "2605.09965",
+      "title": "Towards Generalist Game Agents: A Survey of Foundation Models in Virtual Worlds",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.09965",
+      "pdf": "https://arxiv.org/pdf/2605.09965v3",
+      "topics": [
+        "agent-applications"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-11",
+      "updated": "2026-10-26",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=SDkEq8Fzvl",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "November 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": false
+      }
+    },
+    {
+      "id": "2608.05179",
+      "arxivId": "2608.05179",
+      "title": "Autonomous Research Agents: A Survey of AI Scientists and the Verification Gap",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.05179",
+      "pdf": "https://arxiv.org/pdf/2608.05179v1",
+      "topics": [
+        "agent-applications"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-29",
+      "updated": "2026-06-29",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.28122",
+      "arxivId": "2608.28122",
+      "title": "Agentic Artifact Creation: Systems, Evaluation, Principles, and Opportunities",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.28122",
+      "pdf": "https://arxiv.org/pdf/2608.28122v1",
+      "topics": [
+        "agent-applications"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-28",
+      "updated": "2026-08-28",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2610.18248",
+      "arxivId": "2610.18248",
+      "title": "Are We Testing Too Much? A Survey of Benchmark Compression for Efficient Evaluation of Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.18248",
+      "pdf": "https://arxiv.org/pdf/2610.18248v1",
+      "topics": [
+        "evaluation-methodologies"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-13",
+      "updated": "2026-10-13",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.13372",
+      "arxivId": "2603.13372",
+      "title": "The ARC of Progress towards AGI: A Living Survey of Abstraction and Reasoning",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.13372",
+      "pdf": "https://arxiv.org/pdf/2603.13372v1",
+      "topics": [
+        "benchmarks-datasets"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-09",
+      "updated": "2026-03-09",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.05111",
+      "arxivId": "2601.05111",
+      "title": "Agent-as-a-Judge",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.05111",
+      "pdf": "https://arxiv.org/pdf/2601.05111v1",
+      "topics": [
+        "llm-judges"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-08",
+      "updated": "2026-01-08",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.17312",
+      "arxivId": "2601.17312",
+      "title": "Meta-Judging with Large Language Models: Concepts, Methods, and Challenges",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.17312",
+      "pdf": "https://arxiv.org/pdf/2601.17312v1",
+      "topics": [
+        "llm-judges"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-24",
+      "updated": "2026-01-24",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.04990",
+      "arxivId": "2606.04990",
+      "title": "From Agent Traces to Trust: A Survey of Evidence Tracing and Execution Provenance in LLM Agents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.04990",
+      "pdf": "https://arxiv.org/pdf/2606.04990v6",
+      "topics": [
+        "agent-evaluation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-03",
+      "updated": "2026-10-15",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.33153",
+      "arxivId": "2609.33153",
+      "title": "What Does a Skill Actually Do? Estimands and Evaluation Validity for Tool and Skill Use in LLM Agents: A Critical Review",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.33153",
+      "pdf": "https://arxiv.org/pdf/2609.33153v2",
+      "topics": [
+        "agent-evaluation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-27",
+      "updated": "2026-10-01",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.39989",
+      "arxivId": "2609.39989",
+      "title": "Component Replacement in LLM Agents: A Critical Scoping Review of Task Benefit and Attribution",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.39989",
+      "pdf": "https://arxiv.org/pdf/2609.39989v2",
+      "topics": [
+        "agent-evaluation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-30",
+      "updated": "2026-10-31",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.19926",
+      "arxivId": "2601.19926",
+      "title": "The Grammar of Transformers: A Systematic Review of Interpretability Research on Syntactic Knowledge in Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.19926",
+      "pdf": "https://arxiv.org/pdf/2601.19926v3",
+      "topics": [
+        "interpretability"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-09",
+      "updated": "2026-08-31",
+      "doi": "10.18653/2026.emnlp-main.1679",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
+        "url": "https://aclanthology.org/2026.emnlp-main.1679/",
+        "venue": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.emnlp-main.1679/"
+      }
+    },
+    {
+      "id": "2601.14004",
+      "arxivId": "2601.14004",
+      "title": "Locate, Steer, and Improve: A Practical Survey of Actionable Mechanistic Interpretability in Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.14004",
+      "pdf": "https://arxiv.org/pdf/2601.14004v4",
+      "topics": [
+        "interpretability"
+      ],
+      "labels": [
+        "mechanistic-interpretability"
+      ],
+      "alternateTitles": [],
+      "published": "2026-01-20",
+      "updated": "2026-04-14",
+      "doi": "10.18653/v1/2026.findings-acl.502",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.502/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.502/"
+      }
+    },
+    {
+      "id": "2604.16042",
+      "arxivId": "2604.16042",
+      "title": "Towards Intrinsic Interpretability of Large Language Models:A Survey of Design Principles and Architectures",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.16042",
+      "pdf": "https://arxiv.org/pdf/2604.16042v2",
+      "topics": [
+        "interpretability"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-17",
+      "updated": "2026-04-20",
+      "doi": "10.18653/v1/2026.acl-long.1605",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "url": "https://aclanthology.org/2026.acl-long.1605/",
+        "venue": "Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.acl-long.1605/"
+      }
+    },
+    {
+      "id": "2610.20139",
+      "arxivId": "2610.20139",
+      "title": "Sparse Autoencoders for Mechanistic Interpretability in NLP: A Critical Survey of Recoverability, Interpretability, and Utility",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.20139",
+      "pdf": "https://arxiv.org/pdf/2610.20139v1",
+      "topics": [
+        "interpretability"
+      ],
+      "labels": [
+        "mechanistic-interpretability"
+      ],
+      "alternateTitles": [],
+      "published": "2026-10-14",
+      "updated": "2026-10-14",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.19927",
+      "arxivId": "2601.19927",
+      "title": "Attribution Techniques for Mitigating Hallucinated Information in RAG Systems: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.19927",
+      "pdf": "https://arxiv.org/pdf/2601.19927v1",
+      "topics": [
+        "hallucination-factuality"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-10",
+      "updated": "2026-01-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.12944",
+      "arxivId": "2604.12944",
+      "title": "Distorted or Fabricated? A Survey on Hallucination in Video LLMs",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.12944",
+      "pdf": "https://arxiv.org/pdf/2604.12944v1",
+      "topics": [
+        "hallucination-factuality"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-14",
+      "updated": "2026-04-14",
+      "doi": "10.18653/v1/2026.findings-acl.1325",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.1325/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.1325/"
+      }
+    },
+    {
+      "id": "2608.26168",
+      "arxivId": "2608.26168",
+      "title": "Hallucinations in LLMs: A Lifecycle-Based Survey of Causes, Detection, Mitigation, and Prevention",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.26168",
+      "pdf": "https://arxiv.org/pdf/2608.26168v1",
+      "topics": [
+        "hallucination-factuality"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-20",
+      "updated": "2026-07-20",
+      "doi": "10.1007/s41060-026-01214-6",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "International Journal of Data Science and Analytics",
+        "url": "https://link.springer.com/article/10.1007/s41060-026-01214-6",
+        "venue": "International Journal of Data Science and Analytics",
+        "published": "2026-07-16",
+        "publishedOnline": "2026-07-16",
+        "publishedPrint": "2026-12",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1007/s41060-026-01214-6"
+      }
+    },
+    {
+      "id": "2601.15690",
+      "arxivId": "2601.15690",
+      "title": "From Passive Metric to Active Signal: The Evolving Role of Uncertainty Quantification in Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.15690",
+      "pdf": "https://arxiv.org/pdf/2601.15690v2",
+      "topics": [
+        "uncertainty-calibration"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-22",
+      "updated": "2026-04-19",
+      "doi": "10.18653/v1/2026.findings-acl.2064",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://doi.org/10.18653/v1/2026.findings-acl.2064",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026",
+        "publishedPrint": "2026",
+        "publicationType": "conference",
+        "evidenceUrl": "https://api.crossref.org/works/10.18653/v1/2026.findings-acl.2064"
+      }
+    },
+    {
+      "id": "2605.23989",
+      "arxivId": "2605.23989",
+      "title": "Towards trustworthy agentic AI: a comprehensive survey of safety, robustness, privacy, and system security",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.23989",
+      "pdf": "https://arxiv.org/pdf/2605.23989v1",
+      "topics": [
+        "safety-robustness"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-17",
+      "updated": "2026-05-17",
+      "doi": "10.20935/acadai8260",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Academia AI and Applications",
+        "url": "https://doi.org/10.20935/acadai8260",
+        "venue": "Academia AI and Applications",
+        "published": "2026-04-29",
+        "publishedOnline": "2026-04-29",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.20935/acadai8260"
+      }
+    },
+    {
+      "id": "2608.14590",
+      "arxivId": "2608.14590",
+      "title": "Toward Safe LLM Agents: A Survey of Specification, Verification, and Enforcement",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.14590",
+      "pdf": "https://arxiv.org/pdf/2608.14590v3",
+      "topics": [
+        "safety-robustness"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-22",
+      "updated": "2026-10-20",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.25380",
+      "arxivId": "2606.25380",
+      "title": "A Survey of Toxicity Detection and Mitigation Strategies for Multilingual Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.25380",
+      "pdf": "https://arxiv.org/pdf/2606.25380v1",
+      "topics": [
+        "safety-robustness"
+      ],
+      "labels": [],
+      "alternateTitles": [
+        "A Survey of Toxicity Mitigation Strategies for Multilingual Language Models"
+      ],
+      "published": "2026-06-24",
+      "updated": "2026-06-24",
+      "doi": "10.18653/v1/2026.findings-acl.1780",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.1780/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.1780/"
+      }
+    },
+    {
+      "id": "2608.14626",
+      "arxivId": "2608.14626",
+      "title": "LLM Safety Alignment in Low-Resource Languages: A Systematic Literature Review",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.14626",
+      "pdf": "https://arxiv.org/pdf/2608.14626v1",
+      "topics": [
+        "safety-robustness"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-20",
+      "updated": "2026-07-20",
+      "doi": null,
+      "publication": {
+        "status": "author_reported",
+        "claim": "作者元数据：IJCAI 2026（出版方未独立核实）",
+        "url": null,
+        "authorNote": "The paper was accepted at LM4UC workshop organize by IJCAI. I added a screenshot of the decision (Open Review)"
+      }
+    },
+    {
+      "id": "2610.00093",
+      "arxivId": "2610.00093",
+      "title": "Safety in Self-Evolving Agents: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.00093",
+      "pdf": "https://arxiv.org/pdf/2610.00093v1",
+      "topics": [
+        "safety-robustness"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-08",
+      "updated": "2026-09-08",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.12443",
+      "arxivId": "2601.12443",
+      "title": "Adversarial Defense in Vision-Language Models: An Overview",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.12443",
+      "pdf": "https://arxiv.org/pdf/2601.12443v1",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-18",
+      "updated": "2026-01-18",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2602.10453",
+      "arxivId": "2602.10453",
+      "title": "The Landscape of Prompt Injection Threats in LLM Agents: From Taxonomy to Analysis",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.10453",
+      "pdf": "https://arxiv.org/pdf/2602.10453v1",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-02-11",
+      "updated": "2026-02-11",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.11088",
+      "arxivId": "2603.11088",
+      "title": "The Attack and Defense Landscape of Agentic AI: A Comprehensive Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.11088",
+      "pdf": "https://arxiv.org/pdf/2603.11088v1",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-11",
+      "updated": "2026-03-11",
+      "doi": null,
+      "publication": {
+        "status": "author_reported",
+        "claim": "作者元数据：USENIX Security 2026（出版方未独立核实）",
+        "url": null,
+        "authorNote": "Accepted to USENIX Security 2026. This manuscript is an extended version of the conference paper, including additional discussion and updated content"
+      }
+    },
+    {
+      "id": "2605.02900",
+      "arxivId": "2605.02900",
+      "title": "Safety in Embodied AI: A Survey of Risks, Attacks, and Defenses",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.02900",
+      "pdf": "https://arxiv.org/pdf/2605.02900v2",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-28",
+      "updated": "2026-05-24",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.27918",
+      "arxivId": "2603.27918",
+      "title": "Adversarial Attacks on Multimodal Large Language Models: A Comprehensive Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.27918",
+      "pdf": "https://arxiv.org/pdf/2603.27918v1",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-30",
+      "updated": "2026-03-30",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=zwzodDJkzZ",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "March 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": false
+      }
+    },
+    {
+      "id": "2604.08304",
+      "arxivId": "2604.08304",
+      "title": "A Survey of Secure Retrieval-Augmented Generation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.08304",
+      "pdf": "https://arxiv.org/pdf/2604.08304v5",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-09",
+      "updated": "2026-10-12",
+      "doi": "10.18653/2026.findings-emnlp.241",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.241/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.241/"
+      }
+    },
+    {
+      "id": "2604.23338",
+      "arxivId": "2604.23338",
+      "title": "A Systematic Survey of Security Threats and Defenses in LLM-Based AI Agents: A Layered Attack Surface Framework",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.23338",
+      "pdf": "https://arxiv.org/pdf/2604.23338v2",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-25",
+      "updated": "2026-05-06",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.23775",
+      "arxivId": "2604.23775",
+      "title": "Vision-Language-Action Safety: Threats, Challenges, Evaluations, and Mechanisms",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.23775",
+      "pdf": "https://arxiv.org/pdf/2604.23775v2",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-26",
+      "updated": "2026-08-25",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.26627",
+      "arxivId": "2606.26627",
+      "title": "Agents That Know Too Much: A Data-Centric Survey of Privacy in LLM Agents",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.26627",
+      "pdf": "https://arxiv.org/pdf/2606.26627v1",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-25",
+      "updated": "2026-06-25",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.28450",
+      "arxivId": "2606.28450",
+      "title": "LLM agents security duality: a comprehensive survey of self-security and empowered cybersecurity",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.28450",
+      "pdf": "https://arxiv.org/pdf/2606.28450v1",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-26",
+      "updated": "2026-06-26",
+      "doi": "10.1007/s10462-026-11563-0",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Artificial Intelligence Review",
+        "url": "https://doi.org/10.1007/s10462-026-11563-0",
+        "venue": "Artificial Intelligence Review",
+        "published": "2026-05-09",
+        "publishedOnline": "2026-05-09",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1007/s10462-026-11563-0"
+      }
+    },
+    {
+      "id": "2608.24977",
+      "arxivId": "2608.24977",
+      "title": "Retrieved But Not Reliable: A Survey on Attacks, and Defenses in Retrieval-Augmented Generation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.24977",
+      "pdf": "https://arxiv.org/pdf/2608.24977v2",
+      "topics": [
+        "security-privacy"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-25",
+      "updated": "2026-08-27",
+      "doi": "10.18653/2026.findings-emnlp.1269",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.1269/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.1269/"
+      }
+    },
+    {
+      "id": "2606.28340",
+      "arxivId": "2606.28340",
+      "title": "Rethinking Fairness in LLM-Based Recommender Systems: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.28340",
+      "pdf": "https://arxiv.org/pdf/2606.28340v2",
+      "topics": [
+        "fairness-bias-ethics"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-31",
+      "updated": "2026-08-31",
+      "doi": "10.18653/2026.findings-emnlp.1197",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.1197/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.1197/"
+      }
+    },
+    {
+      "id": "2607.10103",
+      "arxivId": "2607.10103",
+      "title": "LLM Watermarking as Big Data Provenance: A Deployment-Oriented Systematization",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.10103",
+      "pdf": "https://arxiv.org/pdf/2607.10103v3",
+      "topics": [
+        "detection-watermarking"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-11",
+      "updated": "2026-11-09",
+      "doi": null,
+      "publication": {
+        "status": "author_reported",
+        "claim": "作者元数据：IEEE BigData PSBD 2026（出版方未独立核实）",
+        "url": null,
+        "authorNote": "Accepted at the 13th IEEE Special Session on Privacy and Security of Big Data (PSBD 2026), IEEE BigData 2026"
+      }
+    },
+    {
+      "id": "2608.14797",
+      "arxivId": "2608.14797",
+      "title": "Beyond Tokens: A Survey on Decoding Methods for Large Language and Vision-Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.14797",
+      "pdf": "https://arxiv.org/pdf/2608.14797v1",
+      "topics": [
+        "decoding"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-14",
+      "updated": "2026-08-14",
+      "doi": "10.1145/3820356.3820357",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "ACM SIGKDD Explorations Newsletter",
+        "url": "https://doi.org/10.1145/3820356.3820357",
+        "venue": "ACM SIGKDD Explorations Newsletter",
+        "published": "2026-06-17",
+        "publishedOnline": "2026-06-17",
+        "publishedPrint": "2026-06-17",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1145/3820356.3820357"
+      }
+    },
+    {
+      "id": "2603.27960",
+      "arxivId": "2603.27960",
+      "title": "Towards Efficient Large Vision-Language Models: A Comprehensive Survey on Inference Strategies",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.27960",
+      "pdf": "https://arxiv.org/pdf/2603.27960v2",
+      "topics": [
+        "efficient-inference"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-30",
+      "updated": "2026-04-11",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.12829",
+      "arxivId": "2607.12829",
+      "title": "Accelerating Masked Diffusion Large Language Models: A Survey of Efficient Inference Techniques",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.12829",
+      "pdf": "https://arxiv.org/pdf/2607.12829v1",
+      "topics": [
+        "efficient-inference"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-14",
+      "updated": "2026-07-14",
+      "doi": "10.24963/ijcai.2026/873",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the Thirty-Fifth International Joint Conference on Artificial Intelligence",
+        "url": "https://ijcai.org/proceedings/2026/873",
+        "venue": "Proceedings of the Thirty-Fifth International Joint Conference on Artificial Intelligence",
+        "published": "2026",
+        "publicationType": "conference",
+        "evidenceUrl": "https://ijcai.org/proceedings/2026/873"
+      }
+    },
+    {
+      "id": "2611.18570",
+      "arxivId": "2611.18570",
+      "title": "Towards Energy-Efficient Large Language Model Inference: A Systematic Literature Review",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.18570",
+      "pdf": "https://arxiv.org/pdf/2611.18570v2",
+      "topics": [
+        "efficient-inference"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-24",
+      "updated": "2026-11-20",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.20743",
+      "arxivId": "2608.20743",
+      "title": "Is Multimodal Speculative Decoding Ready for Diffusion-Based Parallel Drafting? A Survey and Empirical Diagnosis",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.20743",
+      "pdf": "https://arxiv.org/pdf/2608.20743v2",
+      "topics": [
+        "efficient-inference"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-21",
+      "updated": "2026-08-29",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.02309",
+      "arxivId": "2609.02309",
+      "title": "Efficient GUI Agents: A Systems Survey of Observation, Memory, Action, and Runtime Optimization",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.02309",
+      "pdf": "https://arxiv.org/pdf/2609.02309v1",
+      "topics": [
+        "efficient-inference"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-02",
+      "updated": "2026-09-02",
+      "doi": null,
+      "publication": {
+        "status": "author_reported",
+        "claim": "作者元数据：Grounding Language Models workshop at EMNLP 2026 (acceptance reported by authors on arXiv; publisher record not checked)（出版方未独立核实）",
+        "url": null,
+        "authorNote": "Accept at Grounding Language Models: Learning Faithfully and Efficiently @ EMNLP 2026"
+      }
+    },
+    {
+      "id": "2608.25188",
+      "arxivId": "2608.25188",
+      "title": "Transforms for LLM Quantization: The Great Inversion and Format Co-Design",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.25188",
+      "pdf": "https://arxiv.org/pdf/2608.25188v1",
+      "topics": [
+        "compression-quantization"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-25",
+      "updated": "2026-08-25",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.29667",
+      "arxivId": "2608.29667",
+      "title": "A Target-Centric Survey of Quantization-Aware Training",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.29667",
+      "pdf": "https://arxiv.org/pdf/2608.29667v1",
+      "topics": [
+        "compression-quantization"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-30",
+      "updated": "2026-08-30",
+      "doi": "10.18653/2026.emnlp-main.1401",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
+        "url": "https://aclanthology.org/2026.emnlp-main.1401/",
+        "venue": "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.emnlp-main.1401/"
+      }
+    },
+    {
+      "id": "2604.00626",
+      "arxivId": "2604.00626",
+      "title": "A Survey of On-Policy Distillation for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.00626",
+      "pdf": "https://arxiv.org/pdf/2604.00626v5",
+      "topics": [
+        "knowledge-distillation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-01",
+      "updated": "2026-10-21",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.33727",
+      "arxivId": "2609.33727",
+      "title": "A Statistical Perspective on Knowledge Distillation: Foundations, Classical Methods, and Large Language Model Extensions",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.33727",
+      "pdf": "https://arxiv.org/pdf/2609.33727v1",
+      "topics": [
+        "knowledge-distillation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-27",
+      "updated": "2026-09-27",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.36630",
+      "arxivId": "2609.36630",
+      "title": "A Comprehensive Survey of Agent Distillation across Models, Artifacts, and Harnesses",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.36630",
+      "pdf": "https://arxiv.org/pdf/2609.36630v2",
+      "topics": [
+        "knowledge-distillation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-29",
+      "updated": "2026-11-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.04592",
+      "arxivId": "2603.04592",
+      "title": "From Static Inference to Dynamic Interaction: A Survey of Streaming Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.04592",
+      "pdf": "https://arxiv.org/pdf/2603.04592v3",
+      "topics": [
+        "serving-deployment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-04",
+      "updated": "2026-04-19",
+      "doi": "10.18653/v1/2026.findings-acl.498",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.498/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.498/"
+      }
+    },
+    {
+      "id": "2603.16952",
+      "arxivId": "2603.16952",
+      "title": "Embodied Foundation Models at the Edge: A Survey of Deployment Constraints and Mitigation Strategies",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.16952",
+      "pdf": "https://arxiv.org/pdf/2603.16952v2",
+      "topics": [
+        "serving-deployment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-03-16",
+      "updated": "2026-03-19",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.02574",
+      "arxivId": "2607.02574",
+      "title": "From Tensor Buffer to Distributed Memory Hierarchy: A Survey of KV Cache Management for LLM Serving",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.02574",
+      "pdf": "https://arxiv.org/pdf/2607.02574v1",
+      "topics": [
+        "serving-deployment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-30",
+      "updated": "2026-06-30",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.08057",
+      "arxivId": "2607.08057",
+      "title": "Towards Efficient Large Language Model Serving: A Survey on System-Aware KV Cache Optimization",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.08057",
+      "pdf": "https://arxiv.org/pdf/2607.08057v1",
+      "topics": [
+        "serving-deployment"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-09",
+      "updated": "2026-07-09",
+      "doi": "10.18653/v1/2026.findings-acl.1916",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "url": "https://aclanthology.org/2026.findings-acl.1916/",
+        "venue": "Findings of the Association for Computational Linguistics: ACL 2026",
+        "published": "2026/7",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-acl.1916/"
+      }
+    },
+    {
+      "id": "2604.24468",
+      "arxivId": "2604.24468",
+      "title": "A Survey on Split Learning for LLM Fine-Tuning: Models, Systems, and Privacy Optimizations",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.24468",
+      "pdf": "https://arxiv.org/pdf/2604.24468v1",
+      "topics": [
+        "hardware-systems"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-27",
+      "updated": "2026-04-27",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2606.10706",
+      "arxivId": "2606.10706",
+      "title": "Unifying Data, Memory, and Compute Efficiency in LLM training: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.10706",
+      "pdf": "https://arxiv.org/pdf/2606.10706v1",
+      "topics": [
+        "hardware-systems"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-09",
+      "updated": "2026-06-09",
+      "doi": "10.1109/tai.2026.3702625",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "IEEE Transactions on Artificial Intelligence",
+        "url": "https://doi.org/10.1109/tai.2026.3702625",
+        "venue": "IEEE Transactions on Artificial Intelligence",
+        "published": "2026-10",
+        "publishedPrint": "2026-10",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1109/tai.2026.3702625"
+      }
+    },
+    {
+      "id": "2611.19061",
+      "arxivId": "2611.19061",
+      "title": "Large Language Models for AI Infrastructure",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.19061",
+      "pdf": "https://arxiv.org/pdf/2611.19061v1",
+      "topics": [
+        "hardware-systems"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-11-14",
+      "updated": "2026-11-14",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.23357",
+      "arxivId": "2611.23357",
+      "title": "A Survey on RLOps for Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.23357",
+      "pdf": "https://arxiv.org/pdf/2611.23357v1",
+      "topics": [
+        "hardware-systems"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-11-17",
+      "updated": "2026-11-17",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2603.04445",
+      "arxivId": "2603.04445",
+      "title": "Dynamic Model Routing and Cascading for Efficient LLM Inference: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2603.04445",
+      "pdf": "https://arxiv.org/pdf/2603.04445v3",
+      "topics": [
+        "model-routing-ensemble"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-02-23",
+      "updated": "2026-08-30",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=ypRg1TvQaM",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "August 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2606.26196",
+      "arxivId": "2606.26196",
+      "title": "From Structure to Synergy: A Survey of Vision-Language Perception Paradigm Evolution in Multimodal Large Language Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.26196",
+      "pdf": "https://arxiv.org/pdf/2606.26196v1",
+      "topics": [
+        "vision-language"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-06-24",
+      "updated": "2026-06-24",
+      "doi": "10.1016/j.inffus.2026.104285",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Information Fusion",
+        "url": "https://doi.org/10.1016/j.inffus.2026.104285",
+        "venue": "Information Fusion",
+        "published": "2026-09",
+        "publishedPrint": "2026-09",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1016/j.inffus.2026.104285"
+      }
+    },
+    {
+      "id": "2605.20266",
+      "arxivId": "2605.20266",
+      "title": "A Survey of Large Audio Language Models: Generalization, Trustworthiness, and Outlook",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.20266",
+      "pdf": "https://arxiv.org/pdf/2605.20266v2",
+      "topics": [
+        "audio-speech"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-18",
+      "updated": "2026-08-03",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.21008",
+      "arxivId": "2605.21008",
+      "title": "A Survey of Audio Reasoning in Multimodal Foundation Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.21008",
+      "pdf": "https://arxiv.org/pdf/2605.21008v1",
+      "topics": [
+        "audio-speech"
+      ],
+      "labels": [],
+      "alternateTitles": [
+        "A Survey of Audio Reasoning in Audio Foundation Models"
+      ],
+      "published": "2026-05-20",
+      "updated": "2026-05-20",
+      "doi": "10.18653/2026.findings-emnlp.349",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.349/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.349/"
+      }
+    },
+    {
+      "id": "2604.11283",
+      "arxivId": "2604.11283",
+      "title": "Multimodal Large Language Model-Enabled Video Translation: A Role-Oriented Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.11283",
+      "pdf": "https://arxiv.org/pdf/2604.11283v2",
+      "topics": [
+        "multilingual"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-13",
+      "updated": "2026-06-01",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2604.23001",
+      "arxivId": "2604.23001",
+      "title": "Vision-Language-Action in Robotics: A Survey of Datasets, Benchmarks, and Data Engines",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.23001",
+      "pdf": "https://arxiv.org/pdf/2604.23001v1",
+      "topics": [
+        "embodied"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-04-24",
+      "updated": "2026-04-24",
+      "doi": null,
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Transactions on Machine Learning Research",
+        "url": "https://openreview.net/forum?id=tAaWFpvnmm",
+        "venue": "Transactions on Machine Learning Research",
+        "published": "May 2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://jmlr.org/tmlr/papers/",
+        "surveyCertification": true
+      }
+    },
+    {
+      "id": "2605.12090",
+      "arxivId": "2605.12090",
+      "title": "World Action Models: The Next Frontier in Embodied AI",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.12090",
+      "pdf": "https://arxiv.org/pdf/2605.12090v1",
+      "topics": [
+        "embodied"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-12",
+      "updated": "2026-05-12",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.09792",
+      "arxivId": "2607.09792",
+      "title": "A Comprehensive Survey and Systematic Real-World Evaluation of Embodied Vision-and-Language Navigation",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.09792",
+      "pdf": "https://arxiv.org/pdf/2607.09792v1",
+      "topics": [
+        "embodied"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-09",
+      "updated": "2026-07-09",
+      "doi": "10.1109/tase.2026.3711284",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "IEEE Transactions on Automation Science and Engineering",
+        "url": "https://doi.org/10.1109/tase.2026.3711284",
+        "venue": "IEEE Transactions on Automation Science and Engineering",
+        "published": "2026",
+        "publishedPrint": "2026",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1109/tase.2026.3711284"
+      }
+    },
+    {
+      "id": "2610.30108",
+      "arxivId": "2610.30108",
+      "title": "Multimodal Embodied Agents: A Unified Capability-centric Perspective from Computer-Use to Robot-Use",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2610.30108",
+      "pdf": "https://arxiv.org/pdf/2610.30108v1",
+      "topics": [
+        "embodied"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-10-21",
+      "updated": "2026-10-21",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.18372",
+      "arxivId": "2611.18372",
+      "title": "Vision-Language-Action Models: A Life-Cycle Survey of Design, Training and Deployment",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.18372",
+      "pdf": "https://arxiv.org/pdf/2611.18372v2",
+      "topics": [
+        "embodied"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-11-13",
+      "updated": "2026-11-19",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.04045",
+      "arxivId": "2605.04045",
+      "title": "Audio-Visual Intelligence in Large Foundation Models",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.04045",
+      "pdf": "https://arxiv.org/pdf/2605.04045v1",
+      "topics": [
+        "multimodal-modeling-fusion"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-05",
+      "updated": "2026-05-05",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2602.10138",
+      "arxivId": "2602.10138",
+      "title": "Multimodal Information Fusion for Chart Understanding: A Survey of MLLMs -- Evolution, Limitations, and Cognitive Enhancement",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.10138",
+      "pdf": "https://arxiv.org/pdf/2602.10138v2",
+      "topics": [
+        "multimodal-tasks-evaluation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-02-08",
+      "updated": "2026-11-18",
+      "doi": "10.1016/j.inffus.2026.104700",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Information Fusion",
+        "url": "https://www.sciencedirect.com/science/article/pii/S1566253526005762",
+        "venue": "Information Fusion",
+        "published": "2027-02",
+        "publishedPrint": "2027-02",
+        "publicationType": "journal",
+        "evidenceUrl": "https://api.crossref.org/works/10.1016/j.inffus.2026.104700"
+      }
+    },
+    {
+      "id": "2609.29669",
+      "arxivId": "2609.29669",
+      "title": "Do World Models Make Better Robots? A Survey of Evaluation Benchmarks for Predictive Embodied Intelligence",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.29669",
+      "pdf": "https://arxiv.org/pdf/2609.29669v1",
+      "topics": [
+        "multimodal-tasks-evaluation"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-30",
+      "updated": "2026-08-30",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2601.11655",
+      "arxivId": "2601.11655",
+      "title": "Advances and Frontiers of LLM-based Issue Resolution in Software Engineering: A Comprehensive Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2601.11655",
+      "pdf": "https://arxiv.org/pdf/2601.11655v1",
+      "topics": [
+        "code-software"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-01-15",
+      "updated": "2026-01-15",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2605.15245",
+      "arxivId": "2605.15245",
+      "title": "Assistance to Autonomy: A Systematic Literature Review of Agentic AI across the Software Development Life Cycle",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.15245",
+      "pdf": "https://arxiv.org/pdf/2605.15245v2",
+      "topics": [
+        "code-software"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-05-14",
+      "updated": "2026-06-13",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2611.21620",
+      "arxivId": "2611.21620",
+      "title": "From AIOps Pipelines to Agentic Service Operations: A Survey of Capability, Authority, and Evidence",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2611.21620",
+      "pdf": "https://arxiv.org/pdf/2611.21620v1",
+      "topics": [
+        "code-software"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-06",
+      "updated": "2026-09-06",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2609.12012",
+      "arxivId": "2609.12012",
+      "title": "Test-Driven Approaches to Software Engineering with Large Language Models: A Survey of Phases, Tasks, and Agent Skills",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.12012",
+      "pdf": "https://arxiv.org/pdf/2609.12012v1",
+      "topics": [
+        "code-software"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-09-10",
+      "updated": "2026-09-10",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2607.07761",
+      "arxivId": "2607.07761",
+      "title": "Aligning Clinical Needs and AI Capabilities: A Survey on LLMs for Medical Reasoning",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.07761",
+      "pdf": "https://arxiv.org/pdf/2607.07761v1",
+      "topics": [
+        "healthcare"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-08",
+      "updated": "2026-07-08",
+      "doi": "10.1007/s11633-026-1659-4",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Machine Intelligence Research",
+        "url": "https://link.springer.com/article/10.1007/s11633-026-1659-4",
+        "venue": "Machine Intelligence Research",
+        "published": "2026/10",
+        "publicationType": "journal",
+        "evidenceUrl": "https://link.springer.com/article/10.1007/s11633-026-1659-4"
+      }
+    },
+    {
+      "id": "2607.21257",
+      "arxivId": "2607.21257",
+      "title": "Exploring the Design Space of LLM-Based Programming Support in CS Education: A Scoping Review through the Lens of Assistance Governance",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2607.21257",
+      "pdf": "https://arxiv.org/pdf/2607.21257v1",
+      "topics": [
+        "education"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-07-23",
+      "updated": "2026-07-23",
+      "doi": null,
+      "publication": {
+        "status": "preprint",
+        "claim": "预印本；正式发表未核实",
+        "url": null
+      }
+    },
+    {
+      "id": "2608.26226",
+      "arxivId": "2608.26226",
+      "title": "LLM Agents for Time-Series: A Survey",
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.26226",
+      "pdf": "https://arxiv.org/pdf/2608.26226v1",
+      "topics": [
+        "time-series"
+      ],
+      "labels": [],
+      "alternateTitles": [],
+      "published": "2026-08-26",
+      "updated": "2026-08-26",
+      "doi": "10.18653/2026.findings-emnlp.367",
+      "publication": {
+        "status": "publisher_verified",
+        "claim": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "url": "https://aclanthology.org/2026.findings-emnlp.367/",
+        "venue": "Findings of the Association for Computational Linguistics: EMNLP 2026",
+        "published": "2026/10",
+        "publicationType": "conference",
+        "evidenceUrl": "https://aclanthology.org/2026.findings-emnlp.367/"
+      }
+    }
+  ]
+}

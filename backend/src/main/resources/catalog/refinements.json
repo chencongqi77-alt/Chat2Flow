@@ -1,0 +1,198 @@
+{
+  "topics": [
+    {
+      "parentId": "reasoning",
+      "id": "reasoning-methods",
+      "name": "Reasoning Methods and Capabilities",
+      "name_zh": "推理方法与能力评估"
+    },
+    {
+      "parentId": "reasoning",
+      "id": "causal-reasoning",
+      "name": "Causal Reasoning and Inference",
+      "name_zh": "因果推理与推断"
+    },
+    {
+      "parentId": "reasoning",
+      "id": "cross-modal-reasoning",
+      "name": "Multimodal and Cross-Lingual Reasoning",
+      "name_zh": "多模态与跨语言推理"
+    },
+    {
+      "parentId": "reasoning",
+      "id": "knowledge-guided-reasoning",
+      "name": "Knowledge-Guided and Structured Reasoning",
+      "name_zh": "知识增强与结构化推理"
+    },
+    {
+      "parentId": "agents",
+      "id": "agent-applications",
+      "name": "Agent Applications",
+      "name_zh": "智能体应用"
+    },
+    {
+      "parentId": "agents",
+      "id": "agent-evaluation-trustworthiness",
+      "name": "Agent Evaluation & Trustworthiness",
+      "name_zh": "智能体评测与可信性"
+    },
+    {
+      "parentId": "multimodal-multilingual",
+      "id": "multimodal-modeling-fusion",
+      "name": "Multimodal Modeling & Fusion",
+      "name_zh": "多模态建模与融合"
+    },
+    {
+      "parentId": "multimodal-multilingual",
+      "id": "multimodal-tasks-evaluation",
+      "name": "Multimodal Tasks & Evaluation",
+      "name_zh": "多模态任务与评测"
+    }
+  ],
+  "assignments": {
+    "foundations": {
+      "doi:10.1109/access.2024.3365742": ["architectures"]
+    },
+    "training": {
+      "2406.09831": ["fine-tuning"],
+      "2502.01524": ["fine-tuning", "pre-training"],
+      "doi:10.1109/access.2022.3149798": ["fine-tuning"],
+      "doi:10.1109/issrew60843.2023.00071": ["pre-training"]
+    },
+    "reasoning": {
+      "2201.12438": ["knowledge-guided-reasoning"],
+      "2212.09597": ["chain-of-thought"],
+      "2212.10403": ["reasoning-methods"],
+      "2302.09051": ["knowledge-guided-reasoning"],
+      "2312.11562": ["reasoning-methods"],
+      "2401.06805": ["cross-modal-reasoning"],
+      "2402.08259": ["knowledge-guided-reasoning"],
+      "2402.11068": ["causal-reasoning"],
+      "2403.09606": ["causal-reasoning"],
+      "2404.01230": ["reasoning-methods"],
+      "2404.01869": ["reasoning-methods"],
+      "2407.08029": ["causal-reasoning"],
+      "2407.11511": ["reasoning-methods"],
+      "2409.09822": ["causal-reasoning"],
+      "2409.18996": ["cross-modal-reasoning"],
+      "2410.16676": ["causal-reasoning"],
+      "2502.09457": ["cross-modal-reasoning"],
+      "2502.17419": ["reasoning-methods"],
+      "2502.19411": ["knowledge-guided-reasoning"],
+      "2503.09326": ["causal-reasoning"],
+      "2503.10814": ["reasoning-methods"],
+      "2503.21614": ["test-time-scaling"],
+      "2504.05786": ["cross-modal-reasoning"],
+      "2504.06943": ["knowledge-guided-reasoning"],
+      "2504.19678": ["reasoning-methods"],
+      "2505.03418": ["knowledge-guided-reasoning"],
+      "2505.21935": ["mathematical-logical-reasoning"],
+      "2506.13932": ["test-time-scaling"],
+      "2507.09477": ["knowledge-guided-reasoning"]
+    },
+    "agents": {
+      "2311.11797": ["agent-planning"],
+      "2402.15116": ["agent-architectures"],
+      "2403.10249": ["agent-applications"],
+      "2404.02039": ["agent-applications"],
+      "2407.01603": ["agent-applications"],
+      "2407.19354": ["agent-evaluation-trustworthiness"],
+      "2408.02479": ["agent-applications"],
+      "2408.06361": ["agent-applications"],
+      "2409.02977": ["agent-applications"],
+      "2409.09030": ["agent-applications"],
+      "2411.09523": ["agent-evaluation-trustworthiness"],
+      "2412.14222": ["agent-applications"],
+      "2501.02341": ["agent-applications"],
+      "2502.10050": ["agent-applications"],
+      "2502.11211": ["agent-applications"],
+      "2503.05659": ["agent-applications"],
+      "2503.09648": ["agent-evaluation-trustworthiness"],
+      "2503.16416": ["agent-evaluation-trustworthiness"],
+      "2503.19213": ["agent-applications"],
+      "2503.24047": ["agent-applications"],
+      "2504.09037": ["agent-architectures"],
+      "2504.15585": ["agent-evaluation-trustworthiness"],
+      "2505.12786": ["agent-evaluation-trustworthiness"],
+      "2506.11102": ["agent-evaluation-trustworthiness"],
+      "2506.15170": ["agent-evaluation-trustworthiness"],
+      "2506.20743": ["agent-applications"]
+    },
+    "trustworthiness": {
+      "2308.05374": ["safety-robustness", "fairness-bias-ethics"],
+      "2312.04231": ["safety-robustness", "fairness-bias-ethics"],
+      "2406.03712": ["safety-robustness"],
+      "2409.10102": ["hallucination-factuality", "safety-robustness"],
+      "2501.09431": ["safety-robustness", "security-privacy"],
+      "2502.06872": ["safety-robustness", "security-privacy"],
+      "2502.08353": ["safety-robustness", "fairness-bias-ethics"],
+      "2502.15871": ["hallucination-factuality", "safety-robustness", "security-privacy", "fairness-bias-ethics"],
+      "2506.12088": ["safety-robustness", "security-privacy"]
+    },
+    "inference-systems": {
+      "2307.02443": ["hardware-systems"],
+      "2312.00678": ["efficient-inference", "compression-quantization"],
+      "2312.03863": ["efficient-inference", "compression-quantization"],
+      "2401.00625": ["efficient-inference", "hardware-systems"],
+      "2401.08092": ["efficient-inference", "compression-quantization"],
+      "2402.01799": ["efficient-inference", "compression-quantization"],
+      "2404.04566": ["efficient-inference", "hardware-systems"],
+      "2405.10739": ["efficient-inference", "compression-quantization"],
+      "2409.04833": ["efficient-inference", "hardware-systems"],
+      "2412.04782": ["hardware-systems", "serving-deployment"]
+    },
+    "multimodal-multilingual": {
+      "2306.13549": ["multimodal-modeling-fusion"],
+      "2308.14149": ["multimodal-modeling-fusion"],
+      "2311.07594": ["multimodal-modeling-fusion"],
+      "2311.12320": ["embodied"],
+      "2311.13165": ["multimodal-modeling-fusion"],
+      "2401.06805": ["multimodal-tasks-evaluation"],
+      "2401.08092": ["multimodal-modeling-fusion"],
+      "2401.13601": ["multimodal-modeling-fusion"],
+      "2402.12451": ["vision-language"],
+      "2402.15116": ["multimodal-tasks-evaluation"],
+      "2404.18930": ["vision-language"],
+      "2405.08603": ["multimodal-tasks-evaluation"],
+      "2405.09589": ["multimodal-tasks-evaluation"],
+      "2405.10739": ["vision-language"],
+      "2405.16640": ["multimodal-modeling-fusion"],
+      "2405.19334": ["multimodal-modeling-fusion"],
+      "2406.08068": ["multimodal-tasks-evaluation"],
+      "2406.12252": ["multimodal-tasks-evaluation"],
+      "2407.08583": ["multimodal-modeling-fusion"],
+      "2408.01319": ["multimodal-tasks-evaluation"],
+      "2408.08632": ["multimodal-tasks-evaluation"],
+      "2408.15769": ["multimodal-tasks-evaluation"],
+      "2409.18991": ["multimodal-tasks-evaluation"],
+      "2409.18996": ["multimodal-tasks-evaluation"],
+      "2411.15296": ["vision-language"],
+      "2412.02104": ["multimodal-tasks-evaluation"],
+      "2412.02142": ["multimodal-modeling-fusion"],
+      "2412.11936": ["vision-language"],
+      "2501.18648": ["multimodal-modeling-fusion"],
+      "2502.09242": ["multimodal-tasks-evaluation"],
+      "2502.11453": ["multimodal-modeling-fusion"],
+      "2503.01887": ["multimodal-modeling-fusion"],
+      "2503.13962": ["multimodal-tasks-evaluation"],
+      "2503.14504": ["multimodal-modeling-fusion"],
+      "2503.16585": ["multimodal-modeling-fusion"],
+      "2504.06843": ["multimodal-modeling-fusion"],
+      "2504.21051": ["multimodal-tasks-evaluation"],
+      "2504.21277": ["multimodal-modeling-fusion"],
+      "2505.02583": ["multimodal-modeling-fusion"],
+      "2505.09777": ["multimodal-tasks-evaluation"],
+      "2506.04788": ["multimodal-modeling-fusion"],
+      "2506.10016": ["multimodal-modeling-fusion"],
+      "2506.13759": ["multimodal-modeling-fusion"],
+      "doi:10.1109/gcwkshps58843.2023.10465035": ["multimodal-tasks-evaluation"]
+    },
+    "applications": {
+      "2304.13712": ["other-domains"],
+      "2402.16142": ["other-domains"],
+      "doi:10.1109/metroxraine62247.2024.10797032": ["other-domains"],
+      "doi:10.18653/v1/2024.acl-long.599": ["other-domains"],
+      "doi:10.36227/techrxiv.23589741.v4": ["other-domains"]
+    }
+  }
+}

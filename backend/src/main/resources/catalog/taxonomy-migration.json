@@ -1,0 +1,63 @@
+{
+  "topicNames": {
+    "post-training": {
+      "name": "Instruction Tuning & Post-Training Surveys",
+      "name_zh": "指令微调与后训练综述"
+    },
+    "fine-tuning": {
+      "name": "Parameter-Efficient Fine-Tuning & Adaptation",
+      "name_zh": "参数高效微调与适配"
+    },
+    "reasoning-methods": {
+      "name": "Reasoning Surveys & Capability Analysis",
+      "name_zh": "推理综合综述与能力分析"
+    },
+    "interpretability": {
+      "name": "Interpretability & Mechanistic Analysis",
+      "name_zh": "可解释性与机制分析"
+    },
+    "safety-robustness": {
+      "name": "Model Safety & Behavioral Robustness",
+      "name_zh": "模型安全与行为鲁棒性"
+    },
+    "security-privacy": {
+      "name": "Attack Defense & Privacy Protection",
+      "name_zh": "攻击防护与隐私保护"
+    },
+    "multimodal-modeling-fusion": {
+      "name": "Unified Multimodal Modeling & Fusion",
+      "name_zh": "统一多模态建模与融合"
+    }
+  },
+  "merges": {
+    "mechanistic-interpretability": {
+      "target": "interpretability",
+      "tag": "mechanistic-interpretability"
+    },
+    "omni-modal": {
+      "target": "multimodal-modeling-fusion",
+      "tag": "omni-modal"
+    }
+  },
+  "aliases": {
+    "agent-evaluation-trustworthiness": "agents"
+  },
+  "paperMoves": {
+    "agent-evaluation-trustworthiness": {
+      "2407.19354": "security-privacy",
+      "2411.09523": "security-privacy",
+      "2503.09648": "safety-robustness",
+      "2503.16416": "agent-evaluation",
+      "2504.15585": "safety-robustness",
+      "2505.12786": "security-privacy",
+      "2506.11102": "agent-evaluation",
+      "2506.15170": "security-privacy"
+    },
+    "fine-tuning": {
+      "2404.09022": "post-training",
+      "2408.13296": "post-training",
+      "2409.18169": "security-privacy",
+      "doi:10.1109/access.2022.3149798": "nlp-tasks"
+    }
+  }
+}

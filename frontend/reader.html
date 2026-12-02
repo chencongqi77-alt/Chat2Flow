@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f8">
+  <meta name="application-name" content="Chat2Flow">
+  <title>综述精读 · Chat2Flow</title>
+  <link rel="icon" href="data:,">
+  <script type="module" src="/src/reader-entry.ts"></script>
+</head>
+<body>
+  <div id="platform-gate"></div>
+  <template id="reader-markup">
+  <a class="skip" href="#main">跳到正文</a>
+  <div id="explore-reader-nav"></div>
+  <header class="topbar" hidden>
+    <div class="brand"><a href="/" class="reader-home-link" aria-label="返回主题图谱" title="返回主题图谱"><strong lang="en">Chat2Flow</strong></a><span>综述精读</span></div>
+    <div class="actions">
+      <button type="button" class="plain-button" id="library-button" aria-haspopup="dialog"><span data-icon="library"></span><span>综述记录</span></button>
+      <button type="button" class="primary-button" id="upload-button" aria-haspopup="dialog"><span data-icon="upload"></span><span>上传 PDF</span></button>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div id="notice" role="status" hidden></div>
+    <section id="landing" class="landing">
+      <div class="landing-content"><p role="status">正在打开工作台…</p></div>
+    </section>
+  </main>
+  <dialog id="upload-dialog" aria-labelledby="upload-heading">
+    <div class="dialog-head"><h2 id="upload-heading">上传综述</h2><button type="button" class="icon-button" data-close aria-label="关闭"><span data-icon="close"></span></button></div>
+    <p class="dialog-hint">选择一篇综述 PDF。在线模式会将 PDF 发送至 MinerU 解析。</p>
+    <button id="file-drop" type="button" class="file-drop">
+      <span class="file-drop-icon" data-icon="document"></span>
+      <strong id="file-name">选择或拖入 PDF</strong>
+      <span id="file-detail">最多 200 页，单个文件不超过 200 MiB</span>
+    </button>
+    <input type="file" id="file-input" accept="application/pdf,.pdf" hidden>
+    <p id="upload-error" class="form-error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" class="secondary-button" data-close>取消</button><button id="upload-submit" class="primary-button" type="button" disabled>上传并解析<span data-icon="arrow-right"></span></button></div>
+  </dialog>
+  <dialog id="library-dialog" aria-labelledby="library-heading">
+    <div class="dialog-head"><h2 id="library-heading">综述记录</h2><button type="button" class="icon-button" data-close aria-label="关闭"><span data-icon="close"></span></button></div>
+    <div id="library-list" class="library-list" aria-live="polite"></div>
+  </dialog>
+  </template>
+  <noscript>请启用 JavaScript 后登录 Chat2Flow。</noscript>
+</body>
+</html>

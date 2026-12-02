@@ -1,0 +1,10 @@
+.account-form,.account-signed,.account-state {display:grid;gap:14px;min-width:0;font:14px/1.55 var(--ex-sans,sans-serif)}
+.account-form label {display:grid;gap:5px;color:var(--ex-ink);font-size:13px}
+.account-form input {width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:7px;padding:8px 10px;font:inherit;background:#fff;color:var(--ex-ink)}
+.account-modes {display:flex;border-bottom:var(--ex-border);gap:16px}
+.account-modes button {background:transparent;border:none;border-bottom:2px solid transparent;padding:6px 1px;color:var(--ex-muted)}
+.account-modes button[aria-pressed=true] {border-bottom-color:var(--ex-accent);color:var(--ex-ink);font-weight:600}
+.account-form .account-primary,.account-signed button,.account-state button {border:none;border-radius:7px;padding:8px 14px;background:var(--ex-ink);color:#fff;font-weight:550;justify-self:start}
+.account-form button:disabled,.account-signed button:disabled {opacity:.55;cursor:default}
+.account-hint {font-size:13px;color:var(--ex-muted);line-height:1.6}
+.account-error {font-size:13px;color:#962e28}

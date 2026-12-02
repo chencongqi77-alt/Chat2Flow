@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.javacam.CatalogMapper">
+    <insert id="saveTopics">
+        INSERT INTO catalog_topic(id,parent_id,name,name_zh,number,position_index) VALUES
+        <foreach collection="rows" item="t" separator=",">
+            (#{t.id},#{t.parentId},#{t.name},#{t.nameZh},#{t.number},#{t.position})
+        </foreach> AS incoming
+        ON DUPLICATE KEY UPDATE parent_id=incoming.parent_id,name=incoming.name,name_zh=incoming.name_zh,
+            number=incoming.number,position_index=incoming.position_index,active=TRUE
+    </insert>
+    <insert id="savePapers">
+        INSERT INTO catalog_paper(id,title,year,url,pdf) VALUES
+        <foreach collection="rows" item="p" separator=",">
+            (#{p.id},#{p.title},#{p.year},#{p.url},#{p.pdf})
+        </foreach> AS incoming
+        ON DUPLICATE KEY UPDATE title=incoming.title,year=incoming.year,url=incoming.url,pdf=incoming.pdf,active=TRUE
+    </insert>
+    <insert id="saveMemberships">
+        INSERT INTO catalog_membership(topic_id,paper_id,direct,position_index) VALUES
+        <foreach collection="rows" item="m" separator=",">
+            (#{m.topicId},#{m.paperId},#{m.direct},#{m.position})
+        </foreach>
+    </insert>
+    <insert id="saveRecommendations">
+        INSERT INTO catalog_recommendation(topic_id,paper_id,rank_index) VALUES
+        <foreach collection="rows" item="r" separator=",">(#{r.topicId},#{r.paperId},#{r.rank})</foreach>
+    </insert>
+    <insert id="saveLabels">
+        INSERT INTO catalog_paper_label(paper_id,label) VALUES
+        <foreach collection="rows" item="r" separator=",">(#{r.paperId},#{r.label})</foreach>
+    </insert>
+
+    <sql id="topicMatches">
+        (LOCATE(#{q},t.name)>0 OR LOCATE(#{q},t.name_zh)>0 OR LOCATE(LOWER(#{q}),LOWER(t.id))>0)
+    </sql>
+    <select id="topics" resultType="org.javacam.CatalogMapper$TopicRow">
+        SELECT t.id,t.parent_id,t.name,t.name_zh,t.number, COUNT(DISTINCT m.paper_id) AS paper_count,
+               COALESCE(SUM(m.direct),0) AS direct_count
+        FROM catalog_topic t LEFT JOIN catalog_membership m ON m.topic_id=t.id
+        WHERE t.active=TRUE
+        <if test="q != null">
+            AND <include refid="topicMatches"/>
+        </if>
+        GROUP BY t.id ORDER BY t.position_index
+    </select>
+    <sql id="catalogFilter">
+        WHERE p.active=TRUE
+        <if test="q != null">
+            AND (LOCATE(#{q},p.title)>0 OR LOCATE(LOWER(#{q}),LOWER(p.id))>0 OR CAST(p.year AS CHAR)=#{q}
+                OR EXISTS (SELECT 1 FROM catalog_membership m JOIN catalog_topic t ON t.id=m.topic_id
+                           WHERE m.paper_id=p.id AND <include refid="topicMatches"/>))
+        </if>
+    </sql>
+    <select id="countPapers" resultType="int">
+        SELECT COUNT(*) FROM catalog_paper p <include refid="catalogFilter"/>
+    </select>
+    <sql id="paperFilter">
+        <include refid="catalogFilter"/>
+        <if test="title != null">AND LOCATE(#{title},p.title)>0</if>
+        <if test="label != null">
+            AND EXISTS (SELECT 1 FROM catalog_paper_label l WHERE l.paper_id=p.id AND l.label=#{label})
+        </if>
+        <if test="topicId != null">
+            AND EXISTS (SELECT 1 FROM catalog_membership m WHERE m.paper_id=p.id AND m.topic_id=#{topicId})
+        </if>
+    </sql>
+    <select id="years" resultType="org.javacam.CatalogMapper$YearCount">
+        SELECT p.year, COUNT(*) AS count FROM catalog_paper p
+        <include refid="paperFilter"/>
+        GROUP BY p.year ORDER BY p.year DESC
+    </select>
+    <select id="papers" resultType="org.javacam.CatalogMapper$PaperRow">
+        SELECT p.id,p.title,p.year,p.url,p.pdf FROM catalog_paper p
+        <if test="sort == 'recommended' and topicId != null">
+            LEFT JOIN catalog_recommendation r ON r.topic_id=#{topicId} AND r.paper_id=p.id
+        </if>
+        <include refid="paperFilter"/>
+        <if test="year != null">AND p.year=#{year}</if>
+        ORDER BY
+        <choose>
+            <when test="sort == 'title'">p.title ASC,</when>
+            <when test="sort == 'year-asc'">p.year ASC,</when>
+            <when test="sort == 'recommended' and topicId != null">r.rank_index IS NULL, r.rank_index, p.year DESC,</when>
+            <otherwise>p.year DESC,</otherwise>
+        </choose>
+        p.id ASC
+        <if test="size != null">LIMIT #{size} OFFSET #{offset}</if>
+    </select>
+    <select id="tags" resultType="org.javacam.CatalogMapper$Tag">
+        SELECT paper_id,topic_id FROM catalog_membership WHERE direct=TRUE AND paper_id IN
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY paper_id, position_index
+    </select>
+    <select id="labels" resultType="org.javacam.CatalogMapper$PaperLabel">
+        SELECT paper_id,label FROM catalog_paper_label WHERE paper_id IN
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY paper_id,label
+    </select>
+</mapper>
