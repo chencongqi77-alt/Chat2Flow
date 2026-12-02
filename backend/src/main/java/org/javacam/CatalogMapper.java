@@ -18,8 +18,17 @@ interface CatalogMapper {
     String lockImport();
     @Update("UPDATE catalog_import SET fingerprint=#{fingerprint}, imported_at=CURRENT_TIMESTAMP(6) WHERE id=1")
     void finishImport(String fingerprint);
-    @Update("UPDATE catalog_paper SET active=FALSE WHERE active=TRUE")
-    void archivePapers();
+    @Select("SELECT id FROM catalog_paper")
+    List<String> storedPaperIds();
+    String PAPER_IDS = "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>";
+    @Delete("<script>DELETE FROM catalog_recommendation WHERE paper_id IN " + PAPER_IDS + "</script>")
+    void deletePaperRecommendations(@Param("ids") List<String> ids);
+    @Delete("<script>DELETE FROM catalog_membership WHERE paper_id IN " + PAPER_IDS + "</script>")
+    void deletePaperMemberships(@Param("ids") List<String> ids);
+    @Delete("<script>DELETE FROM catalog_paper_label WHERE paper_id IN " + PAPER_IDS + "</script>")
+    void deletePaperLabels(@Param("ids") List<String> ids);
+    @Delete("<script>DELETE FROM catalog_paper WHERE id IN " + PAPER_IDS + "</script>")
+    void deletePapers(@Param("ids") List<String> ids);
     @Update("UPDATE catalog_topic SET active=FALSE WHERE active=TRUE")
     void archiveTopics();
     @Delete("DELETE FROM catalog_recommendation")

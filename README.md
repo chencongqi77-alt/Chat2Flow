@@ -6,7 +6,7 @@ Chat2Flow 是一个在本机运行的论文阅读工作台。你可以从大语�
 
 在 Linux 或 WSL 的 Bash 中准备 JDK 21、Node.js 24 LTS（24.22.1 或更高的 24.x 版本）、npm、Python 3、Git、curl 和 util-linux。Docker Engine 需已运行，Docker Compose 需支持 BuildKit 的 `additional_contexts` 和 `up --wait`。Java 使用仓库中的 Maven Wrapper，两个 Python 服务通过 Docker 构建。
 
-Chat2Flow 源码位于本仓库根目录，公开馆藏位于 `data/SurveyLibrary/`。以下命令只检出源码和馆藏元数据，首次安装无需下载馆藏内的 PDF。
+Chat2Flow 源码位于本仓库根目录。完整克隆包含 961 份基础馆藏 PDF 和 231 份补录 PDF。也可以使用下面的命令轻量检出源码、题录和校验清单。
 
 ```bash
 git clone --depth=1 --filter=blob:none --no-checkout https://github.com/chencongqi77-alt/Chat2Flow.git
@@ -18,6 +18,7 @@ git sparse-checkout set --no-cone --stdin <<'EOF'
 /data/SurveyLibrary/README.md
 /data/SurveyLibrary/index.json
 /data/SurveyLibrary/taxonomy.json
+/data/public-survey-pdfs/manifest.tsv
 EOF
 git checkout main
 ```
@@ -39,7 +40,7 @@ git checkout main
 
 `status` 显示 Chat2Flow 服务状态。`down` 停止进程和容器，已解析的论文及数据库在下次启动时可继续使用。
 
-若要完整检出仓库中的公开馆藏及 PDF，可在仓库根目录运行 `git sparse-checkout disable`。
+轻量检出后，运行 `git sparse-checkout disable` 即可从 GitHub 补齐全部 1,192 份馆藏原件。
 
 ## 配置模型与 PDF 解析
 
@@ -97,16 +98,23 @@ PDF 解析完成后，工作器会在后台生成综述导图。打开「综述�
 | [backend](./backend) | Spring Boot、MyBatis、馆藏、上传任务、访问控制和同源 API。 |
 | [services/kesearch](./services/kesearch) | 论文解析、正文证据、阿里云模型调用与综述导图生成。 |
 | [services/pageindex](./services/pageindex) | 按需建立本地物理页索引，供阅读器检索问答。 |
-| [data/SurveyLibrary](./data/SurveyLibrary) | 公开馆藏原件、题录、分类和来源说明。 |
+| [data/SurveyLibrary](./data/SurveyLibrary) | 基础馆藏的题录、分类和 PDF 原件。 |
+| [data/public-survey-pdfs](./data/public-survey-pdfs) | 231 份补录 PDF 的原件、来源、页数和 SHA-256 校验清单。 |
 | `reference/` | 本地上游工作树，由依赖脚本创建。 |
 | [docs](./docs/upstream.md) | 上游依赖版本、馆藏来源及授权出处。 |
 | [scripts](./scripts) | 依赖获取、启动停止和验收工具。 |
 
-公开馆藏从固定版本的 KESearch SurveyLibrary 整体迁移，保留原目录内的 PDF、题录、分类和出处。后端启动时同步目录和补录。两组补录中的原文链接来自清单记录的已核验外部来源。 [公开馆藏说明](./data/SurveyLibrary/README.md) · [分类迁移](./backend/src/main/resources/catalog/taxonomy-migration.json) · [2026 年首批](./backend/src/main/resources/catalog/surveys-2026.json) · [第二批](./backend/src/main/resources/catalog/surveys-2026-batch2.json)
+### 平台馆藏与账号数据
 
-可以直接下载 PDF 的论文在首次打开时进入解析、知识导图和研究时间轴流程。仅有题录的论文链接到原始来源。第二批分别保存 arXiv 首次提交、其他公开版本和正式发表日期。
+公共知识地图有 **1,194 条题录**，由 961 篇基础馆藏和 233 篇补录组成。当前本机资源库共有 **1,192 份 PDF**。基础馆藏使用索引中的相对路径，补录的 231 份原件按论文 ID 的 SHA-256 存放在 `data/public-survey-pdfs/`。另有两条题录保留作者或出版方的来源页，分别是社会推理游戏中的大模型社会智能综述、混合推理系统综述。 [基础索引](./data/SurveyLibrary/index.json) · [主题分类](./data/SurveyLibrary/taxonomy.json) · [首批补录](./backend/src/main/resources/catalog/surveys-2026.json) · [第二批补录](./backend/src/main/resources/catalog/surveys-2026-batch2.json)
 
-MySQL 使用 Compose 命名卷。按需获取的论文、上传的资料、解析结果、模型缓存和运行日志均存放在 Git 忽略的本地 `data/` 子目录。公开馆藏固定存放在 `data/SurveyLibrary/`。本地上游工作树 `reference/` 和环境配置也由 Git 忽略。
+阅读服务以只读方式挂载两个公共 PDF 目录。首次打开有原件的综述时，服务从本机复制到阅读任务目录后解析。轻量检出缺少本地副本时，服务会尝试题录指定的远端。迁移到另一台机器时，完整克隆即可取得两组原件。运行以下命令可以离线核对文件与正式清单，并复验补录 PDF 的 SHA-256。
+
+```bash
+python3 scripts/audit-catalog-pdfs.py --supplement-manifest data/public-survey-pdfs/manifest.tsv
+```
+
+MySQL 使用 Compose 命名卷。启动时，后端在一个事务内将正式清单同步到 `catalog_*` 表，下架条目的馆藏行、分类关联、标签和推荐一并清理。个人工作台、上传附件、阅读历史、笔记和对话由各自的账号数据表管理。备份用户精读数据时，应同时备份 MySQL 卷和 `data/kesearch/` 中的上传原件与解析结果。
 
 ## 测试
 

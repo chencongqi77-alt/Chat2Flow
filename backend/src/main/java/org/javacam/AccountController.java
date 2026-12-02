@@ -20,8 +20,9 @@ class AccountController {
     @ResponseStatus(HttpStatus.CREATED)
     void register(@RequestBody Credentials input) { service.register(input.username,input.password); }
     @GetMapping("/api/reading-records/{job}")
-    Map<String,Object> read(Principal principal,@PathVariable String job) throws IOException {
-        return service.read(principal.getName(),job);
+    Map<String,Object> read(Principal principal,@PathVariable String job,
+                            @RequestAttribute(name=JobAccess.RETIRED_JOB, required=false) Boolean retired) throws IOException {
+        return Boolean.TRUE.equals(retired) ? service.readRetired(principal.getName(),job) : service.read(principal.getName(),job);
     }
     record RecordInput(String documentVersion,int page,String note) {}
     @PostMapping("/api/reading-records/{job}")

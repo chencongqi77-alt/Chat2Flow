@@ -20,7 +20,7 @@ interface ReadingHistoryMapper {
         ) r ON r.job_id=j.id
         LEFT JOIN catalog_paper p ON p.id=j.paper_id COLLATE utf8mb4_bin AND p.active
         WHERE (j.owner_key=CONCAT('user:',#{username})
-           OR (j.owner_key IS NULL AND p.id IS NOT NULL
+           OR (j.owner_key IS NULL
                AND (c.opened_at IS NOT NULL OR h.job_id IS NOT NULL OR r.job_id IS NOT NULL)))
           AND COALESCE(c.hidden,FALSE)=FALSE
         """;

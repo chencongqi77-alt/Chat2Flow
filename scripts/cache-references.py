@@ -61,8 +61,6 @@ if __name__ == "__main__":
     parser.add_argument("paper_id", nargs="+", help="Exact doi:... ID from SurveyLibrary/index.json")
     args = parser.parse_args()
     index = ROOT / "data/SurveyLibrary/index.json"
-    if not index.is_file():
-        index = ROOT / "reference/KESearch/SurveyLibrary/index.json"
     papers = {row["id"] for row in json.loads(index.read_text())}
     ids = list(dict.fromkeys(args.paper_id))
     if any(p not in papers or not p.startswith("doi:") for p in ids):

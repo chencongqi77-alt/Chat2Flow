@@ -5,6 +5,8 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 interface JobMapper {
+    record Scope(String owner, String paperId) {}
+
     @Insert("""
         INSERT INTO library_job(id,owner_key,filename,document_version,status,stage)
         VALUES(#{id},#{owner},#{filename},#{version},'queued','queued')
@@ -12,6 +14,8 @@ interface JobMapper {
     void createUpload(String id,String owner,String filename,String version);
     @Select("SELECT owner_key FROM library_job WHERE id=#{id}")
     String owner(String id);
+    @Select("SELECT owner_key AS owner, paper_id AS paperId FROM library_job WHERE id=#{id}")
+    Scope scope(String id);
     @Update("UPDATE library_job SET owner_key=#{newOwner} WHERE id=#{id} AND owner_key=#{guest}")
     void claimGuestUpload(String id, String guest, String newOwner);
     @Select("SELECT id,owner_key AS owner FROM library_job WHERE owner_key IS NOT NULL")

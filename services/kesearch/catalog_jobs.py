@@ -33,15 +33,17 @@ CATALOG_NAMESPACE = f"https://raw.githubusercontent.com/chencongqi77-alt/KESearc
 PUBLIC_PDF_ROOT = "https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/main/data/SurveyLibrary/papers/"
 PINNED_PDF_ROOT = f"https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/{CATALOG_COMMIT}/SurveyLibrary/papers/"
 CATALOG_PDF_DIRECTORY = Path("/survey-library/papers")
+SUPPLEMENT_PDF_DIRECTORY = Path("/public-survey-pdfs")
 INDEX_PATH = Path("/app/catalog/index.json")
 SUPPLEMENT_PATH = Path("/app/catalog/surveys-2026.json")
 BATCH2_PATH = Path("/app/catalog/surveys-2026-batch2.json")
+PDF_CHUNK_BYTES = 256 * 1024
 ARXIV_PDF = re.compile(r"https://arxiv\.org/pdf/(26(?:0[1-9]|1[0-2])\.\d{4,5})(?:v[1-9]\d*)?")
 CATALOG_PDF_HOSTS = frozenset({
     "arxiv.org", "aclanthology.org", "openreview.net", "ijcai.org", "www.ijcai.org", "ijcai.scdn2.secure.raxcdn.com",
     "elliottd.github.io", "raw.githubusercontent.com", "www.mdpi.com", "mdpi-res.com", "pub.mdpi-res.com",
     "zenodo.org", "www.preprints.org", "www.techrxiv.org", "jcst.ict.ac.cn", "link.springer.com",
-    "www.nature.com", "www.researchsquare.com",
+    "www.nature.com", "www.researchsquare.com", "ieeexplore.ieee.org",
 })
 LINK_RETRY_DELAYS = (60, 300, 900)
 RETRYABLE_CHECKS = {"not_attempted", "incomplete", "unavailable", "timeout", "rate_limited"}
@@ -119,8 +121,13 @@ def catalogue_pdf_response(url):
 
 
 @contextmanager
+def local_pdf_stream(path):
+    with path.open("rb") as body:
+        yield os.fstat(body.fileno()).st_size, iter(lambda: body.read(PDF_CHUNK_BYTES), b"")
+
+
+@contextmanager
 def paper_stream(source):
-    chunk_size = 256 * 1024
     if source.startswith("https://"):
         if not allowed_pdf_url(source):
             raise CatalogError("馆藏 PDF 来源无效。")
@@ -130,8 +137,8 @@ def paper_stream(source):
             raise CatalogError("馆藏 PDF 文件名无效。")
         local = CATALOG_PDF_DIRECTORY / source
         if not CATALOG_PDF_DIRECTORY.is_symlink() and local.is_file() and not local.is_symlink():
-            with local.open("rb") as body:
-                yield os.fstat(body.fileno()).st_size, iter(lambda: body.read(chunk_size), b"")
+            with local_pdf_stream(local) as stream:
+                yield stream
             return
         filename = quote(source, safe="")
         urls = (PUBLIC_PDF_ROOT + filename, PINNED_PDF_ROOT + filename)
@@ -141,15 +148,15 @@ def paper_stream(source):
                 continue
             response.raise_for_status()
             length = response.headers.get("content-length", "")
-            yield int(length) if length.isdecimal() else 0, response.iter_bytes(chunk_size)
+            yield int(length) if length.isdecimal() else 0, response.iter_bytes(PDF_CHUNK_BYTES)
             return
 
 
-def download_paper(source, target: Path, progress):
-    """Read a catalogue PDF and publish only a complete file."""
+def publish_pdf(stream, target: Path, progress):
+    """Publish only a complete PDF, whether the source is local or remote."""
     path = None
     try:
-        with paper_stream(source) as (expected, chunks):
+        with stream as (expected, chunks):
             if expected > MAX_PDF_BYTES:
                 raise CatalogError("馆藏 PDF 超过 200 MiB，无法整篇解析。")
             with NamedTemporaryFile(dir=target.parent, prefix=".pdf-", delete=False) as out:
@@ -171,12 +178,30 @@ def download_paper(source, target: Path, progress):
                 out.flush()
                 os.fsync(out.fileno())
         path.replace(target)
-    except httpx.HTTPError:
-        provider = urlsplit(source).hostname if source.startswith("https://") else "SurveyLibrary"
-        raise CatalogError(f"无法从 {provider} 下载这篇 PDF，请检查联网后重试。") from None
     finally:
         if path is not None:
             path.unlink(missing_ok=True)
+
+
+def download_paper(source, target: Path, progress):
+    try:
+        publish_pdf(paper_stream(source), target, progress)
+    except httpx.HTTPError:
+        provider = urlsplit(source).hostname if source.startswith("https://") else "SurveyLibrary"
+        raise CatalogError(f"无法从 {provider} 下载这篇 PDF，请检查联网后重试。") from None
+
+
+def copy_cached_supplement_pdf(paper_id, target, progress):
+    filename = sha256(paper_id.encode("utf-8")).hexdigest() + ".pdf"
+    source = SUPPLEMENT_PDF_DIRECTORY / filename
+    try:
+        if not SUPPLEMENT_PDF_DIRECTORY.is_symlink() and not source.is_symlink() and source.is_file():
+            publish_pdf(local_pdf_stream(source), target, progress)
+            return True
+    except (OSError, CatalogError):
+        # The snapshot is optional. A broken local PDF must not block the vetted upstream source.
+        return False
+    return False
 
 
 class WorkbenchStore(JobStore):
@@ -191,11 +216,17 @@ class WorkbenchStore(JobStore):
         super().__init__(workspace, self.process_reading)
         with self.guard:
             for job_id, job in self.jobs.items():
+                if self._retired_catalogue_job(job):
+                    continue
                 if self.ensure_survey_map:
                     self._queue_survey_map(self.get(job_id))
                 due = (job.get("link_check") or {}).get("next_check_at")
                 if due and not _checking_links(job):
                     self._wake_at(job_id, due)
+
+    def _retired_catalogue_job(self, job):
+        paper_id = job.get("paper_id")
+        return bool(paper_id and paper_id not in self.papers)
 
     def close(self):
         with self.guard:
@@ -295,8 +326,15 @@ class WorkbenchStore(JobStore):
 
     def get(self, job_id):
         job = super().get(job_id)
+        if self._retired_catalogue_job(job):
+            raise RequestError(410, "这篇综述已从公共馆藏下架。")
         job.setdefault("parser", configured_parser())
         return job
+
+    def list(self):
+        with self.guard:
+            visible = (self.get(job_id) for job_id, job in self.jobs.items() if not self._retired_catalogue_job(job))
+            return sorted(visible, key=lambda job: job["created_at"], reverse=True)
 
     def open_paper(self, paper_id):
         record = self.papers.get(paper_id)
@@ -426,9 +464,9 @@ class WorkbenchStore(JobStore):
                     self._queue_survey_map(self.get(job_id))
 
     def process_reading(self, folder, progress, summary_only=False):
+        job = self.get(folder.name)
         if summary_only:
             return process_online(folder, progress, summary_only=True)
-        job = self.get(folder.name)
         parser = configured_parser()
         self._save(folder.name, parser=parser)
         if "paper_id" in job and not job["has_pdf"]:
@@ -436,7 +474,10 @@ class WorkbenchStore(JobStore):
             if record is None or job.get("catalog_revision") != catalogue_identity(job["paper_id"], record)[1]:
                 raise CatalogError("这篇论文的馆藏版本与服务中的索引不一致。")
             progress("download", "正在获取馆藏 PDF")
-            self.download(record.get("pdf_url") or record["filename"], folder / "source.pdf", progress)
+            target = folder / "source.pdf"
+            source = record.get("pdf_url")
+            if not source or not copy_cached_supplement_pdf(job["paper_id"], target, progress):
+                self.download(source or record["filename"], target, progress)
         if parser == "mineru":
             title = process_online(folder, progress)
         else:
@@ -457,6 +498,10 @@ class WorkbenchStore(JobStore):
                 if item is None or self.stopping:
                     return
                 job_id, operation = item
+                # The underlying store can restore interrupted link work from before a paper was removed.
+                with self.guard:
+                    if self._retired_catalogue_job(self.jobs[job_id]):
+                        continue
                 if operation == "links":
                     links.append(job_id)
                     continue

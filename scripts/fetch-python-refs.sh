@@ -28,8 +28,8 @@ fetch_ref() (
     git -C "$stage" config remote.origin.promisor true
     git -C "$stage" config remote.origin.partialclonefilter blob:none
     git -C "$stage" fetch -q --no-tags --filter=blob:none --depth 1 origin "$commit"
-    git -C "$stage" ls-tree -r --name-only FETCH_HEAD -- Deal_survey SurveyLibrary |
-      grep -E '^Deal_survey/(README\.md|\.gitignore|pyproject\.toml|prepare\.py|server\.py|settings\.py|start\.cmd|src/deal_survey/[^/]+\.py|src/deal_survey/web/[^/]+\.(css|js|html)|test/[^/]+\.py)$|^SurveyLibrary/(README\.md|index\.json|taxonomy\.json)$' |
+    git -C "$stage" ls-tree -r --name-only FETCH_HEAD -- Deal_survey |
+      grep -E '^Deal_survey/(README\.md|\.gitignore|pyproject\.toml|prepare\.py|server\.py|settings\.py|start\.cmd|src/deal_survey/[^/]+\.py|src/deal_survey/web/[^/]+\.(css|js|html)|test/[^/]+\.py)$' |
       sed 's,^,/,' | git -C "$stage" sparse-checkout set --no-cone --stdin
   else
     git -C "$stage" fetch -q --no-tags --depth 1 origin "$commit"

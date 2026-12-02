@@ -1,12 +1,17 @@
 package org.javacam;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,12 +31,13 @@ class CatalogDatabaseTest {
                                           CatalogSource.Paper[].class);
             var taxonomy = catalog.taxonomy();
             var expectedIds = new HashSet<>(Arrays.stream(upstream).map(CatalogSource.Paper::id).toList());
-            assertEquals(974,expectedIds.size());
+            assertEquals(961,Arrays.stream(upstream).filter(p -> p.year() != 2020 && p.year() != 2021).count());
             expectedIds.addAll(source.supplement.keySet());
-            var excludedIds = Arrays.stream(upstream).filter(p -> p.year() == 2020 || p.year() == 2021)
-                    .map(CatalogSource.Paper::id).toList();
-            assertEquals(13,excludedIds.size());
+            var excludedIds = new HashSet<>(Arrays.stream(upstream).filter(p -> p.year() == 2020 || p.year() == 2021)
+                    .map(CatalogSource.Paper::id).toList());
+            excludedIds.add("2003.08271");
             expectedIds.removeAll(excludedIds);
+            assertEquals(1194,expectedIds.size());
             assertEquals(expectedIds,new HashSet<>(source.papers.stream().map(CatalogSource.Paper::id).toList()));
             assertEquals(expectedIds.size(),taxonomy.totalPapers());
             assertEquals(12,taxonomy.topics().size());
@@ -108,6 +114,7 @@ class CatalogDatabaseTest {
             assertEquals(0,catalog.search("%NO_SUCH_ID%").totalPapers());
 
             var sql = context.getBean(JdbcTemplate.class);
+            assertEquals(1194,sql.queryForObject("SELECT COUNT(*) FROM catalog_paper", Integer.class));
             String importedAt = sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1", String.class);
             context.getBean(CatalogImport.class).afterSingletonsInstantiated();
             assertEquals(importedAt,sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1",String.class));
@@ -116,6 +123,117 @@ class CatalogDatabaseTest {
                .andExpect(status().isForbidden());
             assertTrue(sql.queryForObject("SELECT COUNT(*) FROM operation_audit WHERE id>? AND route='/api/papers/read' AND status=403",
                                           Integer.class,lastAudit)>0);
+        }
+    }
+
+    @Test void repeatImportRemovesUnlistedPublicRowsAndKeepsExistingPrivateReading(@TempDir Path data) throws Exception {
+        try (var context = new SpringApplicationBuilder(Application.class).run("--server.port=0","--debug=false","--javacam.data-dir="+data)) {
+            var sql = context.getBean(JdbcTemplate.class);
+            var catalog = context.getBean(CatalogService.class);
+            var importer = context.getBean(CatalogImport.class);
+            var history = context.getBean(ReadingHistoryMapper.class);
+            var references = context.getBean(ReferenceMapper.class);
+            var json = context.getBean(ObjectMapper.class);
+            var mvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext)context).build();
+            var transaction = new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+            transaction.executeWithoutResult(status -> {
+                status.setRollbackOnly();
+                String suffix = UUID.randomUUID().toString().replace("-","");
+                String removed = "retired-catalog-"+suffix, owner = "reader_"+suffix, other = "other_"+suffix;
+                String topic = catalog.taxonomy().topics().getFirst().id();
+                String job = UUID.randomUUID().toString().replace("-","");
+                String unobserved = UUID.randomUUID().toString().replace("-","");
+                String missing = UUID.randomUUID().toString().replace("-","");
+                String upload = UUID.randomUUID().toString().replace("-","");
+                String personal = UUID.randomUUID().toString();
+                String sourceKey = "job:"+job;
+                var importedAt = sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1", String.class);
+
+                sql.update("INSERT INTO catalog_paper(id,title,year,url,pdf) VALUES (?, ?, 2021, '', '')", removed, removed);
+                sql.update("INSERT INTO catalog_membership(topic_id,paper_id,direct,position_index) VALUES (?,?,TRUE,99)",topic,removed);
+                sql.update("INSERT INTO catalog_recommendation(topic_id,paper_id,rank_index) VALUES (?,?,99)",topic,removed);
+                sql.update("INSERT INTO catalog_paper_label(paper_id,label) VALUES (?,'retired-label')",removed);
+                sql.update("INSERT INTO library_user(username,password_hash) VALUES (?,'fixture'),(?,'fixture')",owner,other);
+                context.getBean(JobMapper.class).observe(job,"Historical survey.pdf",removed,"ready","ready");
+                sql.update("INSERT INTO reading_history(username,job_id) VALUES(?,?)",owner,job);
+                sql.update("INSERT INTO reading_history_card(username,job_id,title,description) VALUES(?,?,?,?)",
+                        owner,job,"我的阅读标题","私有简介");
+                sql.update("INSERT INTO reading_record(username,job_id,document_version,physical_page,note) VALUES(?,?,?,?,?)",
+                        owner,job,"0".repeat(64),3,"我的书签");
+                sql.update("INSERT INTO reading_record(username,job_id,document_version,physical_page,note) VALUES(?,?,?,?,?)",
+                        owner,missing,"1".repeat(64),2,"旧书签");
+                sql.update("""
+                    INSERT INTO personal_workbench(id,username,title,source_url,created_at,topic_count,paper_count,map_data)
+                    VALUES(?,?,'私人地图','',CURRENT_TIMESTAMP(6),0,0,JSON_OBJECT())
+                    """,personal,owner);
+                sql.update("INSERT INTO reference_import(source_key,paper_id) VALUES(?,?)",sourceKey,removed);
+                sql.update("""
+                    INSERT INTO reference_edge(source_key,ordinal_no,target_id,group_id,group_label,title,entry,catalog_id,evidence)
+                    VALUES(?,1,?,'all','全部','旧引用','原始书目条目',?,JSON_OBJECT())
+                    """,sourceKey,removed,removed);
+                assertEquals(1,catalog.search(removed).totalPapers());
+
+                importer.afterSingletonsInstantiated();
+                importer.afterSingletonsInstantiated();
+
+                for (String table : List.of("catalog_membership","catalog_recommendation","catalog_paper_label"))
+                    assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM "+table+" WHERE paper_id=?",Integer.class,removed));
+                assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM catalog_paper WHERE id=?",Integer.class,removed));
+                assertEquals(1194,catalog.taxonomy().totalPapers());
+                assertEquals(0,catalog.search(removed).totalPapers());
+                assertEquals(importedAt,sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1",String.class));
+                var old = history.list(owner).getFirst();
+                assertEquals(job,old.jobId());
+                assertEquals("我的阅读标题",old.title());
+                assertEquals("私有简介",old.description());
+                assertEquals("我的书签",sql.queryForObject("SELECT note FROM reading_record WHERE username=? AND job_id=?",String.class,owner,job));
+                assertEquals("私人地图",sql.queryForObject("SELECT title FROM personal_workbench WHERE id=?",String.class,personal));
+                assertEquals(0,history.recordOpen(other,job));
+                assertTrue(history.list(other).isEmpty());
+                var citation = references.page(sourceKey,null,"",0,10).getFirst();
+                assertEquals("原始书目条目",citation.get("entry"));
+                assertNull(citation.get("catalogId"));
+                assertDoesNotThrow(() -> {
+                    mvc.perform(get("/api/jobs/"+job+"/pdf").header("Host","127.0.0.1:5173"))
+                            .andExpect(status().isGone());
+                    mvc.perform(get("/api/reading-records/"+job).principal(() -> owner))
+                            .andExpect(status().isOk()).andExpect(result -> assertEquals("我的书签",
+                                    json.readTree(result.getResponse().getContentAsByteArray()).path("note").asString()));
+                    mvc.perform(get("/api/reading-records/"+job).principal(() -> other))
+                            .andExpect(status().isGone());
+                    mvc.perform(get("/api/reading-records/"+missing).principal(() -> owner))
+                            .andExpect(status().isOk()).andExpect(result -> assertEquals("旧书签",
+                                    json.readTree(result.getResponse().getContentAsByteArray()).path("note").asString()));
+                    mvc.perform(get("/api/reading-records/"+missing).principal(() -> other))
+                            .andExpect(status().isNotFound());
+
+                    var workerOnly = Files.createDirectories(data.resolve("workspace").resolve(unobserved));
+                    Files.writeString(workerOnly.resolve("job.json"),"""
+                        {"id":"%s","paper_id":"%s","filename":"Retired PDF"}
+                        """.formatted(unobserved,removed));
+                    assertEquals(0,sql.queryForObject("SELECT COUNT(*) FROM library_job WHERE id=?",Integer.class,unobserved));
+                    mvc.perform(get("/api/jobs/"+unobserved).header("Host","127.0.0.1:5173"))
+                            .andExpect(status().isGone());
+                    mvc.perform(get("/api/references/groups").param("jobId",unobserved))
+                            .andExpect(status().isGone());
+
+                    var uploaded = Files.createDirectories(data.resolve("workspace").resolve(upload));
+                    var original = new ClassPathResource("sample.pdf").getContentAsByteArray();
+                    var pdf = Files.write(uploaded.resolve("source.pdf"),original);
+                    Files.writeString(uploaded.resolve("job.json"),"{\"id\":\""+upload+"\"}");
+                    Files.writeString(uploaded.resolve("reader.json"),"{\"pages\":1}");
+                    String version = LibraryFiles.documentVersion(pdf);
+                    context.getBean(JobMapper.class).createUpload(upload,"user:"+owner,"My upload.pdf",version);
+                    sql.update("INSERT INTO reading_record(username,job_id,document_version,physical_page,note) VALUES(?,?,?,?,?)",
+                            owner,upload,version,1,"上传原件的笔记");
+                    mvc.perform(get("/api/reading-records/"+upload).principal(() -> owner))
+                            .andExpect(status().isOk()).andExpect(result -> assertEquals("上传原件的笔记",
+                                    json.readTree(result.getResponse().getContentAsByteArray()).path("note").asString()));
+                    mvc.perform(get("/api/reading-records/"+upload).principal(() -> other))
+                            .andExpect(status().isNotFound());
+                    assertArrayEquals(original,Files.readAllBytes(pdf));
+                });
+            });
         }
     }
 }

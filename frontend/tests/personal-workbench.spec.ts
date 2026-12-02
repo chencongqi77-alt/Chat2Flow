@@ -85,7 +85,7 @@ test('待确认工作台资料仅属于创建者，暂不显示目录且不进�
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('比较两级目录并确认所选方案，然后生成工作台地图和综述预览', async ({page}) => {
+test('确认两级目录后生成带主题色的工作台地图、目录和综述预览', async ({page}) => {
   const id = randomUUID()
   const detailPath = `${workbenches}/${id}`
   const plans: WorkbenchDirectoryPlan[] = [
@@ -124,11 +124,35 @@ test('比较两级目录并确认所选方案，然后生成工作台地图和�
   await page.reload()
   await expect(page.getByText(/正在按已选方案归类综述/)).toBeVisible()
 
-  snapshot = {...snapshot,organization:'semantic',directoryReady:true,topicCount:1,
-    topics:[{id:'evaluation',name:'系统评测',nameZh:'系统评测',number:'1',parentId:null,paperCount:1,directCount:1,children:[]}],
-    papers:[{id:'p1',title:'Vision Tracking Survey',year:2025,url:'',topics:['evaluation'],summary:'清单提供的跟踪综述摘要。'}],
+  snapshot = {...snapshot,organization:'semantic',directoryReady:true,topicCount:2,paperCount:2,
+    topics:[
+      {id:'evaluation',name:'系统评测',nameZh:'系统评测',number:'1',parentId:null,paperCount:1,directCount:0,children:[
+        {id:'benchmarks',name:'测试基准',nameZh:'测试基准',number:'1.1',parentId:'evaluation',paperCount:1,directCount:1,children:[]},
+      ]},
+      {id:'methods',name:'视觉方法',nameZh:'视觉方法',number:'2',parentId:null,paperCount:1,directCount:1,children:[]},
+    ],
+    papers:[
+      {id:'p1',title:'Vision Tracking Survey',year:2025,url:'',topics:['evaluation','benchmarks'],summary:'清单提供的跟踪综述摘要。'},
+      {id:'p2',title:'Visual Methods Survey',year:2024,url:'',topics:['methods'],summary:'视觉方法清单摘要。'},
+    ],
   }
-  await page.getByRole('group',{name:'工作台综述气泡图'}).getByRole('link',{name:/系统评测/}).press('Enter')
+  const chart = page.getByRole('group',{name:'工作台综述气泡图'})
+  const evaluation = chart.getByRole('link',{name:/系统评测/})
+  const evaluationBubble = evaluation.locator('circle')
+  await expect(evaluationBubble).toHaveAttribute('fill','#8dd3c7')
+  await expect(evaluationBubble).toHaveCSS('filter','none')
+  await expect(chart.getByRole('link',{name:/视觉方法/}).locator('circle')).toHaveAttribute('fill','#ffffb3')
+  const directoryDot = page.locator('.ex-directory-topic').filter({hasText:'系统评测'}).locator('i')
+  await expect(directoryDot).toHaveCSS('background-color','rgb(141, 211, 199)')
+  await expect(directoryDot).toHaveCSS('filter','none')
+  await evaluation.press('Enter')
+  const rootNode = page.locator('.local-topic-root[data-topic=evaluation]')
+  await expect(rootNode).toHaveCSS('background-color','rgb(141, 211, 199)')
+  await expect(rootNode).toHaveCSS('filter','none')
+  const childNode = page.locator('.local-topic-child[data-topic=benchmarks]')
+  await expect(childNode).toHaveCSS('border-left-color','rgb(141, 211, 199)')
+  await expect(childNode).toHaveCSS('filter','none')
+  await childNode.click()
   await page.getByRole('button',{name:'预览 Vision Tracking Survey',exact:true}).click()
   await expect(page.getByRole('complementary',{name:'综述预览'}).getByText('清单提供的跟踪综述摘要。')).toBeVisible()
   expect(confirmations).toBe(1)

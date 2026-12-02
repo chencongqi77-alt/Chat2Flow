@@ -49,9 +49,26 @@ class AccountService {
     }
 
     Map<String,Object> read(String name,String job) throws IOException {
-        var document = edition(job);
+        Document document;
+        try {
+            document = edition(job);
+        } catch (ResponseStatusException unavailable) {
+            if (unavailable.getStatusCode().equals(HttpStatus.NOT_FOUND))
+                return latestRecord(name,job,unavailable);
+            throw unavailable;
+        }
         var saved = db.read(name,job,document.version);
         return saved == null ? Map.of("page",0,"note","","documentVersion",document.version) : saved;
+    }
+
+    Map<String,Object> readRetired(String name,String job) {
+        return latestRecord(name,job,new ResponseStatusException(HttpStatus.GONE,JobAccess.RETIRED_MESSAGE));
+    }
+
+    private Map<String,Object> latestRecord(String name,String job,ResponseStatusException unavailable) {
+        var saved = db.latestRecord(name,job);
+        if (saved == null) throw unavailable;
+        return saved;
     }
 
     void save(String name,String job,String version,int page,String note) throws IOException {

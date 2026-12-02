@@ -90,6 +90,9 @@ case "$cmd" in
     stop_local mineru-result ;;
   up)
     use_tools
+    for catalog_file in data/SurveyLibrary/{index,taxonomy}.json; do
+      [[ -s $catalog_file ]] || { echo "Missing platform catalogue: $catalog_file" >&2; exit 1; }
+    done
     verify_checkout KESearch 87fe6e5646bf29fa301292d56972a667773ad41a
     profiles=()
     if [[ ${2:-} == --pageindex ]]; then
@@ -114,7 +117,7 @@ for port in sys.argv[1:]:
         except OSError as exc:
             sys.exit(f"Local port {port} is unavailable: {exc}")
 PY
-    (cd backend && ./mvnw -q -B -Dchat2flow.catalog.dir="$CHAT2FLOW_CATALOG_DIR" package)
+    (cd backend && ./mvnw -q -B package)
     (cd frontend && npm ci --no-audit --no-fund && npm run build)
     # Keep the running Spring Boot nested jars stable during subsequent Maven builds.
     cp backend/target/java-cam.jar "$RUN_DIR/java-cam-runtime.jar"

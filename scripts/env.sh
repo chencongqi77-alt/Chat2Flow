@@ -8,7 +8,7 @@ compose() {
 }
 
 init_env() {
-  mkdir -p "$RUN_DIR" data/documents data/kesearch data/pageindex data/SurveyLibrary
+  mkdir -p "$RUN_DIR" data/documents data/kesearch data/pageindex data/SurveyLibrary data/public-survey-pdfs
   if [[ ! -e .env ]]; then
     python3 - <<'PY'
 import os
@@ -47,11 +47,6 @@ PYTOKEN
   source "$PROJECT_DIR/.env"
   : "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}" "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
   export MYSQL_DATABASE MYSQL_USER MYSQL_PORT KESEARCH_PORT PAGEINDEX_PORT BACKEND_PORT FRONTEND_PORT
-  local catalog_dir="$PROJECT_DIR/data/SurveyLibrary"
-  if [[ ! -f "$catalog_dir/index.json" || ! -f "$catalog_dir/taxonomy.json" ]]; then
-    catalog_dir="$PROJECT_DIR/reference/KESearch/SurveyLibrary"
-  fi
-  export CHAT2FLOW_CATALOG_DIR="$catalog_dir"
   export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
   export NO_PROXY="127.0.0.1,localhost,${NO_PROXY:-}" no_proxy="127.0.0.1,localhost,${no_proxy:-}"
 }

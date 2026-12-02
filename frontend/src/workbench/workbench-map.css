@@ -1,8 +1,3 @@
-.ex-personal-workbench :is(.ex-bubble circle, .ex-map-foot i, .ex-directory-topic i, .ex-directory-rail i,
-  .ex-category i, .local-topic-root, .local-topic-child) {
-  filter: grayscale(1);
-}
-
 .ex-personal-workbench .ex-map-card h1,
 .ex-personal-workbench .local-topic-root strong,
 .ex-personal-workbench .local-topic-child strong {

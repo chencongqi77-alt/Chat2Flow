@@ -4,7 +4,7 @@ source "$(dirname "$0")/env.sh"
 init_env
 use_tools
 "$PROJECT_DIR/scripts/dev.sh" up --pageindex
-(cd backend && MYSQL_PASSWORD="$MYSQL_PASSWORD" JAVACAM_DB_TEST=1 ./mvnw -q -B -Dchat2flow.catalog.dir="$CHAT2FLOW_CATALOG_DIR" -Dtest=CatalogDatabaseTest,SessionReadingTest,ReportStorageTest,ChatStorageTest test)
+(cd backend && MYSQL_PASSWORD="$MYSQL_PASSWORD" JAVACAM_DB_TEST=1 ./mvnw -q -B -Dtest=CatalogDatabaseTest,SessionReadingTest,ReportStorageTest,ChatStorageTest test)
 
 for service in kesearch pageindex; do
   image=$(compose --profile pageindex config --images "$service")

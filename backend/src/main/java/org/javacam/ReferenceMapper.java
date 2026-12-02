@@ -77,7 +77,9 @@ interface ReferenceMapper {
 
     @Select("""
         <script>SELECT ordinal_no AS ordinal, target_id AS targetId, title, entry, url,
-        group_id AS groupId, group_label AS groupLabel, catalog_id AS catalogId, evidence, direction
+        group_id AS groupId, group_label AS groupLabel,
+        (SELECT p.id FROM catalog_paper p WHERE p.id=reference_edge.catalog_id AND p.active=TRUE) AS catalogId,
+        evidence, direction
         """ + FILTER + " AND ordinal_no &gt; #{after} ORDER BY ordinal_no LIMIT #{limit}</script>")
     List<Map<String,Object>> page(String key, String group, String query, int after, int limit);
 }

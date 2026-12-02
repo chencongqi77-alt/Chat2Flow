@@ -51,13 +51,14 @@ services:
       context: ./services/kesearch
       additional_contexts:
         deal_survey: ./reference/KESearch/Deal_survey
-        catalog_index: ${CHAT2FLOW_CATALOG_DIR:-./reference/KESearch/SurveyLibrary}
+        catalog_index: ./data/SurveyLibrary
         catalog_supplement: ./backend/src/main/resources/catalog
     ports:
       - "127.0.0.1:${KESEARCH_PORT:-8101}:8000"
     volumes:
       - ./data/kesearch:/data
       - ./data/SurveyLibrary:/survey-library:ro
+      - ./data/public-survey-pdfs:/public-survey-pdfs:ro
   pageindex:
     <<: *python-service
     profiles: [pageindex]

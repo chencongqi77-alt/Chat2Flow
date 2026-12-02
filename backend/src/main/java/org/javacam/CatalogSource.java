@@ -30,7 +30,8 @@ class CatalogSource {
     final String fingerprint;
     final List<Topic> taxonomy;
     final List<Paper> papers;
-    final Set<String> excludedPaperIds;
+    final Set<String> paperIds;
+    private final Set<String> excludedPaperIds;
     final Map<String,String> aliases;
     final Map<String,CatalogSupplement.Entry> supplement;
     final Map<String,String> paperAliases;
@@ -54,6 +55,7 @@ class CatalogSource {
         excludedPaperIds = Set.copyOf(curatedPapers.stream().filter(paper -> EXCLUDED_YEARS.contains(paper.year()))
                 .map(Paper::id).toList());
         papers = curatedPapers.stream().filter(paper -> !excludedPaperIds.contains(paper.id())).toList();
+        paperIds = Set.copyOf(papers.stream().map(Paper::id).toList());
         taxonomy = migratedTaxonomy.stream().map(this::filterRecommendations).toList();
 
         var byId = new LinkedHashMap<String,CatalogSupplement.Entry>();

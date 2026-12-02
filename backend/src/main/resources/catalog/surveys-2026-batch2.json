@@ -3402,7 +3402,7 @@
       "title": "From Draft-Then-Verify to Systems Co-Design: A Survey of Speculative Decoding for Autoregressive Large Language Models",
       "year": 2026,
       "url": "https://ieeexplore.ieee.org/abstract/document/11719495",
-      "pdf": null,
+      "pdf": "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=11719495",
       "topics": [
         "efficient-inference",
         "decoding",
@@ -3432,6 +3432,11 @@
           "kind": "record",
           "url": "https://ieeexplore.ieee.org/abstract/document/11719495",
           "label": "论文记录"
+        },
+        {
+          "kind": "pdf",
+          "url": "https://ieeexplore.ieee.org/stampPDF/getPDF.jsp?tp=&arnumber=11719495",
+          "label": "全文 PDF"
         },
         {
           "kind": "public_version",
@@ -3474,7 +3479,7 @@
       ],
       "abstract": "Speculative decoding accelerates autoregressive large language model inference by producing low-cost draft work and committing accepted portions after parallel target-side verification. This draftthen- verify process defines the broad family, while recent methods differ in where draft work comes from, how candidate units are logically organized across drafting and verification, what fidelity claim licenses commitment, and how runtime systems realize committed state, control speculation, execute serving paths, and evaluate end-to-end performance. We therefore develop a systems co-design taxonomy with four interdependent aspects—Draft Source, Draft Geometry, Verification Fidelity, and Runtime Execution— and 19 categories. Applying it to 312 works yields Method Profiles that trace individual works through the design space and help researchers navigate the literature, compare methods consistently, and select category-matched baselines.We synthesize recurring combinations and interactions among the four aspects into Co-Design Gates—Representability, Verifiability, State Realizability, and Profitability—that organize open challenges and future directions. Together, the taxonomy, Method Profiles, and Gates frame speculative decoding as a systems co-design problem in which these choices must align to deliver the stated fidelity and end-to-end benefit.",
       "abstractLanguage": "en",
-      "access": "source_only",
+      "access": "open_pdf",
       "license": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       "curationNote": "将草稿来源、候选几何结构、验证保真度与运行时执行四个维度联合分类，并为数百项方法提供可追溯档案和选型比较，补推测解码的端到端系统视角。"
     },

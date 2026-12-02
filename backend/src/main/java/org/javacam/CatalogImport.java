@@ -20,7 +20,15 @@ class CatalogImport implements SmartInitializingSingleton {
     @Override
     @Transactional
     public void afterSingletonsInstantiated() {
-        if (source.fingerprint.equals(mapper.lockImport())) return;
+        String previousFingerprint = mapper.lockImport();
+        var retired = mapper.storedPaperIds().stream().filter(id -> !source.paperIds.contains(id)).toList();
+        // Remove catalogue-owned metadata even when an older import saved the same fingerprint.
+        // Reader jobs and account records do not belong to this snapshot.
+        batch(retired, mapper::deletePaperRecommendations);
+        batch(retired, mapper::deletePaperMemberships);
+        batch(retired, mapper::deletePaperLabels);
+        batch(retired, mapper::deletePapers);
+        if (source.fingerprint.equals(previousFingerprint) && mapper.countPapers(null) == source.paperIds.size()) return;
 
         var topics = new LinkedHashMap<String,CatalogMapper.StoredTopic>();
         var recommendations = new ArrayList<CatalogMapper.Recommendation>();
@@ -40,12 +48,11 @@ class CatalogImport implements SmartInitializingSingleton {
             for (var label : paper.labels()) labels.add(new CatalogMapper.PaperLabel(paper.id(),label));
         }
         recommendations.removeIf(row -> !byTopic.getOrDefault(row.topicId(),Set.of()).contains(row.paperId()));
-        // Catalog sources own only their classification and metadata. Historical IDs remain addressable by saved notes/jobs.
+        // Replace the classification as one transaction with the public metadata.
         mapper.clearRecommendations();
         mapper.clearMemberships();
         mapper.clearLabels();
         mapper.archiveTopics();
-        mapper.archivePapers();
         batch(new ArrayList<>(topics.values()), mapper::saveTopics);
         batch(papers, mapper::savePapers);
         batch(memberships, mapper::saveMemberships);

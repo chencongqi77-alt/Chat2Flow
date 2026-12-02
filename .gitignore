@@ -5,6 +5,10 @@
 /data/*
 !/data/.gitkeep
 !/data/SurveyLibrary/
+!/data/public-survey-pdfs/
+/data/public-survey-pdfs/*
+!/data/public-survey-pdfs/*.pdf
+!/data/public-survey-pdfs/manifest.tsv
 /backend/target/
 /frontend/node_modules/
 /frontend/dist/

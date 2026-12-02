@@ -563,8 +563,6 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args()
     index = ROOT / "data/SurveyLibrary/index.json"
-    if not index.is_file():
-        index = ROOT / "reference/KESearch/SurveyLibrary/index.json"
     base = read_json(index)
     taxonomy = ROOT / "KESearch_Taxonomy_v2.md"
     if args.batch2:

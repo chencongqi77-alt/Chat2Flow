@@ -85,7 +85,7 @@ class WorkbenchController {
                 error(response, 413, translation ? "待翻译原文过长" : "论文编号请求过大");
                 return;
             }
-            if (openingPaper && isExcludedCatalogPaper(payload)) {
+            if (openingPaper && isUnlistedCatalogPaper(payload)) {
                 error(response, 404, "馆藏中没有这篇综述");
                 return;
             }
@@ -112,7 +112,10 @@ class WorkbenchController {
                     var hidden = access.hidden(request);
                     var visible = new ArrayList<JsonNode>();
                     for (var task : json.readTree(body).path("jobs")) {
-                        if (!hidden.contains(Bibliography.field(task,"id"))) visible.add(task);
+                        String id = Bibliography.field(task,"id");
+                        String paper = Bibliography.field(task,"paper_id");
+                        if (!hidden.contains(id) && (!access.retiredPaper(paper) || jobs.owner(id) != null))
+                            visible.add(task);
                     }
                     writeJson(response,java.util.Map.of("jobs",visible));
                     return;
@@ -135,11 +138,14 @@ class WorkbenchController {
         }
     }
 
-    private boolean isExcludedCatalogPaper(byte[] payload) {
+    private boolean isUnlistedCatalogPaper(byte[] payload) {
         try {
             var request = json.readTree(payload);
-            return request != null && request.isObject() && request.size() == 1
-                    && catalog.excludedPaperIds.contains(Bibliography.field(request,"paper_id"));
+            if (request == null || !request.isObject() || request.size() != 1) return false;
+            var id = request.path("paper_id");
+            if (!id.isString()) return false;
+            String paper = id.asString();
+            return !paper.isEmpty() && paper.length() <= 512 && !catalog.paperIds.contains(paper);
         } catch (JacksonException malformed) {
             return false; // The worker provides the existing response for malformed reading requests.
         }

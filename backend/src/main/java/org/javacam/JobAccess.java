@@ -1,6 +1,10 @@
 package org.javacam;
 
 import java.util.*;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import org.springframework.http.server.PathContainer;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -10,11 +14,20 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.*;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
+    static final String RETIRED_JOB = "chat2flow.retired-catalog-job";
+    static final String RETIRED_MESSAGE = "这篇综述已从公共馆藏下架。个人阅读记录仍保存在个人中心。";
     private final JobMapper db;
-    JobAccess(JobMapper db) { this.db = db; }
+    private final CatalogSource catalog;
+    private final LibraryFiles files;
+    private final ObjectMapper json;
+    JobAccess(JobMapper db, CatalogSource catalog, LibraryFiles files, ObjectMapper json) {
+        this.db = db; this.catalog = catalog; this.files = files; this.json = json;
+    }
 
     static String ownerForUpload(HttpServletRequest request) {
         if (request.getUserPrincipal() == null)
@@ -49,16 +62,49 @@ class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
         registry.addInterceptor(this).addPathPatterns("/api/jobs/**","/api/references","/api/references/groups","/api/reading-records/**");
     }
 
-    @Override public boolean preHandle(HttpServletRequest req,HttpServletResponse res,Object handler) {
+    private String recordedPaper(String id) {
+        var folder = files.workspace.resolve(id);
+        var metadata = folder.resolve("job.json");
+        if (Files.isSymbolicLink(folder) || !Files.isRegularFile(metadata, LinkOption.NOFOLLOW_LINKS)) return null;
+        try {
+            var job = json.readTree(metadata.toFile());
+            return id.equals(Bibliography.field(job,"id")) ? Bibliography.field(job,"paper_id") : null;
+        } catch (JacksonException unreadable) {
+            return null;
+        }
+    }
+
+    boolean retiredPaper(String paperId) {
+        return paperId != null && !paperId.isBlank() && !catalog.paperIds.contains(paperId);
+    }
+
+    @Override public boolean preHandle(HttpServletRequest req,HttpServletResponse res,Object handler) throws IOException {
         var parts = ServletRequestPathUtils.getParsedRequestPath(req).pathWithinApplication().elements().stream()
                 .filter(PathContainer.PathSegment.class::isInstance).map(PathContainer.PathSegment.class::cast)
                 .map(PathContainer.PathSegment::valueToMatch).toList();
+        String section = parts.size() >= 2 ? parts.get(1) : "";
         String id = null;
-        if (parts.size() >= 3 && Set.of("jobs","reading-records").contains(parts.get(1)))
+        if (parts.size() >= 3 && (section.equals("jobs") || section.equals("reading-records")))
             id = parts.get(2);
-        else if (parts.size() >= 2 && "references".equals(parts.get(1)))
+        else if (section.equals("references"))
             id = req.getParameter("jobId");
-        if (id != null && !permits(req,db.owner(id))) { res.setStatus(404); return false; }
-        return true;
+        if (!LibraryFiles.isJobId(id)) return true;
+        var scope = db.scope(id);
+        String owner = scope == null ? null : scope.owner();
+        if (!permits(req,owner)) { res.setStatus(404); return false; }
+        if (owner != null) return true;
+        String paperId = scope == null ? null : scope.paperId();
+        if (paperId == null || paperId.isBlank()) paperId = recordedPaper(id);
+        if (!retiredPaper(paperId)) return true;
+        if (section.equals("reading-records") && "GET".equals(req.getMethod())) {
+            req.setAttribute(RETIRED_JOB, true);
+            return true;
+        }
+        res.setStatus(HttpStatus.GONE.value());
+        res.setContentType("application/json");
+        res.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        res.setHeader("Cache-Control","no-store");
+        json.writeValue(res.getOutputStream(),Map.of("error", RETIRED_MESSAGE));
+        return false;
     }
 }

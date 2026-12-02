@@ -1,6 +1,7 @@
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 from queue import Queue
 from tempfile import TemporaryDirectory
@@ -50,7 +51,9 @@ class CatalogueTests(TestCase):
         self.root = Path(self.temp.name)
         self.enterContext(patch.dict(os.environ, {"JAVACAM_ONLINE_PROCESSING": "0"}))
         self.catalogue_papers = self.root / "catalogue-papers"
+        self.supplement_pdfs = self.root / "supplement-pdfs"
         self.enterContext(patch("catalog_jobs.CATALOG_PDF_DIRECTORY", self.catalogue_papers))
+        self.enterContext(patch("catalog_jobs.SUPPLEMENT_PDF_DIRECTORY", self.supplement_pdfs))
 
     def test_concurrent_open_caches_one_reader_and_summary(self):
         started, release = Event(), Event()
@@ -202,6 +205,47 @@ class CatalogueTests(TestCase):
             finally:
                 store.close()
 
+    def test_cached_supplement_reuses_existing_identity_and_skips_download(self):
+        pdf_url = "https://aclanthology.org/2026.findings-emnlp.1194.pdf"
+        papers = {PAPER: {**PAPERS[PAPER], "pdf_url": pdf_url}}
+        self.supplement_pdfs.mkdir()
+        cached = self.supplement_pdfs / (sha256(PAPER.encode("utf-8")).hexdigest() + ".pdf")
+        write_pdf("", cached, None)
+        identity, revision = catalogue_identity(PAPER, papers[PAPER])
+        with patch("catalog_jobs.download_paper") as download:
+            store = WorkbenchStore(self.root / "jobs", papers)
+            try:
+                job_id = store.open_paper(PAPER)["id"]
+                job = wait_for(store, job_id, "ready")
+                self.assertEqual(job_id, uuid5(NAMESPACE_URL, identity).hex)
+                self.assertEqual(job["catalog_revision"], revision)
+                self.assertEqual(job["parser"], "local")
+                self.assertTrue(job["has_reader"] and store.is_public_catalogue(job_id))
+                self.assertEqual((store.root / job_id / "source.pdf").read_bytes(), cached.read_bytes())
+                self.assertEqual(store.open_paper(PAPER)["id"], job_id)
+                download.assert_not_called()
+            finally:
+                store.close()
+
+    def test_invalid_cached_supplement_falls_back_to_its_catalogue_source(self):
+        pdf_url = "https://aclanthology.org/2026.findings-emnlp.1194.pdf"
+        papers = {PAPER: {**PAPERS[PAPER], "pdf_url": pdf_url}}
+        self.supplement_pdfs.mkdir()
+        cached = self.supplement_pdfs / (sha256(PAPER.encode("utf-8")).hexdigest() + ".pdf")
+        cached.write_bytes(b"not a PDF")
+        with patch("catalog_jobs.download_paper", side_effect=write_pdf) as download:
+            store = WorkbenchStore(self.root / "jobs", papers)
+            try:
+                job_id = store.open_paper(PAPER)["id"]
+                wait_for(store, job_id, "ready")
+                folder = store.root / job_id
+                download.assert_called_once()
+                self.assertEqual(download.call_args.args[:2], (pdf_url, folder / "source.pdf"))
+                self.assertEqual(list(folder.glob(".pdf-*")), [])
+                self.assertEqual(cached.read_bytes(), b"not a PDF")
+            finally:
+                store.close()
+
     def test_publisher_pdf_and_metadata_only_records_use_the_same_catalogue(self):
         paper_id = "doi:10.18653/2026.findings-emnlp.1194"
         source_only = "openreview:paperWithoutPdf"
@@ -308,6 +352,62 @@ class CatalogueTests(TestCase):
                 self.assertEqual(ensure.call_count, 2)
             finally:
                 store.close()
+
+    def test_retired_catalogue_cache_is_hidden_and_never_reprocessed(self):
+        retired_id = "1" * 32
+        upload_id = "2" * 32
+        workspace = self.root / "workspace"
+        for job_id in (retired_id, upload_id):
+            folder = workspace / job_id
+            folder.mkdir(parents=True)
+            write_pdf("", folder / "source.pdf", None)
+            (folder / "reader.json").write_text(json.dumps({"title": TITLE, "sections": []}))
+            job = {"id": job_id, "title": TITLE, "filename": "Cached.pdf", "status": "ready", "stage": "ready",
+                   "created_at": "2026-12-01T00:00:00+00:00"}
+            if job_id == retired_id:
+                job.update(paper_id="retired-paper", link_check={"status": "running"})
+            (folder / "job.json").write_text(json.dumps(job))
+
+        upload_linked = Event()
+        def link_check(_store, job_id):
+            if job_id == upload_id:
+                upload_linked.set()
+
+        settings = {"DATA_DIR": str(self.root), "JAVACAM_WORKER_TOKEN": "unit-test"}
+        with (patch.dict(os.environ, settings), patch("app.load_papers", return_value=PAPERS),
+              patch("catalog_jobs.download_paper") as download,
+              patch("catalog_jobs.process_document") as parse,
+              patch("catalog_jobs.process_online") as online,
+              patch("app.SurveyMapJobs.ensure") as map_job,
+              patch.object(WorkbenchStore, "_run_link_check", autospec=True, side_effect=link_check) as links,
+              TestClient(app, base_url="http://127.0.0.1") as client):
+            client.headers["X-Javacam-Worker"] = "unit-test"
+            base = f"/api/jobs/{retired_id}"
+            listed = client.get("/api/jobs")
+            self.assertEqual(listed.status_code, 200)
+            self.assertEqual([job["id"] for job in listed.json()["jobs"]], [upload_id])
+            for route in ("", "/reader", "/pdf", "/outline", "/survey-map"):
+                self.assertEqual(client.get(base + route).status_code, 410, route)
+            for route in ("/retry", "/summary", "/recheck-links"):
+                self.assertEqual(client.post(base + route).status_code, 410, route)
+            self.assertEqual(client.post("/api/papers/read", json={"paper_id": "retired-paper"}).status_code, 404)
+            self.assertEqual(client.get(f"/api/jobs/{upload_id}/pdf").status_code, 200)
+
+            store = app.state.store
+            self.assertFalse(store.is_public_catalogue(retired_id))
+            with self.assertRaises(RequestError) as denied:
+                store.process_reading(workspace / retired_id, lambda *_: None, summary_only=True)
+            self.assertEqual(denied.exception.status, 410)
+            # Check both restored link work and a stale parse entry ahead of a normal job.
+            store.queue.put((retired_id, "parse"))
+            store.queue.put((upload_id, "links"))
+            self.assertTrue(upload_linked.wait(4))
+            links.assert_called_once_with(store, upload_id)
+            map_job.assert_called_once_with(workspace / upload_id)
+            download.assert_not_called()
+            parse.assert_not_called()
+            online.assert_not_called()
+            self.assertTrue((workspace / retired_id / "source.pdf").is_file())
 
     def test_translate_reader_excerpt(self):
         settings = {"DATA_DIR": str(self.root), "JAVACAM_WORKER_TOKEN": "unit-test", "ALIYUN_API_KEY": ""}
