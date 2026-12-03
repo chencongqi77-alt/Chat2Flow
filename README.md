@@ -27,7 +27,7 @@ EOF
 git checkout main
 ```
 
-首次启动时，从仓库根目录运行以下命令。下载上游依赖和镜像需要联网。启动脚本在 `data/dev/local-config` 中自动保存本机随机数据库密码并安装三个演示读本，无需创建 `.env` 或填写 API 密钥。
+首次启动时，从仓库根目录运行以下命令。下载上游依赖和镜像需要联网。如果之前用了旧版轻量检出，更新代码后首次启动时也会从 Git 补齐这三篇的演示文件。启动脚本在 `data/dev/local-config` 中自动保存本机随机数据库密码并安装三个演示读本，无需创建 `.env` 或填写 API 密钥。
 
 ```bash
 ./scripts/fetch-python-refs.sh

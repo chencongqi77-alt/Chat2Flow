@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Install the three published catalogue readers using the PDFs from this checkout."""
 import argparse
+import fcntl
 import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
-from tempfile import TemporaryDirectory
+import subprocess
+from tempfile import TemporaryDirectory, mkdtemp
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +32,50 @@ def passages(reader):
     return [(s["id"], s.get("parent_id"), s.get("blocks")) for s in reader["sections"]]
 
 
+def ensure_checkout():
+    files = [LIBRARY / directory / (edition + extension) for edition in READINGS
+             for directory, extension in (("demo-readings", ".zip"), ("papers", ".pdf"))]
+    missing = [str(path.relative_to(ROOT)) for path in files if not path.is_file()]
+    if not missing:
+        return
+    if shutil.which("git"):
+        entries = subprocess.run(["git", "ls-files", "-t", "--", *missing], cwd=ROOT,
+                                 capture_output=True, text=True)
+        sparse = [line[2:] for line in entries.stdout.splitlines() if line.startswith("S ")]
+        if sparse:
+            cone = subprocess.run(["git", "config", "--bool", "core.sparseCheckoutCone"],
+                                  cwd=ROOT, capture_output=True, text=True)
+            args = ["git", "sparse-checkout", "add", "--stdin"]
+            if cone.stdout.strip() == "true":
+                args.append("--skip-checks")
+            else:
+                sparse = ["/" + path for path in sparse]
+            subprocess.run(args, cwd=ROOT, input="\n".join(sparse) + "\n", text=True, check=True)
+    absent = [path for path in missing if not (ROOT / path).is_file()]
+    if absent:
+        raise ValueError("缺少演示读本文件。请恢复当前版本的这些文件后再启动：\n" + "\n".join(absent))
+
+
+def read_record(path):
+    try:
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def publish_views(bundle, job_folder):
+    with TemporaryDirectory(dir=job_folder, prefix=".demo-") as temp:
+        bundle.extractall(temp, ["demo/" + name for name in PUBLIC_VIEWS])
+        staged, target = Path(temp) / "demo", job_folder / "demo"
+        if not target.exists():
+            staged.rename(target)
+            return
+        for name in PUBLIC_VIEWS:
+            if not (target / name).is_file() or (target / name).read_bytes() != (staged / name).read_bytes():
+                (staged / name).replace(target / name)
+
+
 def install(workspace, edition, job_id):
     job_folder = workspace / job_id
     archive = LIBRARY / "demo-readings" / (edition + ".zip")
@@ -44,41 +90,56 @@ def install(workspace, edition, job_id):
                 or metadata["paper_id"] != edition.split("v")[0]):
             raise ValueError(f"演示读本与馆藏条目不一致：{edition}")
         source = json.loads(bundle.read("reading/survey.json"))["source"]["source_sha256"]
-        if job_folder.exists():
-            # Never replace an existing reader or combine a different parse with these excerpts.
-            local = json.loads((job_folder / "job.json").read_text())
-            if (local.get("id") != job_id or local.get("paper_id") != metadata["paper_id"]
-                    or not (job_folder / "source.pdf").is_file() or checksum(job_folder / "source.pdf") != source
-                    or not (job_folder / "reader.json").is_file()
-                    or passages(json.loads((job_folder / "reader.json").read_text())) != passages(json.loads(bundle.read("reader.json")))):
-                print(f"保留本地现有解析：{metadata['title']}")
+        if job_folder.is_symlink():
+            raise ValueError(f"演示目录是符号链接，无法安全安装：{job_folder}")
+        partial = job_folder.exists()
+        if partial:
+            local = read_record(job_folder / "job.json")
+            if local and (local.get("id") != job_id or local.get("paper_id") != metadata["paper_id"]):
+                print(f"保留现有任务：{job_folder}")
                 return
-            with TemporaryDirectory(dir=job_folder, prefix=".demo-") as temp:
-                bundle.extractall(temp, ["demo/" + name for name in PUBLIC_VIEWS])
-                staged, target = Path(temp) / "demo", job_folder / "demo"
-                if target.exists():
-                    for name in PUBLIC_VIEWS:
-                        if not (target / name).is_file() or (target / name).read_bytes() != (staged / name).read_bytes():
-                            (staged / name).replace(target / name)
-                else:
-                    staged.rename(target)
-            return
+            existing_pdf = job_folder / "source.pdf"
+            reader = read_record(job_folder / "reader.json")
+            if reader.get("sections") and existing_pdf.is_file():
+                if (checksum(existing_pdf) == source
+                        and passages(reader) == passages(json.loads(bundle.read("reader.json"))) and local):
+                    publish_views(bundle, job_folder)
+                    return
+                if local:
+                    print(f"保留本地现有解析：{metadata['title']}")
+                    return
         if not pdf.is_file() or checksum(pdf) != source:
             raise ValueError(f"请检出与演示读本对应的 PDF：{pdf.relative_to(ROOT)}")
         with TemporaryDirectory(dir=workspace, prefix=".demo-") as temp:
             staged = Path(temp) / job_id
             bundle.extractall(staged)
             shutil.copyfile(pdf, staged / "source.pdf")
-            staged.rename(job_folder)
+            if not partial:
+                staged.rename(job_folder)
+                return
+            backup = Path(mkdtemp(dir=workspace, prefix=f".incomplete-{job_id}-")) / job_id
+            job_folder.rename(backup)
+            try:
+                staged.rename(job_folder)
+            except OSError:
+                backup.rename(job_folder)
+                raise
+            print(f"已恢复演示读本。之前未完成的文件保存在 {backup}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, default=ROOT / "data/kesearch/workspace")
     workspace = parser.parse_args().workspace
-    workspace.mkdir(exist_ok=True, parents=True)
-    for edition, job in READINGS.items():
-        install(workspace, edition, job)
+    try:
+        ensure_checkout()
+        workspace.mkdir(exist_ok=True, parents=True)
+        with (workspace / ".demo-install.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for edition, job in READINGS.items():
+                install(workspace, edition, job)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"{error}\n")
 
 
 if __name__ == "__main__":
