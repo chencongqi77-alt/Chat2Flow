@@ -1,21 +1,17 @@
 import {expect, test} from './authenticated'
 import {pdfAt} from './pdf'
 
-test('新账号从个人中心直接打开三篇示例的原文、架构解读和研究演进', async ({page}) => {
-  const examples = [
-    ['2604.15951','2604.15951v2.pdf'],
-    ['2311.05232','2311.05232v2.pdf'],
-    ['2601.17717','2601.17717v3.pdf'],
-  ]
-  for (const [paper, filename] of examples) {
-    await page.goto('/?account=1')
-    const links = page.getByRole('region',{name:'示例综述'}).getByRole('link')
-    await expect(links).toHaveCount(3)
-    const link = links.filter({hasText:filename})
-    const href = new URL((await link.getAttribute('href'))!,page.url())
-    expect(href.searchParams.get('surveyId')).toBe(paper)
-    expect(href.searchParams.get('job')).toMatch(/^[0-9a-f]{32}$/)
-    await link.click()
+test('新账号从综述记录打开三篇缓存读本的原文、架构解读和研究演进', async ({page}) => {
+  await page.goto('/?account=1')
+  await expect(page.getByRole('heading',{name:'个人中心'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'示例综述'})).toHaveCount(0)
+  await page.getByRole('link',{name:'精读综述',exact:true}).click()
+  await page.getByRole('dialog',{name:'上传综述'}).getByRole('button',{name:'取消'}).click()
+  for (const filename of ['2604.15951v2.pdf','2311.05232v2.pdf','2601.17717v3.pdf']) {
+    await page.getByRole('button',{name:'综述记录',exact:true}).click()
+    const record = page.getByRole('dialog',{name:'综述记录'}).getByRole('button').filter({hasText:filename})
+    await expect(record).toContainText('可阅读')
+    await record.click()
     await pdfAt(page,1)
     const tabs = page.getByRole('navigation',{name:'阅读视图'})
     await tabs.getByRole('button',{name:'综述导图'}).click()

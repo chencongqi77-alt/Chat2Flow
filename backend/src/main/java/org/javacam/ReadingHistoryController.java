@@ -1,9 +1,6 @@
 package org.javacam;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.security.Principal;
-import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -20,32 +17,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class ReadingHistoryController {
-    private static final List<String> EXAMPLE_PAPERS = List.of("2604.15951", "2311.05232", "2601.17717");
     record History(List<ReadingHistoryMapper.Item> items) {}
     record Edit(String title, String description) {}
-    record Example(String paperId, String jobId, String title, String filename) {}
 
     private final ReadingHistoryMapper history;
-    private final CatalogMapper catalog;
-    private final CatalogJobIndex jobs;
 
-    ReadingHistoryController(ReadingHistoryMapper history, CatalogMapper catalog, CatalogJobIndex jobs) {
+    ReadingHistoryController(ReadingHistoryMapper history) {
         this.history = history;
-        this.catalog = catalog;
-        this.jobs = jobs;
-    }
-
-    @GetMapping("/api/reading-examples")
-    List<Example> examples() throws IOException {
-        var examples = new ArrayList<Example>();
-        for (String id : EXAMPLE_PAPERS) {
-            Path directory = jobs.ready(id);
-            if (directory == null) continue;
-            var paper = catalog.findPaper(id);
-            if (paper != null) examples.add(new Example(id, directory.getFileName().toString(),
-                    paper.title(), Path.of(paper.pdf()).getFileName().toString()));
-        }
-        return examples;
     }
 
     @GetMapping("/api/reading-history")

@@ -34,7 +34,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/session", "/api/status").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/session/register", "/api/session/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/reading-history", "/api/reading-examples").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/reading-history").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/reading-history/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/reading-history/*").authenticated()
                         .requestMatchers("/api/reading-records/**", "/api/jobs/*/chats", "/api/jobs/*/chats/**").authenticated()
