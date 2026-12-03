@@ -33,7 +33,7 @@ test('访客从各入口只看到全屏登录，登录前不请求业务数据',
     const viewport = page.viewportSize()!
     expect(box).toEqual({x:0,y:0,width:viewport.width,height:viewport.height})
   }
-  for (const url of ['/api/taxonomy','/api/catalog/legacy/index','/api/jobs','/api/sample.pdf']) {
+  for (const url of ['/api/taxonomy','/api/catalog/legacy/index','/api/jobs','/api/sample.pdf','/api/reading-examples']) {
     expect((await request.get(url)).status(),url).toBe(401)
   }
 })

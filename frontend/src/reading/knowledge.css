@@ -11,7 +11,7 @@
 .knowledge-heading > button:hover,.knowledge-heading > button[aria-pressed=true] {background:#ececec;color:var(--k-ink)}
 #knowledge-evidence {flex:1;min-height:0;overflow:hidden}
 #knowledge-evidence > [role=tabpanel] {height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:16px}
-#knowledge-evidence > #panel-reports {padding:0;overflow:hidden}
+#knowledge-evidence > #panel-chat {padding:0;overflow:hidden}
 .knowledge-inspector .knowledge-heading {min-height:0;gap:6px;padding:8px 10px;border-bottom:1px solid var(--k-line)}
 .assistance-tabs {display:flex;flex:1;min-width:0;gap:4px}
 .assistance-tabs button {display:flex;flex:1;align-items:center;justify-content:center;gap:5px;min-width:max-content;min-height:36px;padding:0 2px;border-radius:8px;color:var(--k-muted);font:inherit;font-size:13px;white-space:nowrap}
@@ -60,5 +60,3 @@
 }
 .survey-map-notice {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 14px;flex:none;border-bottom:1px solid var(--k-line);font-size:12px;background:#fff9ed;color:#735925}
 .survey-map-notice button,.knowledge-empty button {background:#f1f4f3;color:#234b42;border-radius:6px;padding:4px 9px;font-weight:600}
-.chapter-concepts {display:grid;gap:4px;font-size:12px;color:var(--k-muted);margin-bottom:12px}
-.chapter-concepts select {width:100%;min-width:0;padding:7px;color:var(--k-ink);background:white;border:1px solid var(--k-line);border-radius:5px}

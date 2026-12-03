@@ -4,29 +4,40 @@ cd "$PROJECT_DIR"
 RUN_DIR="$PROJECT_DIR/data/dev"
 
 compose() {
-  docker compose --project-name java-cam --file "$PROJECT_DIR/compose.yaml" --env-file "$PROJECT_DIR/.env" "$@"
+  docker compose --project-name java-cam --file "$PROJECT_DIR/compose.yaml" --env-file "$JAVACAM_CONFIG_FILE" "$@"
 }
 
 init_env() {
   mkdir -p "$RUN_DIR" data/documents data/kesearch data/pageindex data/SurveyLibrary
-  if [[ ! -e .env ]]; then
-    python3 - <<'PY'
+  JAVACAM_CONFIG_FILE="$RUN_DIR/local-config"
+  if [[ -e .env || ${1:-} == init ]]; then JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env"; fi
+  if [[ ! -e $JAVACAM_CONFIG_FILE ]]; then
+    python3 - "$JAVACAM_CONFIG_FILE" "$RUN_DIR/local-config" <<'PY'
 import os
 import secrets
+import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-text = Path(".env.example").read_text()
-for key in ("MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD"):
-    text = text.replace(f"{key}=\n", f"{key}={secrets.token_hex(24)}\n")
-# link() publishes a complete mode-0600 file and preserves a concurrent creator.
-with NamedTemporaryFile(mode="w", dir=".") as tmp:
-    tmp.write(text)
-    tmp.flush()
-    try:
-        os.link(tmp.name, ".env")
-    except FileExistsError:
-        pass
+target, local = map(Path, sys.argv[1:])
+
+def publish(path, text):
+    # Publish a complete mode-0600 file and preserve concurrent creators.
+    with NamedTemporaryFile(mode="w", dir=path.parent) as tmp:
+        tmp.write(text)
+        tmp.flush()
+        try:
+            os.link(tmp.name, path)
+        except FileExistsError:
+            pass
+
+if not local.exists():
+    text = Path(".env.example").read_text()
+    for key in ("MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD"):
+        text = text.replace(f"{key}=\n", f"{key}={secrets.token_hex(24)}\n")
+    publish(local, text)
+if target != local:
+    publish(target, local.read_text())
 PY
   fi
   # Keep the local Java-to-worker credential stable across container restarts.
@@ -44,8 +55,8 @@ if not os.path.exists(path):
 PYTOKEN
   JAVACAM_WORKER_TOKEN=$(cat "$RUN_DIR/worker-token")
   export JAVACAM_WORKER_TOKEN
-  source "$PROJECT_DIR/.env"
-  : "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}" "${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}"
+  source "$JAVACAM_CONFIG_FILE"
+  : "${MYSQL_PASSWORD:?Missing MySQL password}" "${MYSQL_ROOT_PASSWORD:?Missing MySQL root password}"
   export MYSQL_DATABASE MYSQL_USER MYSQL_PORT KESEARCH_PORT PAGEINDEX_PORT BACKEND_PORT FRONTEND_PORT
   export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
   export NO_PROXY="127.0.0.1,localhost,${NO_PROXY:-}" no_proxy="127.0.0.1,localhost,${no_proxy:-}"

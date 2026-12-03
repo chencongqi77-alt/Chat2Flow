@@ -1,6 +1,7 @@
 import type { Viewer } from '@embedpdf/viewer-react'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
+import {mockArchitectureNotes} from './architectureNote'
 
 export const ragSurveyJob = '17417517e14f53e1b974d6bcb634bc8c'
 
@@ -19,7 +20,9 @@ export async function requireParsedSurvey(request: APIRequestContext, id: string
 export async function mockParsedSurvey(page: Page, id: string, title: string) {
   const job = {id, title, status:'ready', has_pdf:true, has_reader:true}
   const prefix = '**/api/jobs/' + id
+  await mockArchitectureNotes(page,id,{})
   await page.route(prefix, route => route.fulfill({json: job}))
+  await page.route(prefix + '/reading-history', route => route.fulfill({status:204}))
   await page.route(prefix + '/outline', route => route.fulfill({json:{pages:3, sections:[]}}))
   await page.route(prefix + '/reading-citations', route => route.fulfill({json:{blocks:[], sections:{}, references:{}}}))
   const sample = fileURLToPath(new URL('../../backend/src/main/resources/sample.pdf', import.meta.url))

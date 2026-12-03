@@ -70,25 +70,6 @@ CREATE TABLE IF NOT EXISTS reading_history_card (
     PRIMARY KEY (username,job_id),
     FOREIGN KEY (username) REFERENCES library_user(username) ON DELETE CASCADE
 ) ENGINE=InnoDB;
-CREATE TABLE IF NOT EXISTS topic_report (
-    sequence_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-    job_id CHAR(32) CHARACTER SET ascii NOT NULL,
-    id CHAR(36) CHARACTER SET ascii NOT NULL,
-    document_version CHAR(64) CHARACTER SET ascii NOT NULL,
-    topic VARCHAR(500) NOT NULL,
-    intent TEXT NOT NULL,
-    status VARCHAR(16) NOT NULL,
-    result JSON,
-    failure VARCHAR(500),
-    lease_token CHAR(36) CHARACTER SET ascii,
-    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY report_request (username,job_id,id),
-    INDEX report_history (username,job_id,sequence_id),
-    INDEX report_queue (status,updated_at),
-    FOREIGN KEY (username) REFERENCES library_user(username)
-) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS survey_chat (
     seq BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,

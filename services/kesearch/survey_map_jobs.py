@@ -4,6 +4,7 @@ from functools import lru_cache
 from hashlib import sha256
 import json
 import logging
+import re
 from threading import Lock
 from time import time
 from urllib.error import HTTPError
@@ -13,6 +14,7 @@ from deal_survey.reader import reference_catalogue
 from deal_survey.server import RequestError
 
 import aliyun
+from demo_publication import published_view
 from exploration import file_digest
 from reference_sources import resolved_reference_catalogue
 from resource_links import resource_reference_ids
@@ -73,7 +75,11 @@ def _load(path, size, mtime_ns):
     try:
         result = json.loads(path.read_text())
         if isinstance(result, dict) and isinstance(result.get("map"), dict):
-            return result
+            # The map and its inputs define the publication. Refreshing a timestamp
+            # alone should not invalidate an already prepared evolution view.
+            publication = [result.get(k) for k in ("sourceVersion", "linkVersion", "model", "map")]
+            version = sha256(json.dumps(publication, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+            return {**result, "mapVersion": version}
     except (FileNotFoundError, ValueError):
         pass
     return {}
@@ -123,7 +129,7 @@ def _reader_title(path, size, mtime_ns):
 
 
 @lru_cache(maxsize=8)
-def _label_formatter(path, size, mtime_ns):
+def _reading_context(path, size, mtime_ns):
     reader = json.loads(path.read_text())
 
     def passages():
@@ -135,16 +141,34 @@ def _label_formatter(path, size, mtime_ns):
         for ref in reference_catalogue(reader).values():
             yield ref.get("title") or ""
 
-    return SurveyLabelFormatter(passages())
+    candidates = []
+    for section in reader.get("sections", []):
+        if not section.get("id") or re.fullmatch(r"(?:references|bibliography|参考文献)", section.get("title", "").strip(), re.I):
+            continue
+        for block in section.get("blocks", []):
+            text = block.get("text") or ""
+            if (block.get("type") == "text" and type(block.get("page")) is int and block["page"] > 0
+                    and re.search(r"(?<!\d)[12]\d{3}(?!\d)", text)
+                    and re.search(r"\b(?:first|originally)\b|最早|最初|首次", text, re.I)):
+                candidates.append({"sectionId": section["id"], "kind": "text", "page": block["page"],
+                                   "blockIndex": block.get("block_index"), "text": text})
+    return SurveyLabelFormatter(passages()), candidates
+
+
+def _origin_evidence(label, candidates):
+    name = re.sub(r"\s*[(（]§[\d.]+[)）]\s*$", "", label).strip().casefold()
+    matches = [row for row in candidates if name and name in row["text"].casefold()]
+    return {"originEvidence": matches} if matches else {}
 
 
 class SurveyMapJobs:
-    def __init__(self):
+    def __init__(self, *, on_ready=None):
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="survey-map")
         self.lock = Lock()
         self.running = set()
         self.failures = {}
         self.closing = False
+        self.on_ready = on_ready
 
     def close(self):
         with self.lock:
@@ -152,6 +176,8 @@ class SurveyMapJobs:
         self.pool.shutdown(wait=True, cancel_futures=True)
 
     def ensure(self, folder, *, retry=False):
+        if (folder / "demo" / "survey-map.json").is_file():
+            return
         key = _job_key(folder)
         with self.lock:
             if self.closing or folder in self.running:
@@ -196,6 +222,7 @@ class SurveyMapJobs:
                 message = self._failure_message(error)
 
             key = version, model, links
+            published = None
             with self.lock:
                 try:
                     current = _job_key(folder)
@@ -211,12 +238,18 @@ class SurveyMapJobs:
                         _write_json(folder / "survey-map-expanded.json",
                                     {"sourceVersion": version, "model": model, "linkVersion": links,
                                      "updatedAt": time(), "map": result})
+                        published = _finished_cache(folder, key)
                 except Exception as error:
                     message = self._failure_message(error)
                 if message:
                     self.failures[folder] = key, message
                 self.running.remove(folder)
-                return
+            if published and self.on_ready:
+                try:
+                    self.on_ready(folder, self._public_view(folder, published, model))
+                except Exception as error:
+                    logging.getLogger(__name__).warning("Could not schedule evolution preparation (%s)", type(error).__name__)
+            return
 
     @staticmethod
     def _failure_message(error):
@@ -228,15 +261,10 @@ class SurveyMapJobs:
                     429: "模型服务已达调用限额，请稍后重试。", 404: "配置的精读模型不可用。"}
         return messages.get(status, "综述导图生成失败，请重试。")
 
-    def for_report(self, folder):
-        version, model, links = _job_key(folder)
-        result = _finished_cache(folder, (version, model, links)).get("map")
-        if result is not None:
-            return result
-        base = _saved_map(folder / "survey-map.json", version, model).get("map")
-        return expand_survey_map(folder, base if base is not None else _local_tree(folder, version))
-
     def view(self, folder, start=False):
+        demo = published_view(folder, "survey-map.json")
+        if demo is not None:
+            return demo
         if start:
             self.ensure(folder, retry=True)
         key = _job_key(folder)
@@ -245,17 +273,27 @@ class SurveyMapJobs:
         path = folder / "reader.json"
         stat = path.stat()
         with self.lock:
-            result = _finished_cache(folder, key).get("map")
+            published = _finished_cache(folder, key)
             failure = self.failures.get(folder)
             message = failure[1] if failure and failure[0] == key else None
-        if result is None:
+        if not published:
             stage = "literature" if _saved_map(folder / "survey-map.json", version, model) else "survey"
             return {"title": _reader_title(path, stat.st_size, stat.st_mtime_ns), "nodes": [], "figures": [],
                     "mode": mode, "status": "failed" if message else "building", "stage": stage,
                     "canRefine": bool(message), **({"message": message} if message else {})}
-        format_label = _label_formatter(path, stat.st_size, stat.st_mtime_ns)
+        return self._public_view(folder, published, model)
+
+    @staticmethod
+    def _public_view(folder, published, model):
+        result = published["map"]
+        path = folder / "reader.json"
+        stat = path.stat()
+        format_label, candidates = _reading_context(path, stat.st_size, stat.st_mtime_ns)
+        root_label = format_label(result.get("rootLabel") or survey_topic(result["title"]))
         # Normalize the public labels after grounding. IDs, quoted evidence and
         # bibliographic titles retain their original spellings for every reader.
-        return {**result, "mode": mode, "model": model, "status": "ready", "canRefine": False,
-                "rootLabel": format_label(result.get("rootLabel") or survey_topic(result["title"])),
-                "nodes": [{**node, "label": format_label(node["label"])} for node in result["nodes"]]}
+        return {**result, "mode": "agent" if model else "extractive", "model": model, "status": "ready", "canRefine": False,
+                "mapVersion": published["mapVersion"],
+                "rootLabel": root_label, **_origin_evidence(root_label, candidates),
+                "nodes": [{**node, "label": format_label(node["label"]), **_origin_evidence(node["label"], candidates)}
+                          for node in result["nodes"]]}

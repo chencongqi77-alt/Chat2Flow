@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
-@RestControllerAdvice(assignableTypes = {AccountController.class, ReportController.class, ChatController.class,
+@RestControllerAdvice(assignableTypes = {AccountController.class, ChatController.class,
         PersonalWorkbenchController.class, ReadingHistoryController.class})
 class AccountErrors {
     @ExceptionHandler(ResponseStatusException.class)

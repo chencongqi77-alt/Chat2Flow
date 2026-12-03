@@ -1,0 +1,90 @@
+.evolution-diagram {
+  position:relative;
+  isolation:isolate;
+  box-sizing:border-box;
+  width:100%;
+  max-width:1050px;
+  margin-inline:auto;
+  padding:clamp(16px,3cqi,27px) clamp(13px,3.8cqi,38px) 14px;
+}
+.evolution-lines {
+  position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+.evo-level {
+  --paired:0;
+  display:grid;
+  justify-content:center;
+  align-items:center;
+}
+.evo-level+.evo-level {margin-top:clamp(22px,3.5cqi,34px)}
+.evo-root-level {display:flex;justify-content:center}
+.evolution-diagram .survey-graph-card {
+  display:flex;align-items:center;gap:7px;
+  min-width:0;max-width:100%;margin:0;
+}
+.evolution-diagram .survey-graph-card[data-role=survey] {
+  width:max-content;max-width:min(85%,480px);padding:7px 13px;
+  font-size:14px;line-height:1.3;
+}
+.evolution-diagram .survey-graph-card[data-role=survey][data-current] {
+  max-width:min(90%,520px);padding:14px 18px;font-size:clamp(17px,2.9cqi,23px);
+}
+.evolution-diagram .survey-graph-card[data-role=focus] {
+  width:max-content;padding:10px 13px;gap:7px;
+  font-size:clamp(15px,2.2cqi,19px);line-height:1.27;
+}
+.evolution-diagram .survey-graph-card[data-role=focus] small {font-size:10.5px}
+.evolution-diagram .survey-graph-card[data-role=ancestor] {width:max-content;padding:6px 10px;font-size:13px}
+.evolution-diagram .survey-graph-card[data-role=peer] {width:max-content;padding:5px 8px;font-size:11px;font-weight:500}
+.evolution-diagram .survey-graph-card[data-role=child] {
+  width:100%;max-width:225px;justify-content:space-between;padding:8px 10px;min-height:39px;
+}
+.evo-path-level {
+  grid-template-columns:var(--columns,minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr));
+  gap:7px clamp(13px,2.3cqi,22px);
+  max-width:790px;margin-inline:auto;
+}
+.evo-flank {
+  display:var(--flank,flex);flex-direction:column;gap:5px;min-width:0;
+  grid-row:1;
+}
+.flank-before {grid-column:1;align-items:flex-end}
+.flank-after {grid-column:3;align-items:flex-start}
+.evo-flank:empty {display:none}
+.evo-slot {min-width:0;max-width:100%;display:flex;justify-content:center}
+.evo-slot:is(.slot-focus,.slot-ancestor) {
+  grid-column:var(--selected-column,2);
+  grid-row:var(--selected-row,1);
+  order:var(--selected-order,0);
+}
+.evo-path-level[data-count="1"] {grid-template-columns:minmax(0,1fr);--selected-column:1}
+.evo-child-level {
+  width:100%;max-width:calc(var(--child-columns) * 225px);margin-inline:auto;
+  grid-template-columns:var(--columns,repeat(var(--child-columns),minmax(0,1fr)));
+  justify-content:center;gap:8px clamp(9px,2.3cqi,22px);
+}
+/* A crowded level uses a center stem with two banks of siblings. Put the
+   selected topic at its foot so the next generation starts on the same stem. */
+.evo-level[data-many] {
+  --paired:1;--columns:repeat(2,minmax(0,1fr));--flank:contents;
+  --selected-column:1 / -1;--selected-row:auto;--selected-order:1;
+  max-width:540px;column-gap:28px;
+}
+@container(max-width:520px) {
+  .evolution-diagram {padding:15px 12px 10px}
+  .evo-level+.evo-level {margin-top:19px}
+  .evo-level:not([data-count="1"]) {
+    --paired:1;--columns:repeat(2,minmax(0,1fr));--flank:contents;
+    --selected-column:1 / -1;--selected-row:auto;--selected-order:1;
+    column-gap:22px;row-gap:7px;
+  }
+  .evo-path-level[data-count="2"] .flank-after .slot-peer {grid-column:2}
+  .evo-path-level[data-count="2"] .flank-before .slot-peer {grid-column:1}
+  .evolution-diagram .survey-graph-card[data-role=focus] {max-width:85%;padding:9px 12px}
+  .evolution-diagram .survey-graph-card[data-role=survey] {max-width:86%}
+  .evolution-diagram .survey-graph-card[data-role=child] {padding:7px 8px;font-size:12.5px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .evolution-diagram .survey-graph-card[data-role=focus] {animation:evo-select .18s ease-out}
+  @keyframes evo-select {from {opacity:.68} to {opacity:1}}
+}

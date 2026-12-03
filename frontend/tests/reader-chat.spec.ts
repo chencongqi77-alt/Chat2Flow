@@ -1,5 +1,4 @@
 import {expect, test, type Locator, type Page} from '@playwright/test'
-import {readFile} from 'node:fs/promises'
 import {mockParsedSurvey} from './pdf'
 
 const job = 'cccccccccccccccccccccccccccccc45'
@@ -102,7 +101,6 @@ test('回看当前综述的历史会话，新对话发送和追问后可重新�
   const log = panel.getByRole('log',{name:'对话消息'})
   const composer = panel.getByRole('textbox',{name:'消息',exact:true})
   await expect(history.getByText(titles[0],{exact:true})).toBeVisible()
-  await expect(panel.getByRole('button',{name:'专题报告记录',exact:true})).toHaveCount(0)
   await expect(history.getByText(titles[3],{exact:true})).toHaveCount(0)
   await history.getByRole('button',{name:/查看全部/}).click()
   await history.getByText(titles[3],{exact:true}).click()
@@ -176,82 +174,6 @@ test('用 @ 或添加菜单选择章节，移除或发送图片与章节', async
   const log = panel.getByRole('log')
   await expect(log.getByRole('img',{name:png.name})).toHaveAttribute('src',/^\/api\/jobs\//)
   await expect(log.getByText('1.2 稀疏检索',{exact:true})).toBeVisible()
-})
-
-test('生成报告使用独立任务，结果可以下载、定位原文并从历史报告重开', async ({page}) => {
-  const {submissions} = await chatApi(page)
-  const drafts:{topic:string; intent:string; requestId:string}[] = []
-  const title = '稠密检索/语义匹配'
-  const topic = '稠密检索如何匹配语义？'
-  const intent = '解释编码与向量比较之间的关系。'
-  const markdown = `# ${title}\n\n将查询和文档编码到相同的向量空间。[E1]\n`
-  const report = {
-    title, markdown,
-    questions:[{id:'Q1',question:topic}],
-    sections:[{title:'查询与文档的编码',questionIds:['Q1'],paragraphs:[{text:'将查询和文档编码到相同的向量空间。',evidenceIds:['E1']}]}],
-    evidence:[{id:'E1',documentId:job,sectionId:'section-2',sectionTitle:chapters[1].title,page:2,blockIndex:0,
-      quote:'The encoder embeds both queries and passages.',claim:'统一表示空间',questionIds:['Q1'],papers:[]}],
-    gaps:[],
-  }
-  let saved:{id:string; topic:string; intent:string; status:string; createdAt:string; error:string|null}|undefined
-  await page.route('**'+base+'/reports', route => {
-    if (route.request().method() === 'GET') return route.fulfill({json:{reports:saved ? [saved] : []}})
-    expect(route.request().method()).toBe('POST')
-    expect(route.request().headers()['x-csrf-token']).toBe('chat-csrf')
-    const draft = route.request().postDataJSON()
-    expect(draft.requestId).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i)
-    drafts.push(draft)
-    if (drafts.length === 1) return route.fulfill({status:503,json:{error:'暂时无法提交'}})
-    saved = {id:draft.requestId,topic:draft.topic,intent:draft.intent,status:'ready',createdAt:stamp,error:null}
-    return route.fulfill({status:202,json:{...saved,status:'queued',report:null,sourceCurrent:true}})
-  })
-  await page.route('**'+base+'/reports/*', route => saved ?
-    route.fulfill({json:{...saved,report,sourceCurrent:true}}) : route.fulfill({status:404,json:{error:'报告不存在'}}))
-
-  const errors:string[] = []
-  page.on('pageerror', error => errors.push(error.message))
-  const panel = await openChat(page)
-  await expect(page).toHaveTitle('检索增强生成综述 · Chat2Flow')
-  const composer = panel.getByRole('textbox',{name:'消息',exact:true})
-  await composer.fill(topic)
-  await panel.getByRole('button',{name:'添加内容',exact:true}).click()
-  const menuItem = panel.getByRole('button',{name:'生成报告',exact:true})
-  await expect(menuItem.locator('svg')).toHaveClass(/lucide-file-chart-column-increasing/)
-  await menuItem.click()
-  const form = panel.getByRole('form',{name:'报告需求'})
-  await expect(form.getByRole('textbox',{name:'研究主题'})).toHaveValue(topic)
-  await form.getByRole('textbox',{name:'研究意图（可选）'}).fill(intent)
-  const submit = form.getByRole('button',{name:'生成报告',exact:true})
-  await submit.click()
-  await expect(form.getByRole('alert')).toContainText('暂时无法提交')
-  await submit.click()
-  await expect(panel.getByRole('status')).toContainText('等待生成')
-  const body = panel.getByRole('article',{name:'专题报告正文'})
-  await expect(body.getByRole('heading',{name:title,exact:true})).toBeVisible()
-  expect(submissions).toHaveLength(0)
-  expect(drafts).toHaveLength(2)
-  expect(drafts[1]).toEqual(drafts[0])
-  expect(drafts[1]).toMatchObject({topic,intent})
-
-  await body.getByRole('button',{name:'查看原文依据 E1'}).click()
-  await expect(body.getByText(report.evidence[0].quote,{exact:true})).toBeVisible()
-  await body.getByRole('button',{name:'定位第 2 页原文'}).click()
-  await expect(page).toHaveURL(/(?:[?&])page=2(?:&|$)/)
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),panel.getByRole('button',{name:'下载 Markdown'}).click(),
-  ])
-  expect(download.suggestedFilename()).toBe('专题报告-稠密检索-语义匹配.md')
-  expect(await readFile((await download.path())!,'utf8')).toBe(markdown)
-
-  await panel.getByRole('button',{name:'返回 AI 对话'}).click()
-  await expect(composer).toHaveValue(topic)
-  await panel.getByRole('button',{name:'添加内容',exact:true}).click()
-  await menuItem.click()
-  await panel.getByRole('button',{name:'历史报告',exact:true}).click()
-  await panel.getByRole('list',{name:'历史报告'}).getByRole('button',{name:new RegExp(topic.slice(0,-1))}).click()
-  await expect(body.getByRole('heading',{name:title,exact:true})).toBeVisible()
-  await expect(page.locator('vite-error-overlay')).toHaveCount(0)
-  expect(errors).toEqual([])
 })
 
 test('手机长对话可滚动，底部输入框保持可见', async ({page}) => {

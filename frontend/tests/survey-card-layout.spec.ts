@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test'
+import {expect, test} from './authenticated'
 import type {SurveyMap} from '../src/reading/surveyMap'
 
 test('导图在桌面和手机上限制长标题的显示行数，文献与概念全名可用键盘查看', async ({page})=>{
@@ -18,10 +18,11 @@ test('导图在桌面和手机上限制长标题的显示行数，文献与概�
       {id:'methods',parentId:'retrieval',label,relation:'研究主题',origin:'inferred',evidence:[evidence],
       papers:[{referenceId:'study',title:paper,evidence},
         {referenceId:'method',title:methodPaper,origin:'figure',methodLabel:printedMethod,evidence:{...evidence,kind:'figure'}}]}]}
-  await page.route('**/api/session',route=>route.fulfill({json:{username:'test-reader',csrf:'fixture'}}))
   await page.route('**'+prefix,route=>route.fulfill({json:{id,title,status:'ready',has_pdf:true,has_reader:true}}))
   await page.route('**'+prefix+'/outline',route=>route.fulfill({json:{pages:1,sections:[]}}))
   await page.route('**'+prefix+'/reading-citations',route=>route.fulfill({json:{blocks:[],sections:{},references:{}}}))
+  await page.route('**'+prefix+'/research-evolution?*',route=>route.fulfill({json:{works:[],undatedCount:0,resourceCount:0}}))
+  await page.route('**'+prefix+'/architecture-reading**',route=>route.fulfill({json:{status:'unavailable'}}))
   await page.route('**'+prefix+'/survey-map',route=>{
     expect(route.request().method()).toBe('GET')
     return route.fulfill({json:map})
@@ -54,19 +55,19 @@ test('导图在桌面和手机上限制长标题的显示行数，文献与概�
     await concept.focus()
     await concept.press('Enter')
     await expect(concept).toHaveAttribute('aria-expanded','true')
-    const panel=page.getByRole('region',{name:'概念依据'})
-    if(width>860) await expect(panel.getByRole('heading',{name:label,exact:true})).toBeVisible()
+    await expect(concept).toHaveAccessibleName(label)
     const reference=graph.getByRole('button',{name:'查看文献依据：'+printedMethod,exact:true})
     await expect(reference.locator('strong')).toHaveText(printedMethod)
     await expect(reference).toHaveAccessibleDescription(methodPaper)
     await reference.focus()
     await reference.press('Enter')
-    await expect(panel.getByRole('heading',{name:methodPaper,exact:true})).toBeVisible()
-    await expect(panel.getByText('原图示例 · '+printedMethod,{exact:true})).toBeVisible()
+    await expect(reference).toHaveAttribute('aria-current','true')
+    await expect(reference).toHaveAttribute('title',printedMethod+'\n'+methodPaper)
+    await expect(reference).toContainText('原图示例')
     if (width>860) {
       await directPaper.focus()
       await directPaper.press('Enter')
-      await expect(panel.getByRole('heading',{name:parentPaper,exact:true})).toBeVisible()
+      await expect(directPaper).toHaveAccessibleName('查看文献依据：'+parentPaper)
       await expect(directPaper).toHaveAttribute('aria-current','true')
       await expect(papers).toHaveCount(0)
     }

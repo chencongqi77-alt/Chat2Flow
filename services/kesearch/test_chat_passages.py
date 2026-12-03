@@ -5,11 +5,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from chat2survey import draft
-from report_evidence import SurveyMaterial, _table_passages
+from chat_passages import ChatPassages
+from exploration import table_passages as _table_passages
 
 
-class ReportEvidenceTest(unittest.TestCase):
+class ChatPassagesTest(unittest.TestCase):
     def test_only_verified_rows_with_physical_block_and_visible_cells(self):
         body = ('<table><tr><th>Method</th><th>Finding</th></tr>'
                 '<tr><td rowspan="2">Method A</td><td>Filtering passages can lose supporting evidence.</td></tr>'
@@ -48,13 +48,11 @@ class ReportEvidenceTest(unittest.TestCase):
                 {"id": "decoding", "title": "Decoding", "level": 1,
                  "blocks": [paragraph(2, "To address these limitations, sampling introduces diversity in output.")]}]}
             (folder / "reader.json").write_text(json.dumps(reader))
-            material = SurveyMaterial(folder, {})
-            matches = material.search({"terms": ["middle"], "nodes": []})
-            self.assertEqual([material.passage(key)["text"] for key in matches], [problem, remedy])
-            self.assertEqual(material.passage(matches[0])["followingPassage"], matches[1])
-            self.assertEqual(material.passage(matches[1])["priorPassages"], matches[:1])
-            matches = material.search({"terms": ["repeat the question"], "nodes": []})
-            self.assertEqual([material.passage(key)["text"] for key in matches], [remedy, problem])
+            material = ChatPassages(folder, json.loads((folder / "reader.json").read_text()))
+            matches = material.search(["middle"])
+            self.assertEqual([material.spans[key][1] for key in matches], [problem, remedy])
+            matches = material.search(["repeat the question"])
+            self.assertEqual([material.spans[key][1] for key in matches], [remedy, problem])
 
     def test_linked_remedy_survives_when_problem_is_below_first_eight_results(self):
         problem = "Relevant evidence in the middle of a long context can be underused during generation."
@@ -69,47 +67,9 @@ class ReportEvidenceTest(unittest.TestCase):
                             for i in range(8)] + [problem])]
             sections[-1]["blocks"].append(block(9, remedy))
             (folder / "reader.json").write_text(json.dumps({"title": "Survey", "pages": 1, "sections": sections}))
-            material = SurveyMaterial(folder, {})
-            passages = [material.passage(key) for key in material.search({"terms": ["evidence"], "nodes": []})]
-            self.assertEqual([item["text"] for item in passages[8:]], [problem, remedy])
-
-    def test_map_points_to_grounded_text_even_when_its_label_differs_from_the_question(self):
-        original = "The verifier separates each generated sentence into independently checkable claims."
-        neighbor = "Another approach adjusts the sampling probabilities before producing tokens."
-        with TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            blocks = [{"type": "text", "page": 2, "block_index": i, "text": text}
-                      for i, text in enumerate([neighbor, original])]
-            section = {"id": "method", "title": "Methods", "level": 1, "blocks": blocks}
-            (folder / "reader.json").write_text(json.dumps({"title": "Survey", "pages": 2, "sections": [section]}))
-            evidence = [{"sectionId": "method", "page": 2, "blockIndex": i, "text": original} for i in range(2)]
-            node = {"id": "n1", "label": "Post-processing", "evidence": evidence}
-            material = SurveyMaterial(folder, {"nodes": [node]})
-            key, = material.search({"terms": ["事后处理"], "nodes": ["n1"]})
-            passage = material.passage(key)
-            self.assertEqual((passage["sectionId"], passage["page"], passage["blockIndex"], passage["text"]),
-                             ("method", 2, 1, original))
-
-    def test_timeline_match_applies_only_to_the_span_with_the_in_range_citation(self):
-        original = "The model rewrites each generated sentence after consulting corroborating material [1]."
-        text = original + " " + "We record the answer and store it for inspection by independent readers. " * 20
-        with TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            ref = {"id": "ref-1", "number": 1, "title": "Retrieval-Augmented Revision",
-                   "entry": "[1] Chen. Retrieval-Augmented Revision. 2023.",
-                   "quotes": [{"text": original, "page": 3, "block_index": 0}]}
-            section = {"id": "method", "title": "Methods", "level": 1, "references": [ref],
-                       "blocks": [{"type": "text", "page": 3, "block_index": 0, "text": text.strip()}]}
-            reader = {"title": "Survey", "pages": 3, "references": [ref], "sections": [section]}
-            (folder / "reader.json").write_text(json.dumps(reader))
-            material = SurveyMaterial(folder, {})
-            self.assertGreater(len(material.spans), 1)
-            query = {"terms": ["Retrieval-Augmented Revision"], "nodes": [], "since": 2023, "until": 2023}
-            key, = material.search(query)
-            passage = material.passage(key)
-            self.assertIn(original, passage["text"])
-            self.assertEqual(passage["papers"], [{"id": "ref-1", "title": ref["title"], "year": 2023}])
-            self.assertEqual(material.search({**query, "since": 2024, "until": None}), [])
+            material = ChatPassages(folder, json.loads((folder / "reader.json").read_text()))
+            passages = [material.spans[key][1] for key in material.search(["evidence"])]
+            self.assertEqual(passages[8:], [problem, remedy])
 
     def test_related_evidence_from_another_section_ranks_ahead_of_same_section_repeats(self):
         first = "Retrieval quality depends on whether retrieved documents contain supporting evidence."
@@ -122,19 +82,9 @@ class ReportEvidenceTest(unittest.TestCase):
                         for sid, entries in [("mechanisms", [(i, first) for i in range(8)]),
                                              ("limitations", [(8, second)])]]
             (folder / "reader.json").write_text(json.dumps({"title": "Survey", "pages": 1, "sections": sections}))
-            material = SurveyMaterial(folder, {})
-            matches = material.search({"terms": ["retrieval", "supporting evidence"], "nodes": []})
-            self.assertIn("limitations", [material.passage(key)["sectionId"] for key in matches[:3]])
-
-    def test_separate_methods_are_not_connected_as_one_technical_flow(self):
-        def ask(stage, payload, decode, tokens):
-            return decode({"paragraphs":[{"text":"Two interventions.", "evidenceIds":["E1", "E2"]}],
-                           "flow":{"steps":[{"text":"EVER verifies during generation.", "evidenceIds":["E1"]},
-                                            {"text":"RARR edits an existing answer.", "evidenceIds":["E2"]}]}})
-        spec = {"id":"S1", "title":"Comparison", "questionIds":["Q1"], "evidenceIds":["E1","E2"]}
-        part = draft(ask, {}, [], spec, {"E1":{"id":"E1"}, "E2":{"id":"E2"}})
-        self.assertNotIn("flow", part)
-        self.assertTrue(part["paragraphs"])
+            material = ChatPassages(folder, json.loads((folder / "reader.json").read_text()))
+            matches = material.search(["retrieval", "supporting evidence"])
+            self.assertIn("limitations", [material.corpus.text[material.spans[key][0]]["sectionId"] for key in matches[:3]])
 
     def test_late_excerpt_preserves_which_method_the_original_paragraph_describes(self):
         opening = "Method A (Smith, 2020) verifies each sentence during generation."
@@ -144,10 +94,9 @@ class ReportEvidenceTest(unittest.TestCase):
             source = {"type":"text", "text":block.strip(), "block_index":1, "page":1}
             section = {"id":"s", "title":"Methods", "level":1, "blocks":[source]}
             (folder / "reader.json").write_text(json.dumps({"title":"Survey", "pages":1, "sections":[section]}))
-            material = SurveyMaterial(folder, {})
+            material = ChatPassages(folder, json.loads((folder / "reader.json").read_text()))
             key = next(k for k, (_, quote) in material.spans.items() if quote.endswith("repairs the phrase."))
-            self.assertEqual(material.passage(key)["sourceLead"], opening)
-            self.assertEqual(material.card(key, "A repair step", ["Q1"])["sourceLead"], opening)
+            self.assertEqual(material.context(key)["sourceLead"], opening)
 
     def test_split_span_preserves_immediately_preceding_method_at_same_location(self):
         opening = "Context consistency."
@@ -165,18 +114,15 @@ class ReportEvidenceTest(unittest.TestCase):
             (folder / "cloud").mkdir()
             markdown = folder / "cloud/full.md"
             markdown.write_text(block)
-            material = SurveyMaterial(folder, {})
+            material = ChatPassages(folder, json.loads((folder / "reader.json").read_text()))
             key = next(k for k, (_, text) in material.spans.items() if text == quote)
-            passage = material.passage(key)
-            card = material.card(key, "Adaptive decoding", ["Q1"])
-            self.assertEqual((card["page"], card["blockIndex"], card["quote"]), (2, 7, quote))
-            self.assertEqual(passage["sourceLead"], opening)
-            self.assertEqual(card["sourceContext"], passage["sourceContext"])
-            self.assertTrue(card["sourceContext"].endswith(method))
-            self.assertNotIn(earlier, card["sourceContext"])
-            self.assertIn(card["sourceContext"] + " " + quote, block)
+            context = material.context(key)
+            self.assertEqual(context["sourceLead"], opening)
+            self.assertTrue(context["sourceContext"].endswith(method))
+            self.assertNotIn(earlier, context["sourceContext"])
+            self.assertIn(context["sourceContext"] + " " + quote, block)
 
             markdown.write_text(block.replace(quote, "An intervening sentence in this export. " + quote))
-            material = SurveyMaterial(folder, {})
+            material = ChatPassages(folder, json.loads((folder / "reader.json").read_text()))
             key = next(k for k, (_, text) in material.spans.items() if text == quote)
-            self.assertNotIn("sourceContext", material.passage(key))
+            self.assertNotIn("sourceContext", material.context(key))

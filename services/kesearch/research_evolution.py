@@ -71,28 +71,29 @@ def _elements(reader):
             quote = next((q for q in valid if marker in q["text"]), valid[0] if valid else {})
             occurrences[row["id"]].append((sid, quote))
 
-    works, undated, resources = [], 0, 0
+    works, undated, resources = [], [], []
     for rid, ref in reference_catalogue(reader).items():
         cited = occurrences.get(rid)
         if not cited:
             continue
         if ref.get("link_kind") == "resource" or printed_resource_url(ref.get("entry") or ""):
-            resources += 1
+            resources.append(rid)
             continue
         year = publication_year(ref)
-        if year is None:
-            undated += 1
-            continue
         title = ref.get("title") or ref.get("entry") or rid
         named = bool(ref.get("title") and title != ref.get("entry"))
         name_scores = _scores(title if named else "")
         ranked = {key: 5 * name_scores.get(key, 0) + max(contextual[sid][key] for sid, _ in cited) for key in LABELS}
         topic = max(ranked, key=ranked.get) if any(ranked.values()) else "foundations"
         sid, quote = max(cited, key=lambda item: (bool(item[1]), contextual[item[0]][topic], sections[item[0]].get("level") or 0))
-        works.append({"id": rid, "number": ref.get("number"), "title": title, "year": year,
+        work = {"id": rid, "number": ref.get("number"), "title": title, "year": year,
                       "sectionId": sid, "sectionIds": list(dict.fromkeys(s for s, _ in cited)), "page": quote.get("page"),
                       "blockIndex": quote.get("block_index"), "quote": (quote.get("text") or "")[:420] or None,
-                      "url": ref.get("url"), "linkKind": ref.get("link_kind"), "_topic": topic, "_named": named})
+                      "url": ref.get("url"), "linkKind": ref.get("link_kind")}
+        if year is None:
+            undated.append(work)
+        else:
+            works.append({**work, "_topic": topic, "_named": named})
     return sorted(works, key=lambda w: (w["year"], w["id"])), undated, resources
 
 
@@ -224,5 +225,6 @@ def research_evolution(folder, public_catalogue=False):
         lid = group_lanes[item["_group"]]
         lane_ids[lid]["sectionIds"].update(dict.fromkeys(item["sectionIds"]))
         papers.append({k: v for k, v in item.items() if not k.startswith("_")} | {"laneId": lid})
-    return {"version": version, "status": status, "works": papers, "resourceCount": resources, "undatedCount": undated,
+    return {"version": version, "status": status, "works": papers, "resourceCount": len(resources), "undatedCount": len(undated),
+            "resourceIds": resources, "undatedIds": [work["id"] for work in undated], "undatedWorks": undated,
             "lanes": [{**lane, "sectionIds": list(lane["sectionIds"])} for lane in lane_ids.values()]}

@@ -1,0 +1,29 @@
+.architecture-reading {
+  display:grid;align-content:start;
+  color:var(--survey-text);overflow-wrap:anywhere;
+}
+.architecture-reading .architecture-title {
+  margin:0 0 12px;color:var(--survey-text);font:650 18px/1.4 var(--survey-sans);
+}
+.architecture-reading .architecture-note {
+  margin:0;padding:3px 0 3px 13px;
+  border-inline-start:3px solid var(--survey-stroke);
+  color:var(--survey-text);font:15px/1.8 var(--survey-sans);
+}
+.architecture-sources {margin-top:21px;padding-top:13px;border-top:1px solid var(--k-line,#e1e5df)}
+.architecture-sources h3 {margin:0;color:var(--survey-muted);font:600 12px/1.5 var(--survey-sans)}
+.architecture-sources figure {margin:10px 0 0}
+.architecture-sources figure + figure {margin-top:16px}
+.architecture-sources blockquote {
+  margin:0;color:#39453e;font:14px/1.55 var(--survey-serif);
+  white-space:pre-wrap;
+}
+.architecture-sources figcaption {margin-top:4px}
+.architecture-sources button,.architecture-status button {
+  display:inline-flex;align-items:center;gap:4px;padding:3px 0;
+  background:transparent;border:0;color:var(--survey-ink);font:12px/1.5 var(--survey-sans);
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+}
+.architecture-sources button:hover,.architecture-status button:hover {color:var(--survey-stroke)}
+.architecture-status p {margin:0;color:var(--survey-muted);font:14px/1.65 var(--survey-sans)}
+.architecture-status button {margin-top:6px}

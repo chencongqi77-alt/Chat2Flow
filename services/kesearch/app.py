@@ -18,12 +18,13 @@ from fastapi.responses import JSONResponse, StreamingResponse
 import httpx
 
 from catalog_jobs import WorkbenchStore, configured_parser, load_papers
+from evolution_jobs import EvolutionSnapshotJobs
 from exploration import analyze_figure, document_manifest, file_digest
-from chat2survey import generate_report
 from online import OnlineError, translate_excerpt
 from reader_outline import reading_outline
 from reading_citations import reading_citations
 from reading_chat import chat, ChatRequest
+from architecture_reading import architecture_reading
 from research_evolution import research_evolution
 from survey_map_jobs import SurveyMapJobs
 from workbench_classification import (
@@ -39,11 +40,13 @@ from workbench_classification import (
 @asynccontextmanager
 async def lifespan(app):
     workspace = Path(os.environ.get("DATA_DIR", "/data")) / "workspace"
-    survey_maps = SurveyMapJobs()
+    evolution_views = EvolutionSnapshotJobs()
+    survey_maps = SurveyMapJobs(on_ready=evolution_views.ensure)
     try:
         store = WorkbenchStore(workspace, load_papers(), ensure_survey_map=survey_maps.ensure)
         app.state.store = store
         app.state.survey_maps = survey_maps
+        app.state.evolution_views = evolution_views
         try:
             server = SurveyHTTPServer(("127.0.0.1", 0), store, WEB_ROOT)
         except BaseException:
@@ -60,7 +63,10 @@ async def lifespan(app):
             server.server_close()
             worker.join()
     finally:
-        survey_maps.close()
+        try:
+            survey_maps.close()
+        finally:
+            evolution_views.close()
 
 
 app = FastAPI(title="Chat2Flow Survey Reader", docs_url=None, redoc_url=None, lifespan=lifespan)
@@ -201,17 +207,10 @@ def exploration(job_id: str, request: Request):
 
 
 @app.get("/api/jobs/{job_id}/research-evolution")
-def evolution(job_id: str, request: Request):
+def evolution(job_id: str, request: Request, classify: bool = True):
     folder = ready_folder(request, job_id)
-    result = research_evolution(folder, public_catalogue=request.app.state.store.is_public_catalogue(job_id))
+    result = research_evolution(folder, public_catalogue=classify and request.app.state.store.is_public_catalogue(job_id))
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
-
-
-class ReportRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    topic: str = Field(min_length=1, max_length=500)
-    intent: str = Field(max_length=2000)
-    documentVersion: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
 def versioned_folder(request, job_id, document_version):
@@ -240,21 +239,29 @@ def chat_turn(job_id: str, body: ChatRequest, request: Request):
     return JSONResponse({**answer, "documentVersion": body.documentVersion}, headers={"Cache-Control": "no-store"})
 
 
-@app.post("/internal/jobs/{job_id}/reports")
-def topic_report(job_id: str, body: ReportRequest, request: Request):
-    folder = versioned_folder(request, job_id, body.documentVersion)
-    pdf = folder / "source.pdf"
-    survey_map = request.app.state.survey_maps.for_report(folder)
-    report = generate_report(folder, body.topic, body.intent, survey_map=survey_map)
-    if not pdf.is_file() or file_digest(pdf) != body.documentVersion:
-        raise RequestError(409, "综述原件已更新，请重新提交报告需求。")
-    return JSONResponse({**report, "documentVersion": body.documentVersion}, headers={"Cache-Control": "no-store"})
-
-
 @app.api_route("/api/jobs/{job_id}/survey-map", methods=["GET", "POST"])
 def survey_map(job_id: str, request: Request):
     folder = ready_folder(request, job_id)
     result = request.app.state.survey_maps.view(folder, start=request.method == "POST")
+    if result["status"] == "ready":
+        request.app.state.evolution_views.ensure(folder, result)
+    return JSONResponse(result, status_code=202 if result["status"] == "building" else 200,
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/jobs/{job_id}/architecture-reading")
+def architecture(job_id: str, request: Request, concept: str | None = None, paper: str | None = None):
+    folder = ready_folder(request, job_id)
+    survey = request.app.state.survey_maps.view(folder)
+    return JSONResponse(architecture_reading(folder, survey, concept, paper), headers={"Cache-Control": "no-store"})
+
+
+@app.api_route("/api/jobs/{job_id}/evolution-notes", methods=["GET", "POST"])
+def evolution_notes(job_id: str, request: Request):
+    folder = ready_folder(request, job_id)
+    retry = request.method == "POST"
+    survey = request.app.state.survey_maps.view(folder, start=retry)
+    result = request.app.state.evolution_views.view(folder, survey, retry=retry)
     return JSONResponse(result, status_code=202 if result["status"] == "building" else 200,
                         headers={"Cache-Control": "no-store"})
 

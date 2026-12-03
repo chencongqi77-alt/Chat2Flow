@@ -69,6 +69,9 @@ class ResearchEvolutionTest(TestCase):
             self.assertEqual([w["id"] for w in result["works"]], ["two", "one"])
             self.assertEqual((result["resourceCount"], result["undatedCount"]), (2, 1))
             self.assertEqual({lane["label"] for lane in result["lanes"]}, {"视觉表征学习", "图表示学习"})
+            self.assertEqual(result["undatedIds"], ["undated"])
+            self.assertEqual(result["undatedWorks"][0]["sectionId"], "graph")
+            self.assertIsNone(result["undatedWorks"][0]["year"])
             two, one = result["works"]
             self.assertIsNone(two["page"])
             self.assertEqual((one["sectionId"], one["sectionIds"], one["page"], one["blockIndex"], one["quote"]),

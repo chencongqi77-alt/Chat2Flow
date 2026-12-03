@@ -6,7 +6,7 @@ Chat2Flow 是一个在本机运行的论文阅读工作台。你可以从大语�
 
 在 Linux 或 WSL 的 Bash 中准备 JDK 21、Node.js 24 LTS（24.22.1 或更高的 24.x 版本）、npm、Python 3、Git、curl 和 util-linux。Docker Engine 需已运行，Docker Compose 需支持 BuildKit 的 `additional_contexts` 和 `up --wait`。Java 使用仓库中的 Maven Wrapper，两个 Python 服务通过 Docker 构建。
 
-Chat2Flow 源码位于本仓库根目录。完整克隆包含 1,192 份馆藏 PDF。只需源码、馆藏题录、主题树和校验清单时，可以轻量检出。
+完整克隆包含 1,192 份馆藏 PDF。只需运行平台和给报告截图时，可以轻量检出源码、整库题录、三个演示读本及其阅读结果。
 
 ```bash
 git clone --depth=1 --filter=blob:none --no-checkout https://github.com/chencongqi77-alt/Chat2Flow.git
@@ -19,19 +19,30 @@ git sparse-checkout set --no-cone --stdin <<'EOF'
 /data/SurveyLibrary/index.json
 /data/SurveyLibrary/taxonomy.json
 /data/SurveyLibrary/manifest.tsv
+/data/SurveyLibrary/demo-readings/
+/data/SurveyLibrary/papers/2604.15951v2.pdf
+/data/SurveyLibrary/papers/2311.05232v2.pdf
+/data/SurveyLibrary/papers/2601.17717v3.pdf
 EOF
 git checkout main
 ```
 
-首次启动时，从仓库根目录拉取上游依赖并创建本地配置。下载依赖和镜像需要联网。
+首次启动时，从仓库根目录运行以下命令。下载上游依赖和镜像需要联网。启动脚本在 `data/dev/local-config` 中自动保存本机随机数据库密码并安装三个演示读本，无需创建 `.env` 或填写 API 密钥。
 
 ```bash
 ./scripts/fetch-python-refs.sh
-./scripts/dev.sh init
-./scripts/dev.sh up --pageindex
+./scripts/dev.sh up
 ```
 
-启动后可打开 [Chat2Flow 知识地图](http://127.0.0.1:5173/)、[个人中心](http://127.0.0.1:5173/?account=1)或[论文上传与阅读入口](http://127.0.0.1:5173/reader.html)。轻量检出时，浏览馆藏目录使用本机题录，首次精读有 PDF 的馆藏综述时按需联网获取原文。默认配置从 PDF 文本层和书签恢复章节，可用上传的文字型 PDF 开始阅读。使用模型生成工作台目录或综述导图时，按下节配置阿里云。`./scripts/dev.sh up` 启动基础服务，附加的 `--pageindex` 启用按页问答。
+注册并登录后，在个人中心的「示例综述」中点开下列任意一篇，即可截图。三篇都随仓库提供真实 PDF、已解析目录、综述导图、研究演进和已生成的架构解读。点选导图分支可切换解读，点击原文页码可核对出处。[打开个人中心](http://127.0.0.1:5173/?account=1)
+
+| 演示读本 | PDF |
+| --- | --- |
+| Integrating Graphs, Large Language Models, and Agents: Reasoning and Retrieval | `2604.15951v2.pdf` |
+| A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions | `2311.05232v2.pdf` |
+| A Survey on Evaluating Quality and Trustworthiness in LLM-Generated Data | `2601.17717v3.pdf` |
+
+也可以从知识地图浏览整库题录，或上传文字型 PDF，用本地文本层和书签解析章节。轻量检出后，首次打开其余馆藏 PDF 时会按需联网获取原文。生成新的模型解读、翻译或 AI 对话需要配置阿里云。需要启用 PageIndex 时运行 `./scripts/dev.sh up --pageindex`。[知识地图](http://127.0.0.1:5173/) · [论文上传与阅读](http://127.0.0.1:5173/reader.html)
 
 ```bash
 ./scripts/dev.sh status
@@ -44,15 +55,14 @@ git checkout main
 
 ## 配置模型与 PDF 解析
 
-`init` 为本机创建权限为 `0600` 的 `.env`，并为 MySQL 生成密码。编辑该文件后重新运行启动命令。阿里云和 MinerU 独立配置，密钥由 Chat2Flow 的 Python 服务读取。[配置模板](./.env.example)
+需要更改端口或配置在线服务时，运行 `./scripts/dev.sh init` 创建权限为 `0600` 的 `.env`。它沿用本机已生成的 MySQL 密码。编辑后重新运行启动命令，已有的 `.env` 会优先使用。阿里云和 MinerU 独立配置，密钥由 Chat2Flow 的 Python 服务读取。[配置模板](./.env.example)
 
 | 配置项 | 用途 |
 | --- | --- |
-| `ALIYUN_API_KEY` | 用于个人工作台语义目录、综述对话、专题报告、综述导图的模型精读、摘要、翻译和图表解读。 |
+| `ALIYUN_API_KEY` | 用于个人工作台语义目录、综述对话、综述导图的模型精读、摘要、翻译和图表解读。 |
 | `ALIYUN_BASE_URL` | 填入与密钥对应的百炼兼容地址，通常以 `/compatible-mode/v1` 结尾。留空使用阿里云北京公共端点。 |
 | `ALIYUN_MODEL` | 主模型 ID，模板预设 `qwen3.5-flash`。可改为自己工作空间中可调用、支持结构化输出的模型。 |
 | `ALIYUN_TRANSLATION_MODEL`、`ALIYUN_FIGURE_MODEL` | 模板分别使用 `qwen-flash` 翻译、`qwen3.5-flash` 读图。显式留空时使用主模型。 |
-| `ALIYUN_REPORT_MODEL` | 专题报告使用的模型。留空时使用主模型。 |
 | `JAVACAM_ONLINE_PROCESSING`、`KET_MINERU_API_TOKEN` | 默认值 `0` 使用本地 PDF 文本层。处理扫描件或提取版面图表时，设为 `1` 并填写自己的 MinerU Token。 |
 | `MYSQL_PORT`、`KESEARCH_PORT`、`PAGEINDEX_PORT`、`BACKEND_PORT`、`FRONTEND_PORT` | 默认本机端口依次为 3307、8101、8102、8080 和 5173。 |
 
@@ -74,21 +84,21 @@ PDF 解析完成后，工作器会在后台生成综述导图。打开「综述�
 
 导图默认显示综述主题和一级分支。英文分类标题统一使用标题式大小写，保留 ChatGPT、LLM 等专名的拼写。点击节点可在阅读辅助栏查看完整标题和分类依据。
 
-点击分类可展开下一级概念或关联文献，再点同一节点即可收起。作者在原图中标注了方法名时，文献卡片优先显示该方法名。点击卡片可在侧栏查看完整书目题名、引句、出处及物理页码，点击页码返回 PDF。画布支持拖动、缩放和重置。「研究演进」从同一篇综述的书目出发，按研究方向和发表年份展示论文。
+点击分类可展开下一级概念或关联文献，再点同一节点即可收起。作者在原图中标注了方法名时，文献卡片优先显示该方法名，完整题名可在卡片上查看。画布支持拖动、缩放和重置。在「综述导图」和「研究演进」之间切换时，阅读器保留所选分支与论文。
+
+「研究演进」从综述主题和一级分支开始。点击一个主题，它会在树中展开下一级方向，下方的年份轴显示该主题的研究成果。综述根节点和经过的每一级都缩小保留，连线显示上下级关系。同级分支置灰，仍可直接点选。点击树上的上级节点可收回到那一层。两种视图共用点阵底板，同一研究方向在两图中沿用相同颜色。
+
+演进树只收录已归入导图的文献。导图就绪后，后台分批根据论文与综述的证据撰写并校验中文解读。准备期间阅读器显示全篇进度。处理完成后一次性显示演进树，刷新或展开年份会复用已准备好的结果。遇到处理失败时可重新准备，已经核对的文献会被复用。证据不足的文献以来源条目保留，点开可查阅原论文题名、引句和出处。
+
+原文明示概念首次提出时间时，树上显示对应年份和依据。其余分支标注本篇综述收录的最早相关文献年份，年份待考的成果单独列出。
+
+两种视图共用右侧「架构解读」。每个主题或选中文献显示一段中文解读及其原文依据，可点击页码查阅 PDF。切换视图时会复用同一主题已核验的解读。生成失败时可以重试；如果资料不足，侧栏会提示可核对的情况。
 
 ## 在阅读器中对话
 
 首次进入 Chat2Flow 时先登录或注册。直接打开论文书签也会先显示登录页，登录成功后继续打开该篇综述。在阅读器右侧「AI 对话」可新建对话或打开历史会话继续追问。聊天记录和图片按账号和综述保存。回复的数字引用可展开原文，点击页码即可定位到 PDF。
 
 在输入框键入 `@` 搜索章节，或用加号选择「引用章节」。输入框底部的图片图标用于添加截图，也可以直接粘贴图片。每条消息支持引用最多四个章节、添加最多两张 2 MiB 以内的 PNG 或 JPEG 图片。
-
-## 生成专题报告
-
-在阅读器右侧「AI 对话」的加号菜单中选择「生成报告」，填写技术主题和可选的研究意图。生成期间可以继续阅读，完成后可在「历史报告」打开正文或下载 `.md`。报告保存在当前账号与综述下。
-
-点击段落、比较表或流程图旁的证据编号即可展开出处，并返回原 PDF 的物理页。报告引用的论文来自当前综述的书目。某项结论如果需要独立实验或阅读原始论文才能确定，会在报告中列为待研究的问题。
-
-`POST /api/jobs/{jobId}/reports` 提交异步任务。`GET /api/jobs/{jobId}/reports/{reportId}` 返回状态，完成后包含报告正文和 `report.markdown`。`services/kesearch/report_evidence.py` 按研究问题从导图、研究时间轴、定位信息和全文收集证据卡，`services/kesearch/chat2survey.py` 用这些卡片构建提纲、分节写作、审查和局部修订。提纲和分节修订参考了 [SurveyX](https://github.com/IAAR-Shanghai/SurveyX)，结构化证据卡参考了 [IterSurvey](https://github.com/HancCui/IterSurvey_Autosurveyv2)，带反馈的补检与引用核查参考了 [OpenScholar](https://github.com/AkariAsai/OpenScholar)。
 
 ## 项目结构
 
@@ -124,10 +134,3 @@ Java 构建从 `data/SurveyLibrary/` 打包整库索引和主题树。后端启�
 脚本重新构建完整服务栈，运行 MySQL 集成测试、Python 离线测试、健康检查及 Playwright 浏览器测试。在新安装的 Linux 环境中，如果 Chromium 缺少系统库，可在 `frontend` 中运行 `npx playwright install --with-deps --only-shell chromium`。需要指定真实读本的浏览器用例会按本机数据选择执行。
 
 在已安装 Chat2Flow Python 服务依赖的环境中，可运行 `python scripts/verify-survey-map.py` 对本机指定的真实论文复验。脚本检查原文关系、证据位置与文献归属，并在去除全部图表后重新生成示例导图。用 `python scripts/verify-survey-map.py --published --paper 2502.11221` 可直接核对已发布的 PlanGenLLMs 导图与原文 Figure 1。缺少样本时会列出需要先解析的馆藏论文。[导图验收脚本](./scripts/verify-survey-map.py)
-
-
-验收专题报告时，先在馆藏中打开并解析 Huang 等人的幻觉综述（arXiv:2311.05232）和 Zhou 等人的 PFM 综述（arXiv:2302.09419）。配置模型后，在 `frontend/` 中运行下列命令。用例实际生成两份报告，核对关键机制的覆盖、原文证据、PDF 页码、材料缺口、Markdown 下载和账号访问权限。报告 JSON 和 Markdown 保存在 Playwright 测试输出目录。
-
-```bash
-LIVE_TOPIC_REPORT=1 npm run test:e2e -- topic-report-live.spec.ts
-```

@@ -13,7 +13,7 @@ case "$cmd" in
   up) [[ $# == 1 || ( $# == 2 && $2 == --pageindex ) ]] || usage ;;
   *) usage ;;
 esac
-init_env
+init_env "$cmd"
 [[ $cmd != init ]] || exit 0
 
 # The PID plus Linux process start time identifies only the process we launched.
@@ -100,6 +100,7 @@ case "$cmd" in
       profiles=(--profile pageindex)
     fi
     [[ $FRONTEND_PORT != "$BACKEND_PORT" ]] || { echo "Use different frontend and backend ports." >&2; exit 1; }
+    python3 scripts/install-demo-readings.py
     stop_local mineru-result
     if [[ ${JAVACAM_ONLINE_PROCESSING:-0} == 1 ]]; then
       start_local mineru-result "$PROJECT_DIR" "" python3 "$PROJECT_DIR/scripts/mineru_result.py"

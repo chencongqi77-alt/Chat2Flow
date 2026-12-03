@@ -1,24 +1,23 @@
 import {lazy, Suspense, useRef, useState, type KeyboardEvent, type ReactNode, type Ref} from 'react'
 import {BookOpen, MessagesSquare, PanelRightClose, PanelRightOpen} from 'lucide-react'
-import type {SourceProps} from './TopicReport'
-import type {Section} from './types'
+import type {SurveyChatProps} from './SurveyChat'
 
 const SurveyChat = lazy(() => import('./SurveyChat'))
 const tools = [
   {id:'citations', label:'引用', Icon:BookOpen},
-  {id:'reports', label:'AI 对话', Icon:MessagesSquare},
+  {id:'chat', label:'AI 对话', Icon:MessagesSquare},
 ] as const
 export type AssistanceTab = typeof tools[number]['id']
 
-export default function ReadingAssistance({jobId, active, onSelect, open, onToggle, citationPanel, showingMap, chatProps, children}: {
+export default function ReadingAssistance({jobId, active, onSelect, open, onToggle, citationPanel, showingArchitecture, chatProps, children}: {
   jobId:string; active:AssistanceTab; onSelect:(value:AssistanceTab)=>void
-  chatProps:SourceProps & {ready:boolean;sections:Section[];suggestedTopic?:string}
-  open:boolean; onToggle:()=>void; citationPanel:Ref<HTMLDivElement>; showingMap?:boolean; children:ReactNode
+  chatProps:Omit<SurveyChatProps,'jobId'>
+  open:boolean; onToggle:()=>void; citationPanel:Ref<HTMLDivElement>; showingArchitecture?:boolean; children:ReactNode
 }) {
   const tabList = useRef<HTMLDivElement>(null)
-  const [reportVisited,setReportVisited] = useState(active === 'reports')
+  const [chatVisited,setChatVisited] = useState(active === 'chat')
   function select(id:AssistanceTab) {
-    if (id === 'reports') setReportVisited(true)
+    if (id === 'chat') setChatVisited(true)
     onSelect(id)
   }
   function moveTab(event:KeyboardEvent, index:number) {
@@ -41,7 +40,7 @@ export default function ReadingAssistance({jobId, active, onSelect, open, onTogg
         {tools.map(({id, label, Icon},index) =>
           <button key={id} id={'tab-'+id} type="button" role="tab" aria-selected={active===id} tabIndex={active===id ? 0 : -1}
             aria-controls={'panel-'+id} onKeyDown={event=>moveTab(event,index)} onClick={()=>select(id)}>
-            <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{id==='citations' && showingMap ? '依据' : label}
+            <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{id==='citations' && showingArchitecture ? '架构解读' : label}
           </button>)}
       </div>
       <button type="button" aria-label={open?'收起阅读辅助':'展开阅读辅助'} title={open?'收起阅读辅助':'展开阅读辅助'}
@@ -49,8 +48,8 @@ export default function ReadingAssistance({jobId, active, onSelect, open, onTogg
     </div>
     <div id="knowledge-evidence">
       <div id="panel-citations" ref={citationPanel} role="tabpanel" aria-labelledby="tab-citations" hidden={active!=='citations'}>{children}</div>
-      <div id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden={active!=='reports'}>
-        {reportVisited && <Suspense fallback={<p className="knowledge-empty" role="status">正在打开对话…</p>}>
+      <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={active!=='chat'}>
+        {chatVisited && <Suspense fallback={<p className="knowledge-empty" role="status">正在打开对话…</p>}>
           <SurveyChat jobId={jobId} {...chatProps}/>
         </Suspense>}
       </div>

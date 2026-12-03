@@ -34,11 +34,10 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/session", "/api/status").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/session/register", "/api/session/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/reading-history").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/reading-history", "/api/reading-examples").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/reading-history/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/reading-history/*").authenticated()
-                        .requestMatchers("/api/reading-records/**", "/api/jobs/*/reports", "/api/jobs/*/reports/**",
-                                "/api/jobs/*/chats", "/api/jobs/*/chats/**").authenticated()
+                        .requestMatchers("/api/reading-records/**", "/api/jobs/*/chats", "/api/jobs/*/chats/**").authenticated()
                         .requestMatchers("/api/personal-workbenches", "/api/personal-workbenches/**").authenticated()
                         .requestMatchers(HttpMethod.POST,"/api/jobs/*/figures/*/analysis").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/sample.pdf", "/api/jobs", "/api/jobs/**",
@@ -48,7 +47,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.HEAD, "/api/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/papers/read", "/api/jobs", "/api/jobs/*/retry", "/api/jobs/*/reading-history",
                                 "/api/jobs/*/summary", "/api/jobs/*/questions", "/api/jobs/*/translation",
-                                "/api/jobs/*/survey-map").authenticated()
+                                "/api/jobs/*/survey-map", "/api/jobs/*/architecture-reading", "/api/jobs/*/evolution-notes").authenticated()
                         .anyRequest().denyAll())
                 .formLogin(form -> form.loginPage("/").loginProcessingUrl("/api/session/login")
                         .successHandler((req,res,auth) -> res.setStatus(204))

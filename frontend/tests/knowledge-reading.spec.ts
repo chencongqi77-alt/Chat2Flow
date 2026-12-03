@@ -1,4 +1,9 @@
 import {dragGraphNode} from './graphDrag'
+import {mockArchitectureNotes} from './architectureNote'
+import {existsSync} from 'node:fs'
+import {readFile} from 'node:fs/promises'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {expect, test, type APIRequestContext, type Locator, type Page} from './authenticated'
 import type {Viewer} from '@embedpdf/viewer-react'
 import {mockParsedSurvey, pdfAt, requireParsedSurvey} from './pdf'
@@ -28,6 +33,16 @@ async function exampleSurvey(request:APIRequestContext) {
     node.parentId && node.papers.length > 0 && node.evidence.some(e => e.kind === 'text'))
   if (!target) throw new Error('导图缺少带正文和代表文献的 misinformation 语义节点')
   return {map, target}
+}
+
+async function mockBiasNotes(page:Page,target:SurveyNode) {
+  const first=target.papers[0]
+  const supplement=target.papers.find(p=>String(p.number)==='226')!
+  await mockArchitectureNotes(page,hallucinationJob,{
+    [target.id]:{text:'综述从模型记忆训练数据的倾向解释错误信息和偏差为何可能延续到生成结果。',sources:[target.evidence.find(e=>e.kind==='text')!]},
+    [first.referenceId]:{text:'分类图把这篇论文列为错误信息与偏差的例子，用它说明训练数据这一类幻觉来源。',sources:[first.evidence]},
+    [supplement.referenceId]:{text:'综述在讨论训练数据中的偏差时，引用了文本生成表现出国籍偏差的研究。',sources:[supplement.evidence]},
+  })
 }
 
 function pageFit(graph:Locator) {
@@ -141,6 +156,7 @@ test('PDF 原文、目录与翻页始终显示当前作者章节的引用', asyn
 
 test('综述导图从分类图展开到正文概念和文献，并返回引文所在页', async ({page, request}, info) => {
   const {map, target} = await exampleSurvey(request)
+  await mockBiasNotes(page,target)
   const {sections}:{sections:Section[]} = await (await request.get(surveyApi + '/outline')).json()
   const section = sections.find(item => item.id === 'section-009')!
   const figure = map.figures.find(item => item.page === 4 && /categorization/i.test(item.text))
@@ -204,14 +220,14 @@ test('综述导图从分类图展开到正文概念和文献，并返回引文�
   await expect(graph.getByRole('group',{name:'Knowledge Boundary 的关联文献'})).toBeVisible()
   await expect(column).toHaveCount(0)
   await leaf.click()
-  const panel = page.getByRole('region', {name:'概念依据'})
-  await expect(panel.getByRole('heading', {name:target.label, exact:true})).toBeVisible()
+  const panel=page.getByRole('article',{name:'架构解读'})
+  await expect(panel.locator('.architecture-note')).toContainText('模型记忆训练数据')
   const body = target.evidence.find(item => item.kind === 'text')!
   await expect(panel.getByRole('blockquote').filter({hasText:body.text}).first()).toBeVisible()
   await expect.poll(() => new URL(page.url()).searchParams.get('concept')).toBe(target.id)
   await page.reload()
   await expect(leaf).toBeInViewport({ratio:.85})
-  await expect(panel.getByRole('heading', {name:target.label, exact:true})).toBeVisible()
+  await expect(panel.locator('.architecture-note')).toContainText('模型记忆训练数据')
   await page.screenshot({path:info.outputPath('survey-map-subconcept.png')})
   await panel.getByRole('figure').filter({has:page.getByRole('blockquote').filter({hasText:body.text})})
     .getByRole('button', {name:'定位第 ' + body.page + ' 页原文'}).first().click()
@@ -222,10 +238,8 @@ test('综述导图从分类图展开到正文概念和文献，并返回引文�
   const paper = target.papers[0]
   await pageFit(graph).click()
   await graph.getByRole('group', {name:target.label+' 的关联文献',exact:true}).locator('[data-reference-id=' + JSON.stringify(paper.referenceId) + ']').click()
-  const selectedPaper = panel.getByRole('list', {name:'选中文献'}).getByRole('listitem')
-  await expect(selectedPaper).toHaveCount(1)
+  const selectedPaper=panel.getByRole('region',{name:'原文依据'})
   await expect(selectedPaper.getByRole('blockquote').filter({hasText:paper.evidence.text})).toBeVisible()
-  await expect(selectedPaper.getByRole('link').first()).toHaveAttribute('href', /^https?:/)
   await selectedPaper.getByRole('button', {name:'定位第 ' + paper.evidence.page + ' 页原文'}).click()
   await pdfAt(page, paper.evidence.page)
   await expect(tabs.getByRole('button', {name:'原文阅读'})).toHaveAttribute('aria-current', 'page')
@@ -238,7 +252,7 @@ test('综述导图从分类图展开到正文概念和文献，并返回引文�
     map.nodes.some(n => n.evidence.some(e => e.sectionId === item.id)))!
   await outline.getByRole('button', {name:another.title, exact:true}).click()
   await expect(outline.getByRole('button', {name:another.title, exact:true})).toHaveAttribute('aria-current', 'location')
-  await expect(panel).toContainText(another.title)
+  await expect.poll(()=>new URL(page.url()).searchParams.get('chapter')).toBe(another.id)
   await tabs.getByRole('button', {name:'原文阅读', exact:true}).click()
   await expect(graph).toHaveCount(0)
   await tabs.getByRole('button', {name:'综述导图', exact:true}).click()
@@ -249,6 +263,7 @@ test('综述导图从分类图展开到正文概念和文献，并返回引文�
 
 test('综述导图工具缩放、平移并适应当前分支', async ({page, request}) => {
   const {map} = await exampleSurvey(request)
+  await mockArchitectureNotes(page,hallucinationJob,{})
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(mapRoute)
   const graph = page.getByRole('region', {name:'综述导图', exact:true})
@@ -274,6 +289,7 @@ test('综述导图工具缩放、平移并适应当前分支', async ({page, req
 
 test('真实综述的根、分类和文献可独立拖动，折叠后保留位置并可重置', async ({page,request},info) => {
   const {target} = await exampleSurvey(request)
+  await mockBiasNotes(page,target)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(mapRoute+'&concept='+target.id)
   const graph = page.getByRole('region',{name:'综述导图',exact:true})
@@ -283,7 +299,6 @@ test('真实综述的根、分类和文献可独立拖动，折叠后保留位�
   const paper = cards.first()
   const neighbor = cards.nth(1)
   const edge = graph.locator('path[data-tone="0"]')
-  const panel = page.getByRole('region',{name:'概念依据'})
   await expect(paper).toBeInViewport()
   await pageFit(graph).click()
   const start = await nodeRect(neighbor)
@@ -292,7 +307,7 @@ test('真实综述的根、分类和文献可独立拖动，折叠后保留位�
   for (const node of [root,leaf,paper]) {
     await dragGraphNode(node,dx,12,edge)
     await expect(leaf).toHaveAttribute('aria-current','true')
-    await expect(panel.getByRole('list',{name:'选中文献'})).toHaveCount(0)
+    await expect(graph.locator('[data-reference-id][aria-current=true]')).toHaveCount(0)
     const stationary = await nodeRect(neighbor)
     expect(Math.abs(stationary.x-start.x)).toBeLessThan(1)
     expect(Math.abs(stationary.y-start.y)).toBeLessThan(1)
@@ -307,7 +322,8 @@ test('真实综述的根、分类和文献可独立拖动，折叠后保留位�
   await pageFit(graph).click()
   expect((await nodeRect(paper)).x).toBeCloseTo(origin.x,0)
   await paper.click()
-  await expect(panel.getByRole('list',{name:'选中文献'})).toContainText('On the Dangers of Stochastic Parrots')
+  await expect(paper).toHaveAttribute('aria-current','true')
+  await expect(paper).toContainText('On the Dangers of Stochastic Parrots')
 })
 
 test('综述导图仅显示后台处理状态，失败后可重试并读取最终导图', async ({page}, info) => {
@@ -319,6 +335,7 @@ test('综述导图仅显示后台处理状态，失败后可重试并读取最�
   const base:SurveyMap = {title:'LLM Hallucinations', nodes:[], figures:[], mode:'agent',
     status:'ready', canRefine:false}
   await mockParsedSurvey(page, hallucinationJob, base.title)
+  await mockArchitectureNotes(page,hallucinationJob,{[concept.id]:{text:'综述在这一节区分了三种表现。',sources:[source]}})
   await page.route('**/api/session', route => route.fulfill({json:{username:'test-reader',csrf:'fixture'}}))
   let reads = 0, attempts = 0
   await page.route('**' + surveyApi + '/survey-map', route => {
@@ -348,19 +365,20 @@ test('综述导图仅显示后台处理状态，失败后可重试并读取最�
   expect(attempts).toBe(0)
   await page.getByRole('alert').getByRole('button', {name:'重试', exact:true}).click()
   await graph.getByRole('button', {name:concept.label, exact:true}).click()
-  const panel = page.getByRole('region', {name:'概念依据'})
+  const panel=page.getByRole('article',{name:'架构解读'})
   await expect(provenance).toHaveText('Agent 已核对 1/1 个节点')
-  await expect(panel).toContainText('Agent 核对')
+  await expect(panel.locator('.architecture-note')).toHaveText('综述在这一节区分了三种表现。')
   await expect(panel.getByRole('blockquote')).toHaveText(source.text)
   expect(attempts).toBe(1)
 })
 
-test('最右文献栏保留图示例文并补入正文引用，点选后可核对双侧依据', async ({page,request},info) => {
+test('最右文献栏保留图示例文及正文引用，选中文献可从架构解读返回原页', async ({page,request},info) => {
   const {target} = await exampleSurvey(request)
   const {references}:ReadingCitations = await (await request.get(surveyApi+'/reading-citations')).json()
   const supplement = target.papers.find(p=>references[p.referenceId]?.number===226)
   expect(supplement, '第 8 页研究国籍偏差的文献应归入原图的 Misinformation and Biases 类别').toBeTruthy()
   const paper=supplement!
+  await mockBiasNotes(page,target)
   expect(paper.origin).toBe('supplement')
   expect(paper.evidence.page).toBe(8)
   await page.goto(mapRoute+'&concept='+target.id)
@@ -374,15 +392,11 @@ test('最右文献栏保留图示例文并补入正文引用，点选后可核�
   await expect(row.getByRole('button',{name:/展开其余/})).toHaveCount(0)
   await pageFit(page.getByRole('region',{name:'综述导图',exact:true})).click()
   await button.click()
-  const panel=page.getByRole('region',{name:'概念依据'})
-  await expect(panel.getByText('正文补充',{exact:true}).first()).toBeVisible()
-  await expect(panel.getByRole('blockquote').filter({hasText:paper.evidence.text})).toBeVisible()
-  if (paper.findings?.length) {
-    await expect(panel.getByRole('heading',{name:'被引论文依据'})).toBeVisible()
-    const finding=paper.findings[0]
-    await expect(panel.getByRole('blockquote').filter({hasText:finding.text})).toBeVisible()
-    await expect(panel.locator('a').filter({hasText:/阅读论文/}).first()).toHaveAttribute('href',finding.url)
-  }
+  const panel=page.getByRole('article',{name:'架构解读'})
+  await expect(button).toHaveAttribute('aria-current','true')
+  await expect(button).toContainText('正文补充')
+  await expect(panel.locator('.architecture-note')).toContainText('国籍偏差')
+  await expect(panel.getByRole('blockquote')).toHaveText(paper.evidence.text)
   await expect.poll(()=>new URL(page.url()).searchParams.get('paper')).toBe(paper.referenceId)
   await page.screenshot({path:info.outputPath('survey-paper-column.png')})
   const bookmark=page.url()
@@ -390,7 +404,8 @@ test('最右文献栏保留图示例文并补入正文引用，点选后可核�
   await pdfAt(page,8)
   await page.setViewportSize({width:390,height:844})
   await page.goto(bookmark)
-  await expect(panel.getByRole('list',{name:'选中文献'})).toContainText(references[paper.referenceId].title.slice(0,16))
+  await page.getByRole('button',{name:'阅读辅助',exact:true}).click()
+  await expect(panel.getByRole('blockquote')).toHaveText(paper.evidence.text)
   await page.screenshot({path:info.outputPath('survey-paper-mobile.png')})
 })
 
@@ -404,71 +419,119 @@ test('退役视图的旧书签打开指定页，保留可用的分享地址',asy
   expect(url.searchParams.has('figure')).toBe(false)
 })
 
-test('研究演进按真实书目年份定位论文，并从泳道返回引文',async({page,request},info)=>{
+async function foundationPublication(page:Page) {
+  // Reuse the parsed survey without launching a new paid snapshot build for this fixture.
+  const dataRoot=process.env.DATA_DIR || fileURLToPath(new URL('../../data/kesearch/',import.meta.url))
+  const file=join(dataRoot,'workspace',foundationJob,'survey-map-expanded.json')
+  test.skip(!existsSync(file),'本机尚未准备基础模型综述的真实分类图')
+  const stored=JSON.parse(await readFile(file,'utf8'))
+  const map:SurveyMap={...stored.map,status:'ready',mode:'extractive',canRefine:false,mapVersion:'foundation-fixture'}
+  const papers=new Map(map.nodes.flatMap(node=>node.papers.map(p=>[p.referenceId,p] as const)))
+  const word2vec=papers.get('ref-0012')!
+  expect(word2vec.title).toMatch(/word representations in vector space/i)
+  const note={headline:'用连续词袋模型学习词向量',text:'综述以这项工作说明，连续词袋模型得到的词向量也可用于后续的情感学习。',
+    quote:word2vec.evidence.text,source:word2vec.evidence}
+  await mockArchitectureNotes(page,foundationJob,{[word2vec.referenceId]:{text:note.text,sources:[note.source]}})
+  const sourceOnly=Object.fromEntries([...papers.keys()].filter(id=>id!==word2vec.referenceId).map(id=>[id,'insufficient']))
+  const prefix='**/api/jobs/'+foundationJob
+  await page.route(prefix+'/survey-map',r=>r.fulfill({json:map}))
+  await page.route(prefix+'/evolution-notes',r=>r.fulfill({json:{status:'ready',version:'foundation-test',mapVersion:map.mapVersion,
+    progress:{total:papers.size,processed:papers.size,explained:1,sourceOnly:papers.size-1},notes:{[word2vec.referenceId]:note},sourceOnly}}))
+  return map
+}
+
+async function openMappedWorkBranch(tree:Locator, map:SurveyMap, workId:string) {
+  const owner=map.nodes.find(node=>node.papers.some(p=>p.referenceId===workId))
+  expect(owner,'时间轴上的目标论文应在真实综述分类中有归属').toBeDefined()
+  const path=[owner!]
+  while (path[0].parentId) {
+    const parent=map.nodes.find(n=>n.id===path[0].parentId)
+    expect(parent).toBeDefined()
+    path.unshift(parent!)
+  }
+  for (const node of path) await tree.locator('[data-tree-branch="'+node.id+'"]').click()
+  await expect(tree.locator('.evolution-tree-root[data-focus-id="'+owner!.id+'"]')).toBeVisible()
+  return owner!
+}
+
+test('研究演进从真实综述的一级主题逐层定位论文并返回原文',async({page,request},info)=>{
   await requireParsedSurvey(request, foundationJob, '基础模型综述')
-  const response=await request.get('/api/jobs/'+foundationJob+'/research-evolution')
+  const map=await foundationPublication(page)
+  const response=await request.get('/api/jobs/'+foundationJob+'/research-evolution?classify=false')
   expect(response.ok()).toBeTruthy()
   const data=await response.json()
   const work=data.works.find((w:{title:string})=>/efficient estimation of word representations in vector space/i.test(w.title))
   expect(work.year).toBe(2013)
   expect(work.page).toBeGreaterThan(0)
   await page.goto(route+'&tab=evolution')
-  const timeline=page.getByRole('region',{name:'研究演进时间轴'})
-  await expect(timeline.getByRole('rowheader').first()).toBeVisible()
-  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)
-  expect(overflow).toBe(false)
-  const jump=timeline.getByRole('combobox',{name:'跳至发表年份'})
-  await jump.selectOption({label:'1976'})
-  const headers=timeline.getByRole('columnheader')
-  const firstYears=(await headers.allTextContents()).slice(1,4).map(label=>label.replace(/\s/g,''))
-  expect(firstYears).toEqual(['1976','1977~1985','1986'])
-  await expect(timeline.getByRole('columnheader',{name:'1976',exact:true})).toBeInViewport()
-  await expect(timeline.getByRole('button',{name:/^1976 ·/}).first()).toBeAttached()
-  await page.screenshot({path:info.outputPath('research-evolution-year-gap.png')})
-  await jump.selectOption({label:'1986'})
-  await expect(timeline.getByRole('columnheader',{name:'1986',exact:true})).toBeInViewport()
-  await jump.selectOption({label:'2013'})
-  const row=timeline.getByRole('row').filter({has:page.getByRole('rowheader',{name:data.lanes.find((g:{id:string})=>g.id===work.laneId).label,exact:false})})
-  await row.getByRole('button',{name:/^2013 ·/}).click()
-  const detail=timeline.getByRole('region',{name:'时间轴论文'})
-  const paper=detail.getByRole('button',{name:new RegExp(work.title,'i')})
-  if(await paper.count()) await paper.click()
+  const tree=page.getByRole('region',{name:'研究演进时间轴'})
+  await expect(tree.locator('[data-tree-branch]').first()).toBeVisible()
+  await expect(tree.locator('[data-year], [data-reference-id], [data-outside-scope]')).toHaveCount(0)
+  await expect(tree.getByRole('combobox')).toHaveCount(0)
+  await openMappedWorkBranch(tree,map,work.id)
+  await tree.locator('[data-choose-year="2013"]').click()
+  await expect(tree.locator('[data-choose-year="2013"]')).toHaveAttribute('aria-pressed','true')
+  const year=tree.locator('[data-year="2013"]')
+  const paper=year.locator('[data-reference-id="'+work.id+'"]')
+  if (!await paper.count()) await year.locator('[data-year-more]').click()
+  await expect(paper).toHaveAccessibleName(/\p{Script=Han}/u)
+  await expect(paper.locator('.evolution-contribution')).toContainText(/\p{Script=Han}/u)
+  await expect(paper).not.toContainText(work.title,{ignoreCase:true})
+  await paper.click()
+  const detail=tree.getByRole('region',{name:'时间轴论文'})
+  await expect(detail.getByRole('heading')).toHaveText(work.title,{ignoreCase:true})
   await expect(detail.getByRole('link',{name:'arXiv 论文页'})).toHaveAttribute('href','https://arxiv.org/abs/1301.3781')
-  await detail.getByRole('button',{name:'查看引文证据'}).click()
-  await expect(page.getByRole('list',{name:'选中论文'})).toContainText(work.title)
+  await expect(detail.locator('blockquote').first()).toBeVisible()
   await detail.getByRole('button',{name:/回到原文第/}).click()
   await pdfAt(page,work.page)
   await page.getByRole('navigation',{name:'阅读视图'}).getByRole('button',{name:'研究演进'}).click()
-  await expect(timeline.getByRole('rowheader').first()).toBeVisible()
+  await expect(tree.locator('[data-tree-branch]').first()).toBeVisible()
+  await expect(tree.locator('[data-reference-id]')).toHaveCount(0)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false)
   await page.screenshot({path:info.outputPath('research-evolution.png')})
 })
 
-test('手机研究演进可重读失败请求、浏览年份并展开论文',async({page,request},info)=>{
+test('手机研究演进可重读失败请求、点开主题与年份并查看解读',async({page,request},info)=>{
   await requireParsedSurvey(request, foundationJob, '基础模型综述')
+  const map=await foundationPublication(page)
   await page.setViewportSize({width:390,height:844})
-  let fail=true
-  await page.route('**/research-evolution',r=>{
-    if(fail) {fail=false;return r.fulfill({status:503,json:{error:'暂时无法读取书目'}})}
-    return r.continue()
+  const response=await request.get('/api/jobs/'+foundationJob+'/research-evolution?classify=false')
+  expect(response.ok()).toBeTruthy()
+  const bibliography=await response.json()
+  let retryAvailable=false
+  await page.route('**/api/jobs/'+foundationJob+'/research-evolution?*',r=>{
+    return retryAvailable ? r.fulfill({json:bibliography}) : r.fulfill({status:503,json:{error:'暂时无法读取书目'}})
   })
   await page.goto(route+'&tab=evolution')
-  await expect(page.getByRole('alert')).toContainText('暂时无法读取书目')
-  await page.getByRole('button',{name:'重试',exact:true}).click()
-  const timeline=page.getByRole('region',{name:'研究演进时间轴'})
-  await expect(timeline.getByRole('table')).toBeVisible()
-  const jump=timeline.getByRole('combobox',{name:'跳至发表年份'})
-  await jump.selectOption({label:'2020'})
-  await timeline.getByRole('button',{name:/^2020 ·/}).first().click()
-  const detail=timeline.getByRole('region',{name:'时间轴论文'})
-  await expect(detail).toBeVisible()
-  await detail.getByRole('button',{name:'关闭论文清单'}).click()
-  await expect(detail).toHaveCount(0)
+  const tree=page.getByRole('region',{name:'研究演进时间轴'})
+  await expect(tree.getByRole('alert')).toContainText('暂时无法读取书目')
+  await expect(tree.locator('[data-tree-branch], [data-reference-id], [data-choose-year]')).toHaveCount(0)
+  retryAvailable=true
+  await tree.getByRole('button',{name:'重试',exact:true}).click()
+  await expect(tree.getByRole('alert')).toHaveCount(0)
+  const workBranch=await openMappedWorkBranch(tree,map,'ref-0012')
+  const peer=tree.locator('[data-tree-peer]').first()
+  const peerId=await peer.getAttribute('data-tree-peer')
+  await peer.click()
+  await expect(tree.locator('.evolution-tree-root[data-focus-id="'+peerId+'"]')).toBeInViewport()
+  await tree.locator('[data-tree-peer="'+workBranch.id+'"]').click()
+  await expect(tree.locator('.evolution-tree-root[data-focus-id="'+workBranch.id+'"]')).toBeInViewport()
+  await expect(tree.getByRole('navigation')).toHaveCount(0)
+  await expect(tree.locator('button[data-tree-root]')).toBeVisible()
+  await tree.locator('[data-choose-year="2013"]').click()
+  const paper=tree.locator('[data-year="2013"] [data-reference-id]').first()
+  await paper.click()
+  await expect(tree).toBeVisible()
+  await expect(tree.getByRole('region',{name:'时间轴论文'})).toBeVisible()
+  await paper.click()
+  await expect(tree.getByRole('region',{name:'时间轴论文'})).toHaveCount(0)
   await page.screenshot({path:info.outputPath('research-evolution-mobile.png')})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
 })
 
 test('手机从语义节点的文献依据回到 PDF', async ({page, request}, info) => {
   const {target} = await exampleSurvey(request)
+  await mockBiasNotes(page,target)
   await page.setViewportSize({width:390, height:844})
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(mapRoute+'&concept='+target.id)
@@ -479,8 +542,9 @@ test('手机从语义节点的文献依据回到 PDF', async ({page, request}, i
   const button = graph.getByRole('group', {name:target.label+' 的关联文献',exact:true}).locator('[data-reference-id=' + JSON.stringify(paper.referenceId) + ']')
   await expect(button).toBeInViewport()
   await button.click()
-  const panel = page.getByRole('region', {name:'概念依据'})
-  const selected = panel.getByRole('list', {name:'选中文献'}).getByRole('listitem')
+  await expect(button).toHaveAttribute('aria-current','true')
+  await page.getByRole('button',{name:'阅读辅助',exact:true}).click()
+  const selected=page.getByRole('article',{name:'架构解读'}).getByRole('region',{name:'原文依据'})
   await expect(selected.getByRole('blockquote').filter({hasText:paper.evidence.text})).toBeVisible()
   await page.screenshot({path:info.outputPath('survey-map-mobile-evidence.png')})
   await selected.getByRole('button', {name:'定位第 ' + paper.evidence.page + ' 页原文'}).click()

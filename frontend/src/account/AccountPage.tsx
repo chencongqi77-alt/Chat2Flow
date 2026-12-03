@@ -16,6 +16,7 @@ const recentLimit = 5
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {dateStyle:'medium'})
 
 type Reading = {jobId:string; paperId:string | null; title:string; description?:string; openedAt:string}
+type ReadingExample = {jobId:string; paperId:string; title:string; filename:string}
 
 function dateLabel(value:string) {
   const date = new Date(value)
@@ -23,7 +24,7 @@ function dateLabel(value:string) {
 }
 
 function RecentSection<T>({id, title, action, empty, items, error, retry, render}: {
-  id:string; title:string; action:ReactNode; empty:ReactNode; items:T[] | undefined;
+  id:string; title:string; action?:ReactNode; empty:ReactNode; items:T[] | undefined;
   error?:string; retry:()=>void; render:(item:T)=>ReactNode
 }) {
   const [showAll, setShowAll] = useState(false)
@@ -44,7 +45,7 @@ function RecentSection<T>({id, title, action, empty, items, error, retry, render
 }
 
 function RecentCard({item, href, date, detail, onManage}: {
-  item:RecentItem; href:string; date:string; detail:string; onManage:(management:RecentManagement)=>void
+  item:RecentItem; href:string; date?:string; detail:string; onManage?:(management:RecentManagement)=>void
 }) {
   const {title,kind} = item
   const Icon = kind === 'workbench' ? Workflow : BookOpen
@@ -52,9 +53,9 @@ function RecentCard({item, href, date, detail, onManage}: {
     <Link href={href} className="account-recent-card" data-kind={kind}>
       <span className="account-recent-icon"><Icon size={21} aria-hidden="true"/></span>
       <h3 title={title}>{title}</h3>
-      <p>{[dateLabel(date),detail].filter(Boolean).join(' · ')}</p>
+      <p>{[date && dateLabel(date),detail].filter(Boolean).join(' · ')}</p>
     </Link>
-    <RecentMenu item={item} onManage={onManage}/>
+    {onManage && <RecentMenu item={item} onManage={onManage}/>}
   </li>
 }
 
@@ -64,6 +65,7 @@ export default function AccountPage() {
   const [management,setManagement] = useState<RecentManagement>()
   const workbenches = useApi<PersonalWorkbenchCard[]>(PERSONAL_WORKBENCHES_API)
   const reading = useApi<{items:Reading[]}>('/api/reading-history')
+  const examples = useApi<ReadingExample[]>('/api/reading-examples')
   useEffect(() => { document.title = pageTitle('个人中心') }, [])
 
   return <div className="ex-app">
@@ -75,6 +77,12 @@ export default function AccountPage() {
           <h1 id="account-title">个人中心</h1>
           <SignOut username={username}/>
         </section>
+
+        <RecentSection id="reading-examples" title="示例综述" items={examples.data} error={examples.error} retry={examples.retry}
+          empty={<p>本地尚未安装示例综述。</p>}
+          render={item => <RecentCard key={item.jobId} item={{id:item.jobId,kind:'reading',title:item.title}}
+            href={urlFor('/reader.html',{surveyId:item.paperId,job:item.jobId,from:accountUrl})}
+            detail={item.filename + ' · 可阅读'}/>}/>
 
         <RecentSection id="recent-workbenches" title="最近的工作台" items={workbenches.data} error={workbenches.error} retry={workbenches.retry}
           action={<button type="button" className="account-action account-action-primary" onClick={() => setCreating(true)}>

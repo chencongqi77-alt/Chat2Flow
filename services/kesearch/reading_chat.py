@@ -12,7 +12,7 @@ from deal_survey.server import RequestError
 from pydantic import BaseModel, ConfigDict, Field
 
 import aliyun
-from report_evidence import SurveyMaterial
+from chat_passages import ChatPassages
 
 
 MAX_IMAGE = 2 * 1024 * 1024
@@ -71,14 +71,7 @@ def _image_part(image):
 def _indexed(folder, version, signatures):
     reader = json.loads((folder / "reader.json").read_text())
     sections = {s["id"]: (s["title"], s.get("parent_id"), s.get("level")) for s in reader["sections"]}
-    try:
-        material = SurveyMaterial(folder, {})
-    except RequestError as error:
-        # A scanned upload may have no body text. Its images can still be discussed.
-        if str(error) != "这篇综述缺少可以定位的正文，请重新解析后生成报告。":
-            raise
-        material = None
-    return reader["title"], sections, material
+    return reader["title"], sections, ChatPassages(folder, reader)
 
 
 def _scope_sections(selected, sections):
@@ -134,8 +127,6 @@ def _sample(keys, count):
 
 
 def _excerpts(material, sections, body, model):
-    if material is None:
-        return {}
     selected = list(dict.fromkeys(body.sectionIds))
     scope = _scope_sections(selected, sections)
     by_section = {}
@@ -162,7 +153,7 @@ def _excerpts(material, sections, body, model):
                 terms, hints = _retrieval_query(model, question, body.history, possible)
             terms.extend(re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,}", question)[:12])
             terms.append(question[:200])
-        matches = material.search({"terms": terms, "nodes": []}, set(material.spans) - set(available)) if terms else []
+        matches = material.search(terms, set(material.spans) - set(available)) if terms else []
         recent = next((turn for turn in reversed(body.history) if turn.role == "assistant" and turn.sources), None)
         anchors = []
         if recent:
@@ -192,7 +183,7 @@ def _excerpts(material, sections, body, model):
         passage_id = f"S{len(passages)+1}"
         passages[passage_id] = {"sectionId": block["sectionId"], "sectionTitle": sections[block["sectionId"]][0],
                                           "page": block["page"], "blockIndex": block["blockIndex"], "quote": quote,
-                                          **material.context(src, quote)}
+                                          **material.context(key)}
         if key in material.tables:
             table = material.tables[key]
             passages[passage_id]["table"] = {k: table[k] for k in ("headers", "caption", "row")}

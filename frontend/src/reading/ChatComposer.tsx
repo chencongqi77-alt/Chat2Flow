@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type RefObject} from 'react'
-import {ArrowUp, AtSign, BookOpen, ChevronLeft, FileChartColumnIncreasing, ImagePlus, Plus, X} from 'lucide-react'
+import {ArrowUp, AtSign, BookOpen, ChevronLeft, ImagePlus, Plus, X} from 'lucide-react'
 import {chatLimits, imageTypes, type ChatDraft, type ChatImageDraft} from './chatApi'
 import type {Section} from './types'
 
@@ -10,7 +10,6 @@ type Props = {
   sections:Section[]; ready:boolean; blocked:boolean; waiting:boolean; error:string
   promptRef:RefObject<HTMLTextAreaElement|null>
   onSend:(draft:ChatDraft)=>Promise<boolean>
-  onReport:(topic:string)=>void
 }
 
 function readPicture(file:File):Promise<ChatImageDraft> {
@@ -32,7 +31,7 @@ function mentionAt(value:string, caret:number):Mention|null {
   return match ? {start:match.index,end:caret,query:match[1]} : null
 }
 
-export default function ChatComposer({sections,ready,blocked,waiting,error,promptRef,onSend,onReport}:Props) {
+export default function ChatComposer({sections,ready,blocked,waiting,error,promptRef,onSend}:Props) {
   const [draft,setDraft] = useState(emptyDraft)
   const [popup,setPopup] = useState<Popover>(null)
   const [query,setQuery] = useState('')
@@ -147,10 +146,6 @@ export default function ChatComposer({sections,ready,blocked,waiting,error,promp
     {popup && <div className="chat-popover" id="chat-add-content">
       {popup === 'add' ? <div className="chat-add-actions">
         <button type="button" onClick={showSections}><AtSign aria-hidden="true"/>引用章节</button>
-        <button type="button" onClick={() => {
-          setPopup(null)
-          onReport(draft.text.trim())
-        }}><FileChartColumnIncreasing aria-hidden="true"/>生成报告</button>
       </div> : <>
         {mentioned ? <p className="chat-chapter-caption">引用章节</p> : <div className="chat-chapter-search">
           <button type="button" aria-label="返回添加内容" onClick={() => {setPopup('add'); addButton.current?.focus()}}><ChevronLeft size={17}/></button>

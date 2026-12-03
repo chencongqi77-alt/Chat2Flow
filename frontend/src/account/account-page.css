@@ -157,6 +157,8 @@
 .account-card-menu-actions .account-delete-action { color: #444; }
 .account-recent-card h3 { overflow: hidden; color: var(--ex-ink); font-size: 15px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .account-recent-card p { color: var(--ex-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.account-recent[aria-labelledby="reading-examples"] .account-recent-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.account-recent[aria-labelledby="reading-examples"] h3 { white-space: normal; }
 .account-text-button { padding: 4px; border: 0; background: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .account-recent .account-see-all { justify-self: end; font-size: 13px; }
 

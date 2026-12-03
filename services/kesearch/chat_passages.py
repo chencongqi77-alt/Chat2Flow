@@ -2,11 +2,9 @@
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from math import log1p
-import json
 import re
 
 from deal_survey.reader import reference_catalogue
-from deal_survey.server import RequestError
 
 from exploration import table_passages as _table_passages
 from research_evolution import research_evolution
@@ -53,16 +51,11 @@ def _preceding_context(block, offset, quote, markdown):
     return None
 
 
-class SurveyMaterial:
-    def __init__(self, folder, survey_map):
-        reader = json.loads((folder / "reader.json").read_text())
-        self.title = reader["title"]
-        self.document_id = folder.name
+class ChatPassages:
+    def __init__(self, folder, reader):
         self.corpus = Sources(folder, reader)
-        self.references = reference_catalogue(reader)
+        references = reference_catalogue(reader)
         self.works = {work["id"]: work for work in research_evolution(folder)["works"]}
-        self.nodes = {n["id"]: n for n in survey_map.get("nodes", []) if n.get("evidence")}
-        self.headings = {sid: s["title"] for sid, s in self.corpus.sections.items()}
         self.spans = {}
         self.block_passages = defaultdict(list)
         self.tokens = {}
@@ -101,15 +94,12 @@ class SurveyMaterial:
             sid = section["id"]
             src = self.corpus.add(sid, block["page"], block["block_index"], quote, "table", reader.get("pages"))
             if src:
-                self.headings.setdefault(sid, section["title"])
                 self.tables[self._index(src, quote)] = table
                 # Bibliographies with author-year conventions often print the entire title in a cell.
-                for rid, ref in self.references.items():
+                for rid, ref in references.items():
                     title = ref.get("title") or ""
                     if len(title) > 15 and title.casefold() in quote.casefold():
                         self.corpus.cites[src][rid] = [quote]
-        if not self.spans:
-            raise RequestError(409, "这篇综述缺少可以定位的正文，请重新解析后生成报告。")
         self.passage_references = {
             key: tuple(rid for rid in self.corpus.cites.get(src, ()) if self.corpus.cited_excerpt(src, rid, quote))
             for key, (src, quote) in self.spans.items()
@@ -123,38 +113,13 @@ class SurveyMaterial:
         self.frequencies.update(self.tokens[key])
         return key
 
-    def navigation(self):
-        return {"survey": self.title, "concepts": [
-            {"id": node["id"], "label": node["label"], "parent": node.get("parentId"),
-             "relation": node.get("relation"), "sections": sorted({e["sectionId"] for e in node["evidence"]
-                                                                  if e.get("sectionId") in self.headings})}
-            for node in list(self.nodes.values())[:140]],
-            "headings": dict(list(self.headings.items())[:240])}
-
-    def search(self, question, exclude=()):
+    def search(self, terms, exclude=()):
         phrases = [re.compile(r"(?<![a-z0-9])" + re.escape(term.casefold()) + r"(?![a-z0-9])")
-                   for term in dict.fromkeys(question["terms"]) if term.strip()]
-        words = set().union(*(_terms(term) for term in question["terms"]))
+                   for term in dict.fromkeys(terms) if term.strip()]
+        words = set().union(*(_terms(term) for term in terms))
         weights = {w: log1p(len(self.spans) / (1 + self.frequencies[w])) for w in words}
-        nodes = [self.nodes[nid] for nid in question["nodes"] if nid in self.nodes]
-        hints = defaultdict(list)
-        sections = set()
-        for node in nodes:
-            for item in node["evidence"]:
-                sid = item.get("sectionId")
-                sections.add(sid)
-                if item.get("text"):
-                    hints[sid, item.get("page"), item.get("blockIndex")].append(" ".join(item["text"].split()))
-        mapped_works = {paper.get("referenceId") for node in nodes for paper in node.get("papers", [])}
-        # The timeline supplies candidate references. Only their occurrences in the same source
-        # span can influence retrieval or be attached to a card.
-        since, until = question.get("since"), question.get("until")
-        dated_query = since is not None or until is not None
-        dated = {rid for rid, work in self.works.items()
-                 if (since is None or work["year"] >= since) and (until is None or work["year"] <= until)}
-        relevant_works = {rid for rid, work in self.works.items()
-                          if rid in dated and (rid in mapped_works or
-                                               any(p.search(work["title"].casefold()) for p in phrases))}
+        named_works = {rid for rid, work in self.works.items()
+                       if any(phrase.search(work["title"].casefold()) for phrase in phrases)}
         exclude = set(exclude)
         ranks = []
         for key, (src, quote) in self.spans.items():
@@ -162,21 +127,12 @@ class SurveyMaterial:
                 continue
             block = self.corpus.text[src]
             sid = block["sectionId"]
-            locator = sid, block["page"], block["blockIndex"]
-            anchored = any(len(text) >= 35 and (text in quote or quote in text) for text in hints.get(locator, ()))
-            references = self.passage_references[key]
-            timeline_match = relevant_works.intersection(references)
-            timeline_anchor = bool(timeline_match and (dated_query or mapped_works.intersection(references)))
             score = sum(weights[w] for w in self.tokens[key] & words)
             score += sum(4 for phrase in phrases if phrase.search(quote.casefold()))
-            if not (score or anchored or timeline_anchor):
-                continue
-            score += 4 * anchored + 2 * bool(timeline_match)
-            if sid in sections:
-                score *= 1.25
-            if dated_query and dated.intersection(references):
-                score *= 1.35
-            ranks.append((score, key, sid, anchored or timeline_anchor))
+            if score:
+                if named_works.intersection(self.passage_references[key]):
+                    score += 2
+                ranks.append((score, key, sid))
         ranks.sort(key=lambda item: item[0], reverse=True)
         return self._select(ranks, exclude)
 
@@ -187,9 +143,9 @@ class SurveyMaterial:
         keys = []
         by_section = Counter()
         blocks = set()
-        for score, key, sid, anchored in ranks:
+        for score, key, sid in ranks:
             src = self.spans[key][0]
-            if (score >= threshold or anchored) and by_section[sid] < 2 and src not in blocks:
+            if score >= threshold and by_section[sid] < 2 and src not in blocks:
                 keys.append(key)
                 by_section[sid] += 1
                 blocks.add(src)
@@ -197,7 +153,7 @@ class SurveyMaterial:
                 break
         # Keep a citable remedy next to its source problem, including when the problem
         # only enters through the remaining high-scoring passages after diversification.
-        candidates = keys + [key for score, key, _, _ in ranks if score >= threshold]
+        candidates = keys + [key for score, key, _ in ranks if score >= threshold]
         selected = []
         adjacency_budget = 2
         for key in candidates:
@@ -216,42 +172,10 @@ class SurveyMaterial:
                     adjacency_budget -= 1
         return selected
 
-    def context(self, src, quote, key=None):
+    def context(self, key):
+        src, quote = self.spans[key]
         lead = self.leads.get(src)
         context = {"sourceLead": lead} if lead and not quote.startswith(lead) else {}
         if preceding := self.preceding.get(key):
             context["sourceContext"] = preceding
         return context
-
-    def passage(self, key):
-        src, quote = self.spans[key]
-        block = self.corpus.text[src]
-        excerpt = {"id": key, "heading": self.headings[block["sectionId"]], "sectionId": block["sectionId"],
-                   "page": block["page"], "blockIndex": block["blockIndex"], "text": quote,
-                   "papers": self._papers(key), **self.context(src, quote, key)}
-        if following := self.follow_ons.get(src):
-            excerpt["followingPassage"] = following
-        if prior := self.predecessors.get(src):
-            excerpt["priorPassages"] = self.block_passages[prior][:4]
-        if key in self.tables:
-            excerpt.update({k: v for k, v in self.tables[key].items() if k != "sourceRow"})
-        return excerpt
-
-    def _papers(self, key):
-        papers = []
-        for rid in self.passage_references[key]:
-            ref = self.references.get(rid, {})
-            paper = {"id": rid, "title": ref.get("title") or ref.get("entry") or rid}
-            if rid in self.works:
-                paper["year"] = self.works[rid]["year"]
-            papers.append(paper)
-        return papers
-
-    def card(self, key, claim, question_ids):
-        src, quote = self.spans[key]
-        block = self.corpus.text[src]
-        return {"documentId": self.document_id, "sectionId": block["sectionId"],
-                "sectionTitle": self.headings[block["sectionId"]], "page": block["page"],
-                "blockIndex": block["blockIndex"], "quote": quote, "claim": claim, **self.context(src, quote, key),
-                "questionIds": question_ids, "papers": self._papers(key),
-                **({"table": self.tables[key]} if key in self.tables else {})}

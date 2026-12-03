@@ -4,6 +4,7 @@ import {RoadmapTools, useRoadmapNodes, type RoadmapViewport} from './RoadmapCame
 import type {ReferenceSource} from './reference'
 import {originLabel, paperOrigin, surveyPaperDetails, type SurveyMap, type SurveyNode} from './surveyMap'
 import {paperNodeKey} from '../graphInteractions'
+import {graphTone} from './surveyGraphTone'
 import './citation-roadmap.css'
 
 type Props = {
@@ -14,9 +15,6 @@ type Props = {
   paperId?:string
   onSelect:(node:SurveyNode|undefined,paperId?:string)=>void
 }
-
-const toneCount = 5
-const tones = Array.from({length:toneCount}, (_, index) => index)
 
 type NodeLayout = ReturnType<typeof useRoadmapNodes>
 type Anchor = {key:string; left:number; right:number; middleY:number}
@@ -69,15 +67,15 @@ function Connections({expanded,map,selectedId,offsets}:{
     return () => observer.disconnect()
   },[expanded,map,selectedId])
 
-  const paths = tones.map(() => '')
+  const paths = new Map<number,string>()
   for (const {source,target,tone} of connections) {
     const from = offsets.get(source.key), to = offsets.get(target.key)
     const x1 = source.right+(from?.x ?? 0), x2 = target.left+(to?.x ?? 0)
     const y1 = source.middleY+(from?.y ?? 0), y2 = target.middleY+(to?.y ?? 0)
-    paths[tone] += `M ${x1} ${y1} H ${(x1+x2)/2} V ${y2} H ${x2} `
+    paths.set(tone,(paths.get(tone) ?? '')+`M ${x1} ${y1} H ${(x1+x2)/2} V ${y2} H ${x2} `)
   }
   return <svg ref={svg} className="roadmap-connectors" aria-hidden="true">
-    {tones.map(tone => <path key={tone} data-tone={tone} d={paths[tone]}/>)}
+    {Array.from(paths,([tone,d]) => <path key={tone} {...graphTone(tone)} d={d}/>)}
   </svg>
 }
 
@@ -127,7 +125,7 @@ function reveal(host:HTMLElement, camera:RoadmapViewport|null, {id,children,cent
 
 function PaperColumn({node,references,paperId,onSelect,tone,nodeProps}:Pick<Props,'references'|'paperId'|'onSelect'> & {node:SurveyNode; tone?:number; nodeProps:NodeLayout['nodeProps']}) {
   return <div role="group" aria-label={node.label+' 的关联文献'} data-paper-group={node.id}
-    className="roadmap-paper-column" data-tone={tone}>
+    className="roadmap-paper-column" {...graphTone(tone)}>
     {node.papers.map(paper=>{
       const {number,title} = surveyPaperDetails(paper,references?.[paper.referenceId])
       const label = paper.methodLabel || title
@@ -222,17 +220,17 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
   const paperLeaf = selected && expanded.has(selected.id) && !children.has(selected.id) && selected.papers.length ? selected : undefined
   let topBranch = paperLeaf
   while (topBranch?.parentId) topBranch = byId.get(topBranch.parentId)
-  const paperTone = topBranch ? roots.indexOf(topBranch) % toneCount : 0
+  const paperTone = topBranch ? roots.indexOf(topBranch) : 0
 
-  function branch(node:SurveyNode,tone?:number) {
+  function branch(node:SurveyNode,tone:number,depth:number) {
     const next = children.get(node.id) ?? []
     const open = next.length ? expanded.has(node.id) : node.papers.length ? paperLeaf?.id === node.id : undefined
     const Disclosure = open ? ChevronDown : ChevronRight
     const description = [node.relation,originLabel(node)]
     if (next.length) description.push(next.length+' 个子概念')
     if (node.papers.length) description.push(node.papers.length+' 篇代表文献')
-    return <li key={node.id} className="roadmap-branch" data-tone={tone}>
-      <button type="button" className="roadmap-node" {...nodeProps('concept:'+node.id)} data-concept={node.id} data-parent={node.parentId ?? ''}
+    return <li key={node.id} className="roadmap-branch" {...graphTone(tone)}>
+      <button type="button" className="roadmap-node survey-graph-card" data-level="branch" data-depth={depth} {...nodeProps('concept:'+node.id)} data-concept={node.id} data-parent={node.parentId ?? ''}
         data-origin={node.origin} title={node.label} aria-label={node.label} aria-current={selectedId === node.id || undefined}
         aria-expanded={open} aria-description={description.filter(Boolean).join(' · ')}
         onClick={() => select(node,open)}>
@@ -244,7 +242,7 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
         {open !== undefined && <Disclosure className="roadmap-disclosure" size={14} aria-hidden="true"/>}
       </button>
       {open && next.length > 0 && <ul className="roadmap-children" aria-label={node.label+' 的分支与文献'}>
-        {next.map(child => branch(child))}
+        {next.map(child => branch(child,tone,depth+1))}
         {node.papers.length > 0 && <li><PaperColumn nodeProps={nodeProps} node={node}
           references={references} paperId={selectedId === node.id ? paperId : undefined} onSelect={onSelect}/></li>}
       </ul>}
@@ -253,16 +251,16 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
 
   if (!roots.length) return <section className="knowledge-empty" aria-label="综述导图"><p role="status">当前可定位的原文还不足以构建概念分支。</p></section>
   return <div className="roadmap-frame">
-    <section className="citation-roadmap" aria-label="综述导图" tabIndex={0} ref={host} {...events}>
+    <section className="citation-roadmap survey-graph-surface survey-graph-theme" aria-label="综述导图" tabIndex={0} ref={host} {...events}>
       <div className="roadmap-canvas">
         <Connections offsets={offsets} expanded={expanded} map={map} selectedId={selectedId}/>
         <div className="roadmap-taxonomy">
-        <button type="button" className="roadmap-title" {...nodeProps('root')} title={map.rootLabel || documentTitle} aria-label="导图概览" aria-description={rootLabel} onClick={() => onSelect(undefined)}>
+        <button type="button" className="roadmap-title survey-graph-card" data-level="root" data-depth="0" {...nodeProps('root')} title={map.rootLabel || documentTitle} aria-label="导图概览" aria-description={rootLabel} onClick={() => onSelect(undefined)}>
           <span><BookOpen size={13} aria-hidden="true"/>综述主题</span>
           <strong>{rootLabel}</strong>
         </button>
         <ul className="roadmap-children roadmap-roots" aria-label="研究分支">
-          {roots.map((node,index) => branch(node,index % toneCount))}
+          {roots.map((node,index) => branch(node,index,1))}
         </ul>
         </div>
         {paperLeaf && <PaperColumn nodeProps={nodeProps} node={paperLeaf} tone={paperTone} references={references} paperId={paperId} onSelect={onSelect}/>}

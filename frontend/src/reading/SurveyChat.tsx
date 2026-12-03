@@ -1,20 +1,19 @@
-import {lazy, Suspense, useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {ArrowLeft, AtSign, ChevronDown, LocateFixed, MessageSquarePlus, Sparkles} from 'lucide-react'
 import {ApiError, newRequestId} from '../api'
 import {platformUser} from '../account/session'
 import {useApi} from '../useApi'
 import ChatComposer from './ChatComposer'
 import {briefLabel, hasPendingReply, postChat, readChat, type Chat, type ChatDraft, type ChatMessage, type ChatSummary} from './chatApi'
-import type {SourceProps} from './TopicReport'
 import type {Section} from './types'
 import './survey-chat.css'
 
 const date = new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
 const initialHistorySize = 3
-const ReportPanel = lazy(() => import('./ReportPanel'))
 
-type Props = SourceProps & {
-  jobId:string; ready:boolean; sections:Section[]; suggestedTopic?:string
+export type SurveyChatProps = {
+  jobId:string; ready:boolean; sections:Section[]
+  onLocate:(page:number,blockIndex?:number,sectionId?:string)=>void
 }
 type Thread = {id:string; initial?:Chat}
 type ThreadRead = {thread:Thread; chat?:Chat; error?:string}
@@ -47,7 +46,7 @@ function HistoryList({path,revision,disabled,onOpen}:{
 }
 
 function ChatReply({message,sourceCurrent,onLocate}:{
-  message:ChatMessage; sourceCurrent:boolean; onLocate:Props['onLocate']
+  message:ChatMessage; sourceCurrent:boolean; onLocate:SurveyChatProps['onLocate']
 }) {
   const sources = useRef<HTMLDivElement>(null)
   if (message.status === 'queued' || message.status === 'running') return <p className="chat-hint" role="status">正在整理回复…</p>
@@ -82,7 +81,7 @@ function ChatReply({message,sourceCurrent,onLocate}:{
 }
 
 function Conversation({chat,sections,onLocate}:{
-  chat:Chat; sections:Section[]; onLocate:Props['onLocate']
+  chat:Chat; sections:Section[]; onLocate:SurveyChatProps['onLocate']
 }) {
   return <>
     {!chat.sourceCurrent && <p className="chat-hint">这段对话使用的综述版本已更新。</p>}
@@ -106,7 +105,7 @@ function Conversation({chat,sections,onLocate}:{
   </>
 }
 
-export default function SurveyChat({jobId,ready,sections,suggestedTopic,onLocate,references}:Props) {
+export default function SurveyChat({jobId,ready,sections,onLocate}:SurveyChatProps) {
   const username = platformUser()
   const path = '/api/jobs/'+encodeURIComponent(jobId)+'/chats'
   const [thread,setThread] = useState<Thread>()
@@ -116,7 +115,6 @@ export default function SurveyChat({jobId,ready,sections,suggestedTopic,onLocate
   const [draftKey,setDraftKey] = useState(0)
   const [sending,setSending] = useState(false)
   const [sendError,setSendError] = useState('')
-  const [reportTopic,setReportTopic] = useState<string|null>(null)
   const request = useRef<AbortController>(null)
   const lastAttempt = useRef<{id:string; threadId?:string; draft:ChatDraft}>(undefined)
   const scroll = useRef<HTMLDivElement>(null)
@@ -194,8 +192,7 @@ export default function SurveyChat({jobId,ready,sections,suggestedTopic,onLocate
     }
   }
 
-  return <>
-  <div className="survey-chat" hidden={reportTopic !== null}>
+  return <div className="survey-chat">
     <header className="chat-header">
       {thread && <button className="chat-icon-button" type="button" aria-label="聊天记录" title="聊天记录" disabled={sending}
         onClick={()=>openThread()}><ArrowLeft size={18} aria-hidden="true"/></button>}
@@ -212,12 +209,6 @@ export default function SurveyChat({jobId,ready,sections,suggestedTopic,onLocate
       </> : <HistoryList path={path} revision={revision} disabled={sending} onOpen={openThread}/>}
     </div>
     <ChatComposer key={draftKey} promptRef={prompt} sections={sections} ready={ready}
-      blocked={!canContinue || !threadReady || sending || waiting} waiting={sending || waiting} error={sendError} onSend={send}
-      onReport={topic => setReportTopic(topic || suggestedTopic || '')}/>
+      blocked={!canContinue || !threadReady || sending || waiting} waiting={sending || waiting} error={sendError} onSend={send}/>
   </div>
-  {reportTopic !== null && <Suspense fallback={<p className="knowledge-empty" role="status">正在打开报告…</p>}>
-    <ReportPanel jobId={jobId} ready={ready} initialTopic={reportTopic} onLocate={onLocate} references={references}
-      onBack={() => {setReportTopic(null); requestAnimationFrame(()=>prompt.current?.focus())}}/>
-  </Suspense>}
-  </>
 }

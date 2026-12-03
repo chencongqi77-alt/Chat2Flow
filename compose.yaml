@@ -18,8 +18,8 @@ services:
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-java_cam}
       MYSQL_USER: ${MYSQL_USER:-java_cam}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Initialize .env first}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Initialize .env first}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Start with scripts/dev.sh up}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Start with scripts/dev.sh up}
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
     volumes:
@@ -44,7 +44,6 @@ services:
       ALIYUN_BASE_URL: ${ALIYUN_BASE_URL:-}
       ALIYUN_API_KEY: ${ALIYUN_API_KEY:-}
       ALIYUN_MODEL: ${ALIYUN_MODEL:-qwen3.5-flash}
-      ALIYUN_REPORT_MODEL: ${ALIYUN_REPORT_MODEL:-}
       ALIYUN_TRANSLATION_MODEL: ${ALIYUN_TRANSLATION_MODEL:-}
       ALIYUN_FIGURE_MODEL: ${ALIYUN_FIGURE_MODEL-qwen3.5-flash}
     build:

@@ -28,15 +28,18 @@ export type SurveyNode = {
   origin:'author'|'inferred'
   verifiedByAgent?:boolean
   evidence:SurveyEvidence[]
+  originEvidence?:SurveyEvidence[]
   papers:SurveyPaper[]
 }
 
 export type SurveyMap = {
   title:string
+  mapVersion?:string
   rootLabel?:string
   structure?:'author-figure'|'synthesized'
   nodes:SurveyNode[]
   figures:SurveyEvidence[]
+  originEvidence?:SurveyEvidence[]
   mode:'extractive'|'agent'
   canRefine:boolean
   status:'ready'|'building'|'failed'
