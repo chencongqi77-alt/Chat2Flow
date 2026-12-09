@@ -6,12 +6,13 @@ import {getJson} from '../../api'
 import {platformUser} from '../../account/session'
 import type {Job,Section} from '../types'
 import {blank,clipsOf,crop,heading,indexPath,linksOf,loadNote,noteUrl,paragraph,saveNote,titleFor,
-  type Body,type Clip,type Color,type Mode,type NoteItem,type PdfHost,type Snapshot} from './notebook'
+  type Body,type Clip,type Color,type Mode,type NoteEntry,type NoteItem,type PdfHost,type Snapshot} from './notebook'
 import {makeEditor,insertClip,findClip} from './editor'
 import PdfMarks,{Palette} from './PdfMarks'
 import './notes.css'
 
 type Props={host:PdfHost;job:Job;sections:Section[];active:boolean;shown:boolean;cropMode:boolean;
+  entry?:NoteEntry|null;onEntry?:(entry:NoteEntry,ok:boolean)=>void;
   marksVisible:boolean;showMarks:()=>void;
   stopCrop:()=>void;openNotes:(focus:boolean)=>void;openPdf:()=>void}
 type Popup={x:number;y:number;type:'format'|'options'|'export'|'insert'|'clip'|'wiki'|'links'|'ink';clip?:Clip;term?:string;from?:number;to?:number}
@@ -37,6 +38,8 @@ export default function Notebook(props:Props){
   const [busy,setBusy]=useState(false)
   const timer=useRef<number>(0),flashTimer=useRef<number>(0)
   const current=useRef(props)
+  const [readyEditor,setReadyEditor]=useState<Editor|null>(null)
+  const inserted=useRef<NoteEntry|null>(null)
   const schedule=useRef<()=>void>(()=>{})
   const saveNow=useRef<()=>Promise<boolean>>(async()=>false)
   useEffect(()=>{current.current=props})
@@ -146,7 +149,7 @@ export default function Notebook(props:Props){
       highlights.current=body.highlights??[]
       editor=makeEditor(mount.current,body.doc,host,{onUpdate:update,state,goto:locate,wiki,
         edit:(clip,r)=>setPopup({type:'clip',clip,x:r.right-186,y:r.bottom})})
-      ed.current=editor;setClips(clipsOf(body.doc));setFailed(false)
+      ed.current=editor;setReadyEditor(editor);setClips(clipsOf(body.doc));setFailed(false)
       setStatus(snapshot.revision?'已保存':'自动保存')
       if(recovered){notify('已恢复此窗口的未保存草稿');schedule.current()}
       const anchor=new URL(location.href).searchParams.get('block')
@@ -159,6 +162,30 @@ export default function Notebook(props:Props){
       editor?.destroy();ed.current=null
     }
   },[job.id,title,host,notify,reveal,retry,wiki])
+
+  useEffect(()=>{
+    const e=readyEditor,item=props.entry
+    if(!item||inserted.current===item)return
+    if(!e||e.isDestroyed||e!==ed.current){
+      if(failed)props.onEntry?.(item,false)
+      return
+    }
+    const blocks=[heading(item.title),paragraph(item.text),paragraph('原文 · 第 '+item.sourcePage+' 页')]
+    const f=item.figure
+    if(f?.box){
+      const size=host.viewer.documents.getPage(f.page-1,host.id)?.size
+      if(size){
+        const [l,t,r,b]=f.box
+        blocks.push({type:'excerpt',attrs:{id:'ar-'+crypto.getRandomValues(new Uint32Array(2)).join('-'),area:true,color:'yellow',
+          text:f.caption,parts:[{page:f.page,boxes:[{x:l*size.width/1000,y:t*size.height/1000,width:(r-l)*size.width/1000,height:(b-t)*size.height/1000}]}]}})
+      }
+    }
+    if(f)blocks.push(paragraph((f.kind==='table'?'表 ':'图 ')+f.number+' · 第 '+f.page+' 页　'+f.caption))
+    inserted.current=item
+    if(e.commands.insertContentAt(e.state.doc.content.size,blocks,{updateSelection:true})){
+      void saveNow.current().then(ok=>props.onEntry?.(item,ok))
+    }else props.onEntry?.(item,false)
+  },[readyEditor,props.entry,props.onEntry,host,failed])
 
   useEffect(()=>{
     if(!popup)return

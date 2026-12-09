@@ -1,6 +1,6 @@
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {PanelLeftClose, PanelLeftOpen, Scan, Columns2, Columns3, Eye, EyeOff} from 'lucide-react'
-import type {PdfHost} from './notes/notebook'
+import type {NoteEntry,NoteProgress,PdfHost} from './notes/notebook'
 import {bindPaneSplitters} from '../paneSplitters'
 import type {ReadingResponse} from './ArchitectureReading'
 import type {Job, Section} from './types'
@@ -12,6 +12,7 @@ import {useEvolutionSnapshot} from './useEvolutionSnapshot'
 import {useSurveyMap} from './useSurveyMap'
 import {surveyPaperDetails, type SurveyEvidence, type SurveyMap, type SurveyNode} from './surveyMap'
 import './knowledge.css'
+import {withPrintedSections} from './architectureSections'
 
 const DocumentPdf=lazy(()=>import('./DocumentPdf'))
 const Notebook=lazy(()=>import('./notes/NotePanel'))
@@ -41,6 +42,15 @@ function mapStatus(map:SurveyMap) {
 
 export default function Knowledge({job}:{job:Job}) {
   const [noteCache]=useState(()=>new Map<string,ReadingResponse>())
+  const [previewNode,setPreviewNode]=useState<string|null>(null)
+  const [guideNames,setGuideNames]=useState<Record<string,string>>({})
+  const [noteEntry,setNoteEntry]=useState<NoteEntry|null>(null)
+  const [noteProgress,setNoteProgress]=useState<NoteProgress>({})
+  const entryConsumed=useCallback((entry:NoteEntry,ok:boolean)=>{
+    setNoteProgress(values=>({...values,[entry.key]:ok?'saved':'failed'}))
+    setNoteEntry(current=>current===entry?null:current)
+  },[])
+  useEffect(()=>{if(!noteEntry)return;const t=setTimeout(()=>entryConsumed(noteEntry,false),30000);return ()=>clearTimeout(t)},[noteEntry,entryConsumed])
   const [tab,setTab]=useState<Tab>(readTab)
   const [pdfVisited,setPdfVisited]=useState(tab==='pdf')
   const [{page,sectionId},setPosition]=useState(()=>({
@@ -59,7 +69,8 @@ export default function Knowledge({job}:{job:Job}) {
   const [browseChapter,setBrowseChapter]=useState(Boolean(graphSectionId && !conceptId && !mapPaper))
   const architectureView=tab!=='pdf'
   const survey=useSurveyMap(job.id, architectureView && job.has_reader)
-  const map=survey.map?.status==='ready' && !survey.error ? survey.map : undefined
+  const rawMap=survey.map?.status==='ready' && !survey.error ? survey.map : undefined
+  const map=useMemo(()=>tab==='references'?withPrintedSections(rawMap,outline?.sections):rawMap,[rawMap,outline?.sections,tab])
   const showEvolution=tab==='evolution' && job.has_reader && !!map
   const evolution=useResearchEvolution(job.id,showEvolution,map)
   const notes=useEvolutionSnapshot(job.id,showEvolution,map?.mapVersion)
@@ -82,11 +93,11 @@ export default function Knowledge({job}:{job:Job}) {
       setGraphSectionId(null)
       setBrowseChapter(false)
     }
-    if (conceptId && !namedConcept) {
+    if (conceptId && !namedConcept && (outline || !conceptId.startsWith('ar-section:'))) {
       setConceptId(owners?.[0]?.id ?? null)
       if (!owners?.length) setGraphSectionId(null)
     }
-  },[architectureView,map,mapPaper,owners,conceptId,namedConcept])
+  },[architectureView,map,mapPaper,owners,conceptId,namedConcept,outline])
   const [outlineError,setOutlineError]=useState('')
   const [retry,setRetry]=useState(0)
   const [outlineOpen,setOutlineOpen]=useState(true)
@@ -113,7 +124,7 @@ export default function Knowledge({job}:{job:Job}) {
     return bindPaneSplitters(workspace,{
       left:{element:leftHandle.current,paneId:'knowledge-outline',label:'文章目录'},
       right:{element:rightHandle.current,paneId:'knowledge-inspector',label:'阅读辅助'},
-    },writing?'chat2flow.notes.widths.'+(focused?'focus':'normal'):'java-cam.deal-survey.panel-widths.v1',widths=>{
+    },writing?'chat2flow.notes.widths.'+(focused?'focus':'normal'):architectureView?'chat2flow.architecture.widths.v1':'java-cam.deal-survey.panel-widths.v1',widths=>{
       if(widths) {
         workspace.style.setProperty('--outline-width',widths.left+'px')
         workspace.style.setProperty('--inspector-width',widths.right+'px')
@@ -122,7 +133,7 @@ export default function Knowledge({job}:{job:Job}) {
         workspace.style.removeProperty('--inspector-width')
       }
     })
-  },[outlineOpen,inspectorOpen,writing,focused])
+  },[outlineOpen,inspectorOpen,writing,focused,architectureView])
   const citations=useReadingCitations(job, aliases)
   const blocks=citations.data?.blocks
   const blocksByPage=useMemo(()=>{
@@ -212,6 +223,12 @@ export default function Knowledge({job}:{job:Job}) {
     }
     if(url.href!==location.href) history.replaceState(history.state,'',url)
   },[page,activeSection,sections,tab,architectureView,graphSectionId,conceptId,mapPaper,map,focusId,readingFocus,assistance])
+  function appendNote(entry:NoteEntry) {
+    if(noteEntry)return
+    setNoteEntry(entry)
+    setNoteProgress(v=>({...v,[entry.key]:'saving'}))
+    setPdfVisited(true)
+  }
   function selectTab(next:Tab) {
     setCropMode(false)
     if(next!==tab) {
@@ -254,6 +271,7 @@ export default function Knowledge({job}:{job:Job}) {
     goToPdf(quote.page,block?.sectionId ?? section?.id ?? panelSection?.id ?? null,block?.box)
   }
   function selectConcept(node?:SurveyNode, paperId?:string, focus?:string) {
+    setPreviewNode(null)
     const evidence=node?.papers.find(p=>p.referenceId===paperId)?.evidence
       ?? node?.evidence.find(e=>e.kind==='text') ?? node?.evidence[0]
     setGraphSectionId(evidence?.sectionId ?? null)
@@ -262,7 +280,8 @@ export default function Knowledge({job}:{job:Job}) {
     setFocusId(paperId && focus!==node?.id ? focus ?? null : null)
     setMapPaper(paperId)
   }
-  function locateMapEvidence(e:SurveyEvidence) {
+  function locateMapEvidence(e:SurveyEvidence,box?:PageBox) {
+    if(box){goToPdf(e.page,e.sectionId||null,box);return}
     locate(e.page,e.blockIndex ?? undefined,e.sectionId)
   }
   function readSectionAt(physicalPage:number,x:number,y:number,input:'tap'|'scroll') {
@@ -300,10 +319,14 @@ export default function Knowledge({job}:{job:Job}) {
       : concept?.label || map.rootLabel || map.title || '综述概览'
     return <Suspense fallback={<p role="status">正在打开架构解读…</p>}>
       <ArchitectureReading cache={noteCache} jobId={job.id} map={map} title={title} node={concept} paperId={selectedPaper?.referenceId}
-        onLocate={locateMapEvidence}/>
+        onChapter={browseChapter?undefined:setGraphSectionId}
+        onLocate={locateMapEvidence} onPreview={setPreviewNode} onNames={setGuideNames}
+        onChoose={(id,ref)=>{if(!id){selectConcept(undefined);return}const next=map.nodes.find(n=>n.id===id);if(next)selectConcept(next,ref);else if(id.startsWith('ar-section:')){const s=sections.find(s=>'ar-section:'+s.id===id);if(s?.page)goToPdf(s.page,s.id)}}}
+        onOpenNotes={()=>{goToPdf(page,sectionId);openNotes(true)}}
+        noteProgress={noteProgress} onNote={appendNote}/>
     </Suspense>
   }
-  return <div className="knowledge" data-mobile={mobile} data-outline-open={outlineOpen} data-inspector-open={inspectorOpen} data-writing={writing} data-focused={focused}>
+  return <div className="knowledge" data-mobile={mobile} data-architecture={architectureView && assistance==='citations'} data-outline-open={outlineOpen} data-inspector-open={inspectorOpen} data-writing={writing} data-focused={focused}>
     <div className="knowledge-mobile"><button aria-current={mobile==='outline' || undefined} onClick={()=>setMobile('outline')}>文章目录</button><button aria-current={mobile==='body' || undefined} onClick={()=>setMobile('body')}>阅读区</button><button aria-current={mobile==='evidence' || undefined} onClick={()=>setMobile('evidence')}>阅读辅助</button></div>
     <div className="knowledge-grid" ref={grid}>
       <aside className="knowledge-outline" id="knowledge-outline"><div className="knowledge-heading"><h2>文章目录</h2><button type="button" aria-label={outlineOpen?'收起文章目录':'展开文章目录'} title={outlineOpen?'收起文章目录':'展开文章目录'} aria-expanded={outlineOpen} aria-controls="knowledge-chapters" onClick={()=>setOutlineOpen(!outlineOpen)}><OutlineIcon size={17}/></button></div>
@@ -337,13 +360,13 @@ export default function Knowledge({job}:{job:Job}) {
              <button onClick={citations.retry}>重新读取书目</button></div>}
            {browseChapter && graphSectionId && !concept && <div className="survey-map-notice" role="status">本节尚无可定位的概念。
              {panelSection?.page && <button onClick={()=>locate(panelSection.page!,undefined,panelSection.id)}>阅读本节原文</button>}</div>}
-           <CitationRoadmap title={map.title} map={map} references={citations.data?.references}
-             selectedId={concept?.id} paperId={mapPaper} onSelect={selectConcept}/>
+           <CitationRoadmap title={map.title} map={map} names={assistance==='citations'?guideNames:undefined} references={citations.data?.references}
+             selectedId={concept?.id} paperId={mapPaper} previewNode={previewNode} onSelect={selectConcept}/>
          </>}
         </Suspense>}
       </section>
       <ReadingAssistance jobId={job.id} active={assistance} onSelect={id=>{stopCrop();setAssistance(id)}} showingArchitecture={architectureView}
-        notebook={host&&job.has_reader?<Suspense fallback={waiting}><Notebook host={host} job={job} sections={sections} active={tab==='pdf'}
+        notebook={host&&job.has_reader?<Suspense fallback={waiting}><Notebook host={host} job={job} sections={sections} active={tab==='pdf'} entry={noteEntry} onEntry={entryConsumed}
           shown={writing} marksVisible={marksVisible} showMarks={()=>setMarksVisible(true)}
           cropMode={cropMode} stopCrop={stopCrop} openNotes={openNotes} openPdf={()=>setMobile('body')}/></Suspense>:waiting}
         chatProps={{ready:job.has_reader, sections,

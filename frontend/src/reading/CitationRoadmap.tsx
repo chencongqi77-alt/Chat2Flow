@@ -10,8 +10,10 @@ import './citation-roadmap.css'
 type Props = {
   title:string
   map:SurveyMap
+  names?:Record<string,string>
   references?:Record<string,ReferenceSource>
   selectedId?:string|null
+  previewNode?:string|null
   paperId?:string
   onSelect:(node:SurveyNode|undefined,paperId?:string)=>void
 }
@@ -20,8 +22,8 @@ type NodeLayout = ReturnType<typeof useRoadmapNodes>
 type Anchor = {key:string; left:number; right:number; middleY:number}
 type Connection = {source:Anchor; target:Anchor; tone:number}
 
-function Connections({expanded,map,selectedId,offsets}:{
-  expanded:Set<string>; map:SurveyMap; selectedId?:string|null; offsets:NodeLayout['offsets']
+function Connections({expanded,map,selectedId,offsets,previewNode,activeKey}:{
+  expanded:Set<string>; map:SurveyMap; selectedId?:string|null; offsets:NodeLayout['offsets'];previewNode?:string|null;activeKey:string
 }) {
   const [connections,setConnections] = useState<Connection[]>([])
   const currentOffset = useEffectEvent((key:string) => offsets.get(key))
@@ -68,14 +70,25 @@ function Connections({expanded,map,selectedId,offsets}:{
   },[expanded,map,selectedId])
 
   const paths = new Map<number,string>()
+  const anchors=new Map<string,Anchor>()
   for (const {source,target,tone} of connections) {
+    anchors.set(source.key,source);anchors.set(target.key,target)
     const from = offsets.get(source.key), to = offsets.get(target.key)
     const x1 = source.right+(from?.x ?? 0), x2 = target.left+(to?.x ?? 0)
     const y1 = source.middleY+(from?.y ?? 0), y2 = target.middleY+(to?.y ?? 0)
     paths.set(tone,(paths.get(tone) ?? '')+`M ${x1} ${y1} H ${(x1+x2)/2} V ${y2} H ${x2} `)
   }
+  let guide=''
+  const a=anchors.get(activeKey),b=previewNode&&anchors.get(previewNode)
+  if(a&&b&&a!==b){
+    const oa=offsets.get(a.key),ob=offsets.get(b.key)
+    const ax=a.right+(oa?.x??0),ay=a.middleY+(oa?.y??0),bx=(a.left===b.left?b.right:b.left)+(ob?.x??0),by=b.middleY+(ob?.y??0)
+    const mid=a.left===b.left?Math.max(ax,bx)+32:(ax+bx)/2
+    guide=`M ${ax} ${ay} C ${mid} ${ay} ${mid} ${by} ${bx} ${by}`
+  }
   return <svg ref={svg} className="roadmap-connectors" aria-hidden="true">
     {Array.from(paths,([tone,d]) => <path key={tone} {...graphTone(tone)} d={d}/>)}
+    {guide&&<path className="ar-guide" d={guide}/>}
   </svg>
 }
 
@@ -144,7 +157,7 @@ function PaperColumn({node,references,paperId,onSelect,tone,nodeProps}:Pick<Prop
   </div>
 }
 
-export default function CitationRoadmap({title,map,references,selectedId,paperId,onSelect}:Props) {
+export default function CitationRoadmap({title,map,references,selectedId,paperId,onSelect,previewNode,names}:Props) {
   const {events,nodeProps,offsets,resetPositions} = useRoadmapNodes()
   const {byId,children} = useMemo(() => {
     const byId = new Map<string,SurveyNode>(), children = new Map<string|null,SurveyNode[]>()
@@ -161,6 +174,11 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
   const rootLabel = map.rootLabel || documentTitle
   const [expanded,setExpanded] = useState<Set<string>>(() => new Set())
   const host = useRef<HTMLElement>(null)
+  useLayoutEffect(()=>{
+    if(!previewNode)return
+    const el=host.current?.querySelector<HTMLElement>('[data-graph-node="'+CSS.escape(previewNode)+'"]')
+    el?.classList.add('ar-linked');return ()=>el?.classList.remove('ar-linked')
+  },[previewNode])
   const camera = useRef<RoadmapViewport>(null)
   const clicked = useRef<string|null>(null)
   const navigation = useRef<Navigation|null>(null)
@@ -234,8 +252,9 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
         data-origin={node.origin} title={node.label} aria-label={node.label} aria-current={selectedId === node.id || undefined}
         aria-expanded={open} aria-description={description.filter(Boolean).join(' · ')}
         onClick={() => select(node,open)}>
-        <strong>{node.label}</strong>
-        <span className="roadmap-meta">
+        <strong>{names?.['concept:'+node.id]||node.label}</strong>
+        {names?.['concept:'+node.id]&&<span className="ar-map-original">{node.label.split(/\.\s+[A-Z][a-z]+\s/)[0]}</span>}
+        <span className="roadmap-meta" hidden={!!names?.['concept:'+node.id]}>
           {next.length > 0 && <span title={next.length+' 个子概念'}><GitFork size={11} aria-hidden="true"/>{next.length}</span>}
           {node.papers.length > 0 && <span title={node.papers.length+' 篇代表文献'}><BookOpen size={11} aria-hidden="true"/>{node.papers.length}</span>}
         </span>
@@ -253,11 +272,11 @@ export default function CitationRoadmap({title,map,references,selectedId,paperId
   return <div className="roadmap-frame">
     <section className="citation-roadmap survey-graph-surface survey-graph-theme" aria-label="综述导图" tabIndex={0} ref={host} {...events}>
       <div className="roadmap-canvas">
-        <Connections offsets={offsets} expanded={expanded} map={map} selectedId={selectedId}/>
+        <Connections offsets={offsets} expanded={expanded} map={map} selectedId={selectedId} previewNode={previewNode} activeKey={paperId&&selectedId?paperNodeKey(selectedId,paperId):selectedId?'concept:'+selectedId:'root'}/>
         <div className="roadmap-taxonomy">
         <button type="button" className="roadmap-title survey-graph-card" data-level="root" data-depth="0" {...nodeProps('root')} title={map.rootLabel || documentTitle} aria-label="导图概览" aria-description={rootLabel} onClick={() => onSelect(undefined)}>
           <span><BookOpen size={13} aria-hidden="true"/>综述主题</span>
-          <strong>{rootLabel}</strong>
+          <strong>{names?.root||rootLabel}</strong>
         </button>
         <ul className="roadmap-children roadmap-roots" aria-label="研究分支">
           {roots.map((node,index) => branch(node,index,1))}

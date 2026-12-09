@@ -28,6 +28,9 @@ from reader_outline import reading_outline
 from reading_citations import reading_citations
 from reading_chat import chat, ChatRequest
 from architecture_reading import architecture_reading
+from architecture_panel import present as architecture_panel
+from architecture_guide import reviewed, section_survey
+from architecture_v1 import generate_v1
 from research_evolution import research_evolution
 from survey_map_jobs import SurveyMapJobs
 from workbench_classification import (
@@ -265,10 +268,18 @@ def survey_map(job_id: str, request: Request):
 
 
 @app.post("/api/jobs/{job_id}/architecture-reading")
-def architecture(job_id: str, request: Request, concept: str | None = None, paper: str | None = None):
+def architecture(job_id: str, request: Request, concept: str | None = None, paper: str | None = None, explain: bool = False):
     folder = ready_folder(request, job_id)
-    survey = request.app.state.survey_maps.view(folder)
-    return JSONResponse(architecture_reading(folder, survey, concept, paper), headers={"Cache-Control": "no-store"})
+    survey = section_survey(folder,request.app.state.survey_maps.view(folder),concept)
+    note = architecture_reading(folder, survey, concept, paper, generate=False)
+    if note.get("status") == "missing":
+        note = {"status": "unavailable", "canExplain": True}
+    panel = architecture_panel(folder, survey, concept, paper, note)
+    if panel.get("panel"):
+        panel = generate_v1(folder,survey,concept,paper,panel,reviewed(folder,survey,concept,paper,panel),explain)
+    elif explain and note.get("canExplain"):
+        panel = architecture_reading(folder,survey,concept,paper,generate=True)
+    return JSONResponse(panel, headers={"Cache-Control": "no-store"})
 
 
 @app.api_route("/api/jobs/{job_id}/evolution-notes", methods=["GET", "POST"])

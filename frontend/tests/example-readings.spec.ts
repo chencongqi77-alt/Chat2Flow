@@ -18,6 +18,8 @@ test('新账号从综述记录打开三篇缓存读本的原文、架构解读�
     await expect(page.getByRole('button',{name:'导图概览'})).toBeVisible()
     const note = page.getByRole('article',{name:'架构解读'})
     await expect(note.locator('.architecture-note')).toHaveText(/\p{Script=Han}/u)
+    const sourceToggle=note.locator('details > summary').filter({hasText:'原文依据'})
+    if(await sourceToggle.count()) await sourceToggle.click()
     const evidence = note.getByRole('region',{name:'原文依据'})
     await expect(evidence.getByRole('blockquote').first()).toHaveText(/\S/)
     await expect(evidence.getByRole('button',{name:/定位第 \d+ 页原文/}).first()).toBeVisible()

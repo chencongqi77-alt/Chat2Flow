@@ -2,6 +2,7 @@ import type {JSONContent} from '@tiptap/core'
 import type {Viewer} from '@embedpdf/viewer-react'
 import {getJson, sessionPost} from '../../api'
 import {platformUser} from '../../account/session'
+import type {ArchitectureSelection} from '../ArchitecturePanel'
 
 export const colors = {
   yellow: ['黄色','#e9b02c','#fff8df','#ffe078'],
@@ -17,6 +18,8 @@ export type Clip={id:string;parts:Part[];text:string;area:boolean;color:Color}
 export type PdfHost={viewer:Viewer;id:string;surface:HTMLElement}
 export type Mode='cursor'|'end'|'chapter'
 export type Body={doc:JSONContent;mode:Mode;highlights?:Clip[]}
+export type NoteProgress=Record<string,'saving'|'saved'|'failed'>
+export type NoteEntry=ArchitectureSelection
 export type Snapshot={documentVersion:string;revision:number;body:Body|null}
 export type NoteItem={job:string;title:string;outgoing:string;updated:number;version:string}
 export const indexPath='/api/reading-records/notebooks'

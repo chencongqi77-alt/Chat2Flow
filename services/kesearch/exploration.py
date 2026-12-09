@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 from zipfile import ZipFile
 
 from deal_survey.reader import reference_catalogue
+from deal_survey.mineru_pdf import _write_json
 from deal_survey.server import RequestError
 import aliyun
 from reference_metadata import unique_printed_numbers
@@ -237,6 +238,34 @@ def _manifest(folder, signatures, model, configured):
             "references": {key: refs[key] for key in sorted({i for item in nodes + figures for i in item["referenceIds"]}) if key in refs}}
 
 
+def _observation_path(folder, version, parser, name, page, caption):
+    identity=json.dumps([version,parser,name,page," ".join(caption.casefold().split())],ensure_ascii=False)
+    return folder/"reading"/"architecture"/"figure-observations"/(sha256(identity.encode()).hexdigest()+".json")
+
+
+def observed_labels(graph):
+    if not isinstance(graph,dict) or not isinstance(graph.get("nodes"),list):return []
+    nodes={n["id"]:n["label"].strip()[:90] for n in graph["nodes"][:40] if isinstance(n,dict)
+           and n.get("certainty")=="observed" and n.get("evidenceId")=="image"
+           and isinstance(n.get("id"),str) and isinstance(n.get("label"),str) and n["label"].strip()}
+    edges=graph.get("edges")
+    if not isinstance(edges,list):return []
+    verbs={"flow":"流向","contains":"包含","connects":"连接"}
+    return list(dict.fromkeys(nodes[e["source"]]+" "+verbs[e["type"]]+" "+nodes[e["target"]] for e in edges[:80]
+           if isinstance(e,dict) and e.get("certainty")=="observed" and e.get("evidenceId")=="image"
+           and all(isinstance(e.get(k),str) for k in ("source","target","type"))
+           and e["source"] in nodes and e["target"] in nodes and e["type"] in verbs))[:5]
+
+
+def cached_observations(folder, version, fig):
+    parser=RECIPE+"/"+aliyun.model_name("ALIYUN_FIGURE_MODEL")
+    path=_observation_path(folder,version,parser,fig.get("asset",""),fig["page"],fig["caption"])
+    try:
+        labels=json.loads(path.read_text(encoding="utf8"))
+        return labels[:5] if isinstance(labels,list) and all(isinstance(s,str) and len(s)<=190 for s in labels) else []
+    except (OSError,ValueError):return []
+
+
 def analyze_figure(folder, figure_id, document_version, parser_version):
     manifest = document_manifest(folder)
     if document_version != manifest["documentVersion"] or parser_version != manifest["parserVersion"]:
@@ -276,6 +305,11 @@ def analyze_figure(folder, figure_id, document_version, parser_version):
         raise RequestError(502, "多模态模型" + reason.get(exc.code, "请求失败") + "，可稍后重试。") from None
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         raise RequestError(502, "模型未返回完整的 Graph JSON，可稍后重试。") from None
+    observations=observed_labels(graph)
+    if observations:
+        path=_observation_path(folder,document_version,parser_version,name,figure["page"],figure["caption"])
+        path.parent.mkdir(parents=True,exist_ok=True)
+        _write_json(path,observations)
     return {"documentId": folder.name, "documentVersion": document_version, "figureId": figure_id,
             "parserVersion": parser_version, "page": figure["page"], "blockIndex": figure["blockIndex"],
             "evidence": figure["evidence"], "graph": graph}
