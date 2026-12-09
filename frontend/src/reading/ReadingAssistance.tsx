@@ -1,20 +1,23 @@
 import {lazy, Suspense, useRef, useState, type KeyboardEvent, type ReactNode, type Ref} from 'react'
-import {BookOpen, MessagesSquare, PanelRightClose, PanelRightOpen} from 'lucide-react'
+import {BookOpen, MessagesSquare, NotebookPen, PanelRightClose, PanelRightOpen} from 'lucide-react'
 import type {SurveyChatProps} from '../chat/SurveyChat'
 
 const SurveyChat = lazy(() => import('../chat/SurveyChat'))
-const tools = [
+const allTools = [
   {id:'citations', label:'引用', Icon:BookOpen},
+  {id:'notes', label:'笔记', Icon:NotebookPen},
   {id:'chat', label:'AI 对话', Icon:MessagesSquare},
 ] as const
-export type AssistanceTab = typeof tools[number]['id']
+export type AssistanceTab = typeof allTools[number]['id']
 
-export default function ReadingAssistance({jobId, active, onSelect, open, onToggle, citationPanel, showingArchitecture, chatProps, children}: {
+export default function ReadingAssistance({jobId, active, onSelect, open, onToggle, citationPanel, showingArchitecture, chatProps, children, notebook}: {
+  notebook:ReactNode
   jobId:string; active:AssistanceTab; onSelect:(value:AssistanceTab)=>void
   chatProps:Omit<SurveyChatProps,'jobId'>
   open:boolean; onToggle:()=>void; citationPanel:Ref<HTMLDivElement>; showingArchitecture?:boolean; children:ReactNode
 }) {
   const tabList = useRef<HTMLDivElement>(null)
+  const tools=allTools.filter(t=>!showingArchitecture||t.id!=='notes')
   const [chatVisited,setChatVisited] = useState(active === 'chat')
   function select(id:AssistanceTab) {
     if (id === 'chat') setChatVisited(true)
@@ -47,6 +50,7 @@ export default function ReadingAssistance({jobId, active, onSelect, open, onTogg
         aria-expanded={open} aria-controls="assistance-tabs knowledge-evidence" onClick={onToggle}><ToggleIcon size={17}/></button>
     </div>
     <div id="knowledge-evidence">
+      <div id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden={active!=='notes'}>{notebook}</div>
       <div id="panel-citations" ref={citationPanel} role="tabpanel" aria-labelledby="tab-citations" hidden={active!=='citations'}>{children}</div>
       <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden={active!=='chat'}>
         {chatVisited && <Suspense fallback={<p className="knowledge-empty" role="status">正在打开对话…</p>}>

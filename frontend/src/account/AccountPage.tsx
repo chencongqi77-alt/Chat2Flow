@@ -1,5 +1,7 @@
 import {useEffect, useState, type ReactNode} from 'react'
-import {BookOpen, FolderOpen, Plus, UserRound, Workflow} from 'lucide-react'
+import {BookOpen, FolderOpen, NotebookPen, Plus, UserRound, Workflow} from 'lucide-react'
+import {indexPath, type NoteItem} from '../reading/notes/notebook'
+import {NoteCard, ImportNotes} from './NoteCards'
 import {Link, NavigationBar} from '../explore/Shell'
 import {pageTitle} from '../brand'
 import {navigate, urlFor} from '../explore/data'
@@ -64,6 +66,7 @@ export default function AccountPage() {
   const [management,setManagement] = useState<RecentManagement>()
   const workbenches = useApi<PersonalWorkbenchCard[]>(PERSONAL_WORKBENCHES_API)
   const reading = useApi<{items:Reading[]}>('/api/reading-history')
+  const notebooks = useApi<NoteItem[]>(indexPath)
   useEffect(() => { document.title = pageTitle('个人中心') }, [])
 
   return <div className="ex-app">
@@ -98,6 +101,11 @@ export default function AccountPage() {
             date={item.openedAt} onManage={setManagement}
             href={urlFor('/reader.html',{surveyId:item.paperId,job:item.jobId,from:accountUrl})}
             detail={item.paperId ? '馆藏综述' : '上传的 PDF'}/>}/>
+
+        <RecentSection id="my-notebooks" title="我的笔记" items={notebooks.data} error={notebooks.error} retry={notebooks.retry}
+          action={<ImportNotes readings={reading.data?.items??[]} notes={notebooks.data??[]} onDone={notebooks.retry}/>}
+          empty={<><NotebookPen size={21} aria-hidden="true"/><p>在 PDF 中摘录或写笔记，内容会自动保存在这里。</p></>}
+          render={item => <NoteCard key={item.job+item.version} item={item} date={dateFormat.format(Number(item.updated))}/>}/>
       </div>
     </main>
     {creating && <CreateWorkbench username={username} onCancel={() => setCreating(false)} onCreated={id => {

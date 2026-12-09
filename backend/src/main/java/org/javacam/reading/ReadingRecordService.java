@@ -23,8 +23,8 @@ class ReadingRecordService {
         this.json = json;
     }
 
-    private record Document(String version, int pages) {}
-    private Document edition(String job) throws IOException {
+    record Document(String version, int pages) {}
+    Document edition(String job) throws IOException {
         var folder = files.job(job);
         var pdf = folder.resolve("source.pdf");
         if (!Files.isRegularFile(pdf) || !Files.isRegularFile(folder.resolve("reader.json")))

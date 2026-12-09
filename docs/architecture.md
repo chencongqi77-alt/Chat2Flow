@@ -45,6 +45,22 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 生产只生成一个 HTML。React 管理进入、离开、登录、URL、视图和请求生命周期，按需加载知识地图、阅读器和旧专题树。同一篇的视图共享 PDF 实例，切换文档或退出阅读器后释放。聊天初次获取最近一页，轮询当前状态，终态按游标合并新消息。联调 fixture 继续在 Vite 中运行。浏览器、Java 与 Python 对私有数据分别执行会话清理、资源授权和内部凭证检查。[前端实现和实测](experiments/frontend.md)
 
+## 阅读笔记
+
+[阅读器笔记模块](../frontend/src/reading/notes)使用 EmbedPDF 的页面坐标记录文字选区和矩形区域，缩放或调整分栏时重新计算屏幕位置。Tiptap 编辑器把摘录作为带有稳定块 ID 的正文节点。仅高亮的选区单独记录。区域图片由对应版本的原始 PDF 按需渲染，备份时需要同时保留 MySQL 和阅读工作区中的原文。[使用与导出指南](../README.md#pdf-阅读与双链笔记)
+
+[NotebookController](../backend/src/main/java/org/javacam/reading/NotebookController.java) 使用当前登录账号，复用文档访问控制和阅读记录的版本校验。[NotebookMapper](../backend/src/main/java/org/javacam/reading/NotebookMapper.java) 读写 MySQL 的 `reading_notebook` 表。启动时通过[账号表初始化脚本](../backend/src/main/resources/schema-users.sql)建表。主键由账号、阅读任务 ID 和原文 SHA-256 组成，正文 JSON、标题、出站链接、修订号与更新时间一起保存。
+
+| 请求 | 行为 |
+| --- | --- |
+| `GET /api/reading-records/notebooks` | 返回当前账号按更新时间倒序排列的笔记索引，供个人中心、双链补全及反向引用查询使用。 |
+| `GET /api/reading-records/{job}/notebook` | 返回当前 PDF 版本、修订号与正文。首次读取的修订号为 0，正文为空。 |
+| `POST /api/reading-records/{job}/notebook` | 使用会话和 CSRF 令牌，提交文档版本、预期修订号、标题、链接及正文。首次写入创建记录，之后按修订号更新。文档版本或修订号不匹配时返回 HTTP 409，防止覆盖另一窗口已保存的内容。 |
+
+编辑器在停止输入约 450 毫秒后发起保存，同一窗口的写入依次完成。保存失败或离开时，浏览器会尝试在 `sessionStorage` 保留未提交草稿。仅当账号、任务、文档版本和修订号匹配时才恢复。标签页关闭后草稿可能丢失，应以「已保存」状态为准。
+
+导入时，客户端限制单份 Markdown 为 16 MiB，ZIP 为 160 MiB，包内只读取一份不超过 16 MiB 的 Markdown。服务端另行限制序列化后的正文长度为 4,000,000 个 Java 字符单位。复验可参考[浏览器测试](../frontend/tests/reading-notes.spec.ts)和[会话与 MySQL 集成测试](../backend/src/test/java/org/javacam/catalog/SessionReadingTest.java)。
+
 ## 课程技术选型
 
 Spring Boot、Security、MyBatis、MySQL、React、FastAPI、Docker Compose、REST、RabbitMQ、Redis、Prometheus 和 Grafana 均有运行路径。GitHub Actions 配置运行构建、离线测试和隔离集成验收。当前规模使用 Compose DNS 与 SQL 索引。Spring Cloud、Eureka、ZooKeeper、Kubernetes、Elasticsearch、Hadoop、Serverless、Ansible、JSON-RPC 和 SkyWalking 未引入。[CI 工作流](../.github/workflows/verify.yml)

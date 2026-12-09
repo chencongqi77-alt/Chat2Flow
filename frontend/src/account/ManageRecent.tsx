@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, type FormEvent} from 'react'
+import {useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react'
 import {Ellipsis, Pencil, Trash2, X} from 'lucide-react'
 import {checkResponse, fetchWithSession} from '../api'
 import {PERSONAL_WORKBENCHES_API} from '../workbench/types'
@@ -9,10 +9,18 @@ export type RecentItem = {
 export type RecentManagement = {item:RecentItem; action:'edit' | 'delete'}
 
 export function RecentMenu({item,onManage}:{item:RecentItem; onManage:(management:RecentManagement)=>void}) {
+  return <CardMenu menuId={`recent-${item.kind}-${item.id}`} label={`管理 ${item.title}`}>
+    <button type="button" onClick={() => onManage({item, action:'edit'})}><Pencil size={15} aria-hidden="true"/>更改</button>
+    <button type="button" className="account-delete-action" onClick={() => onManage({item, action:'delete'})}>
+      <Trash2 size={15} aria-hidden="true"/>{item.kind === 'workbench' ? '删除' : '移除记录'}
+    </button>
+  </CardMenu>
+}
+
+export function CardMenu({menuId,label,children}:{menuId:string; label:string; children:ReactNode}) {
   const [open,setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
-  const menuId = `recent-${item.kind}-${item.id}`
 
   useEffect(() => {
     if (!open) return
@@ -33,22 +41,18 @@ export function RecentMenu({item,onManage}:{item:RecentItem; onManage:(managemen
     }
   }, [open])
 
-  function manage(action:RecentManagement['action']) {
+  function close() {
     setOpen(false)
     toggle.current?.focus()
-    onManage({item,action})
   }
 
   return <div ref={box} className="account-card-menu">
-    <button ref={toggle} type="button" className="account-card-menu-toggle" aria-label={`管理 ${item.title}`}
+    <button ref={toggle} type="button" className="account-card-menu-toggle" aria-label={label}
       aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(value => !value)}>
       <Ellipsis size={19} aria-hidden="true"/>
     </button>
-    {open && <div id={menuId} className="account-card-menu-actions" role="group" aria-label="管理操作">
-      <button type="button" onClick={() => manage('edit')}><Pencil size={15} aria-hidden="true"/>更改</button>
-      <button type="button" className="account-delete-action" onClick={() => manage('delete')}>
-        <Trash2 size={15} aria-hidden="true"/>{item.kind === 'workbench' ? '删除' : '移除记录'}
-      </button>
+    {open && <div id={menuId} className="account-card-menu-actions" role="group" aria-label="管理操作" onClick={close}>
+      {children}
     </div>}
   </div>
 }

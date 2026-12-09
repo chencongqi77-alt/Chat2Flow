@@ -3,6 +3,7 @@ import { PDFViewer, type Viewer } from '@embedpdf/viewer-react'
 import { InteractionToken } from '@embedpdf/plugin-interaction/contract/host'
 import { StageToken } from '@embedpdf/plugin-stage/contract/host'
 import { pdfTheme } from './pdfTheme'
+import type {PdfHost} from './notes/notebook'
 
 const features = {
   'documents.open': false,
@@ -25,7 +26,8 @@ const plugins = {
   },
 }
 
-export default function DocumentPdf({ doc, active, target, onPage, onPoint }: {
+export default function DocumentPdf({ doc, active, target, onPage, onPoint, onHost }: {
+  onHost:(host:PdfHost|null)=>void
   doc: string; active:boolean; target: { page: number; box?: readonly [number, number, number, number] }; onPage: (page: number) => void
   onPoint?: (page: number, x: number, y: number, input: 'tap' | 'scroll') => void
 }) {
@@ -35,6 +37,11 @@ export default function DocumentPdf({ doc, active, target, onPage, onPoint }: {
   const notify = useEffectEvent((page:number)=>{ if (active) onPage(page) })
   const tap = useRef<{x: number; y: number; hit?: [number, number, number]} | null>(null)
   const surface = useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(!viewer||!documentId||!surface.current)return
+    onHost({viewer,id:documentId,surface:surface.current})
+    return ()=>onHost(null)
+  },[viewer,documentId,onHost])
   const readingPoint = useEffectEvent((page: number, x: number, y: number) => onPoint?.(page, x, y, 'scroll'))
 
   useEffect(() => {

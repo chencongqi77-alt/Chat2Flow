@@ -53,6 +53,18 @@ CREATE TABLE IF NOT EXISTS reading_record (
     PRIMARY KEY (username,job_id,document_version),
     FOREIGN KEY (username) REFERENCES library_user(username)
 ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS reading_notebook (
+    username VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    job_id CHAR(32) NOT NULL,
+    document_version CHAR(64) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    body LONGTEXT NOT NULL,
+    outgoing MEDIUMTEXT NOT NULL,
+    revision BIGINT NOT NULL,
+    updated_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (username,job_id,document_version),
+    FOREIGN KEY (username) REFERENCES library_user(username) ON DELETE CASCADE
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS reading_history (
     username VARCHAR(48) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
     job_id CHAR(32) NOT NULL,

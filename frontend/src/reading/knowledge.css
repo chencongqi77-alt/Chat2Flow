@@ -34,7 +34,25 @@
 .knowledge-tabs button {padding:11px 10px;font-size:13px;white-space:nowrap;border-bottom:2px solid transparent}
 .knowledge-tabs button[aria-current] {color:var(--k-ink);font-weight:700;border-bottom-color:var(--k-ink)}
 .survey-map-status {align-self:center;margin-inline-start:auto;padding-inline:6px;color:var(--k-muted);font-size:11px;white-space:nowrap}
-.knowledge-pdf {min-height:200px;flex:1;overflow:hidden}
+.knowledge-pdf {min-height:200px;flex:1;overflow:hidden;position:relative}
+.reading-note-actions{margin-left:auto;display:flex;align-items:center;gap:4px}
+.reading-note-actions button{display:inline-flex;align-items:center;gap:5px;min-height:30px;border:0;padding:5px 8px;color:var(--k-muted);border-radius:7px}
+.reading-note-actions button:hover:not(:disabled),.reading-note-actions button[aria-pressed=true]{background:#f1f1f1;color:#111;font-weight:700}
+.reading-note-actions button[aria-pressed=true] svg{stroke-width:2.4}
+.reading-note-actions button:disabled{opacity:.45;cursor:default}
+.knowledge #panel-notes{padding:0;overflow:hidden}
+.knowledge #panel-notes[hidden]{display:none}
+.knowledge-inspector{container-type:inline-size}
+@container (max-width:295px){.assistance-tabs svg{display:none}.knowledge-inspector .knowledge-heading{padding-inline:4px}.assistance-tabs{gap:0}.assistance-tabs button{font-size:12px}}
+@media(min-width:861px){
+ .knowledge[data-writing=true] .knowledge-grid{--inspector-width:clamp(295px,32vw,580px)}
+ .knowledge[data-focused=true] .knowledge-grid{--inspector-width:42%;--outline-width:0px;grid-template-columns:0 minmax(0,1fr) var(--inspector-width)}
+ .knowledge[data-focused=true] .knowledge-outline{display:none}
+ .knowledge[data-focused=true] .knowledge-main{grid-column:2;margin-left:calc(-1 * var(--pane-gap))}
+}
+.knowledge-tabs{container-type:inline-size}
+@container(max-width:450px){.reading-note-actions span{display:none}.reading-note-actions button{padding-inline:6px}}
+@media(max-width:860px){.reading-note-actions .reading-focus{display:none}}
 .knowledge-empty {padding:17px;overflow:auto}
 .survey-map-pending {flex:1;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;color:var(--k-muted)}
 .knowledge-inspector {display:flex;flex-direction:column;overflow:hidden;overflow-wrap:anywhere}

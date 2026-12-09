@@ -12,7 +12,7 @@ export function bindPaneSplitters(
 ) {
   const sides = ['left', 'right'] as const
   const adjustable = sides.filter(side => dividers[side].element)
-  const minWidth = { left: 156, right: 188 }
+  const minWidth = { left: 156, right: workspace.parentElement?.dataset.writing==='true'?294:188 }
   const desktop = window.matchMedia('(min-width: 861px)')
   const listeners = new AbortController()
   const events = { signal: listeners.signal }

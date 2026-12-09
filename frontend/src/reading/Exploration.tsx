@@ -1,5 +1,6 @@
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import {PanelLeftClose, PanelLeftOpen} from 'lucide-react'
+import {PanelLeftClose, PanelLeftOpen, Scan, Columns2, Columns3, Eye, EyeOff} from 'lucide-react'
+import type {PdfHost} from './notes/notebook'
 import {bindPaneSplitters} from '../paneSplitters'
 import type {ReadingResponse} from './ArchitectureReading'
 import type {Job, Section} from './types'
@@ -13,6 +14,7 @@ import {surveyPaperDetails, type SurveyEvidence, type SurveyMap, type SurveyNode
 import './knowledge.css'
 
 const DocumentPdf=lazy(()=>import('./DocumentPdf'))
+const Notebook=lazy(()=>import('./notes/NotePanel'))
 const CitationRoadmap=lazy(()=>import('./CitationRoadmap'))
 const ArchitectureReading=lazy(()=>import('./ArchitectureReading'))
 const ResearchEvolution=lazy(()=>import('./ResearchEvolution'))
@@ -89,6 +91,18 @@ export default function Knowledge({job}:{job:Job}) {
   const [retry,setRetry]=useState(0)
   const [outlineOpen,setOutlineOpen]=useState(true)
   const [inspectorOpen,setInspectorOpen]=useState(true)
+  const [host,setHost]=useState<PdfHost|null>(null)
+  const [cropMode,setCropMode]=useState(false)
+  const [marksVisible,setMarksVisible]=useState(true)
+  const stopCrop=useCallback(()=>setCropMode(false),[])
+  const [focus,setFocus]=useState(false)
+  const [assistance,setAssistance]=useState<AssistanceTab>(()=>!architectureView&&new URL(location.href).searchParams.get('notes')==='1'?'notes':'citations')
+  const focused=focus&&!architectureView&&assistance==='notes'&&inspectorOpen
+  const writing=assistance==='notes'&&inspectorOpen&&!architectureView
+  const openNotes=useCallback((showPanel:boolean)=>{
+    setInspectorOpen(true);setAssistance('notes')
+    if(showPanel)setMobile('evidence')
+  },[])
   const grid=useRef<HTMLDivElement>(null)
   const leftHandle=useRef<HTMLDivElement>(null)
   const rightHandle=useRef<HTMLDivElement>(null)
@@ -99,7 +113,7 @@ export default function Knowledge({job}:{job:Job}) {
     return bindPaneSplitters(workspace,{
       left:{element:leftHandle.current,paneId:'knowledge-outline',label:'文章目录'},
       right:{element:rightHandle.current,paneId:'knowledge-inspector',label:'阅读辅助'},
-    },'java-cam.deal-survey.panel-widths.v1',widths=>{
+    },writing?'chat2flow.notes.widths.'+(focused?'focus':'normal'):'java-cam.deal-survey.panel-widths.v1',widths=>{
       if(widths) {
         workspace.style.setProperty('--outline-width',widths.left+'px')
         workspace.style.setProperty('--inspector-width',widths.right+'px')
@@ -108,8 +122,7 @@ export default function Knowledge({job}:{job:Job}) {
         workspace.style.removeProperty('--inspector-width')
       }
     })
-  },[outlineOpen,inspectorOpen])
-  const [assistance,setAssistance]=useState<AssistanceTab>('citations')
+  },[outlineOpen,inspectorOpen,writing,focused])
   const citations=useReadingCitations(job, aliases)
   const blocks=citations.data?.blocks
   const blocksByPage=useMemo(()=>{
@@ -137,6 +150,13 @@ export default function Knowledge({job}:{job:Job}) {
     citationContent.current?.scrollTo(0,0)
   },[tab,panelSection?.id,concept?.id,mapPaper])
   const [mobile,setMobile]=useState('body')
+  const openOnMobile=useRef(assistance==='notes'&&matchMedia('(max-width:860px)').matches)
+  useEffect(()=>{
+    if(host&&openOnMobile.current){
+      openOnMobile.current=false
+      setMobile('evidence')
+    }
+  },[host])
   useLayoutEffect(()=>{
     if(tab!=='pdf' && outlineOpen) {
       chapterList.current?.querySelector('[aria-current="location"]')?.scrollIntoView({block:'nearest'})
@@ -170,6 +190,8 @@ export default function Knowledge({job}:{job:Job}) {
   useEffect(()=>{
     const url=new URL(location.href)
     if(url.searchParams.has('tab') && url.searchParams.get('tab')!==tab) url.searchParams.set('tab',tab)
+    if(assistance==='notes'&&!architectureView) url.searchParams.set('notes','1')
+    else { url.searchParams.delete('notes');url.searchParams.delete('block') }
     url.searchParams.delete('figure')
     url.searchParams.delete('method')
     if(architectureView && graphSectionId) url.searchParams.set('chapter',graphSectionId)
@@ -189,8 +211,9 @@ export default function Knowledge({job}:{job:Job}) {
       else if(sections.length) url.searchParams.delete('section')
     }
     if(url.href!==location.href) history.replaceState(history.state,'',url)
-  },[page,activeSection,sections,tab,architectureView,graphSectionId,conceptId,mapPaper,map,focusId,readingFocus])
+  },[page,activeSection,sections,tab,architectureView,graphSectionId,conceptId,mapPaper,map,focusId,readingFocus,assistance])
   function selectTab(next:Tab) {
+    setCropMode(false)
     if(next!==tab) {
       const url=new URL(location.href);url.searchParams.set('tab',next)
       history.pushState(history.state,'',url)
@@ -215,7 +238,7 @@ export default function Knowledge({job}:{job:Job}) {
     selectTab('pdf')
     setTarget({page:value,box})
     setPosition({page:value,sectionId})
-    setAssistance('citations')
+    if(assistance!=='notes')setAssistance('citations')
   }
   function blockAt(page:number,blockIndex?:number|null) {
     return blocksByPage.get(page)?.find(block=>block.blockIndex===blockIndex)
@@ -247,7 +270,7 @@ export default function Knowledge({job}:{job:Job}) {
       x>=left && x<=right && y>=top && y<=bottom)
     if(!block) return
     setPosition(current=>current.page===physicalPage && current.sectionId===block.sectionId ? current : {page:physicalPage,sectionId:block.sectionId})
-    if(input==='tap') setAssistance('citations')
+    if(input==='tap'&&assistance!=='notes') setAssistance('citations')
   }
   function sectionSelect(section:Section) {
     if(architectureView) {
@@ -280,7 +303,7 @@ export default function Knowledge({job}:{job:Job}) {
         onLocate={locateMapEvidence}/>
     </Suspense>
   }
-  return <div className="knowledge" data-mobile={mobile} data-outline-open={outlineOpen} data-inspector-open={inspectorOpen}>
+  return <div className="knowledge" data-mobile={mobile} data-outline-open={outlineOpen} data-inspector-open={inspectorOpen} data-writing={writing} data-focused={focused}>
     <div className="knowledge-mobile"><button aria-current={mobile==='outline' || undefined} onClick={()=>setMobile('outline')}>文章目录</button><button aria-current={mobile==='body' || undefined} onClick={()=>setMobile('body')}>阅读区</button><button aria-current={mobile==='evidence' || undefined} onClick={()=>setMobile('evidence')}>阅读辅助</button></div>
     <div className="knowledge-grid" ref={grid}>
       <aside className="knowledge-outline" id="knowledge-outline"><div className="knowledge-heading"><h2>文章目录</h2><button type="button" aria-label={outlineOpen?'收起文章目录':'展开文章目录'} title={outlineOpen?'收起文章目录':'展开文章目录'} aria-expanded={outlineOpen} aria-controls="knowledge-chapters" onClick={()=>setOutlineOpen(!outlineOpen)}><OutlineIcon size={17}/></button></div>
@@ -291,10 +314,20 @@ export default function Knowledge({job}:{job:Job}) {
       </aside>
       <section className="knowledge-main"><nav className="knowledge-tabs" aria-label="阅读视图">{(Object.keys(tabs) as Tab[]).map(id=>
         <button key={id} onClick={()=>selectTab(id)} aria-current={tab===id?'page':undefined}>{tabs[id]}</button>)}
+        {tab==='pdf'&&<div className="reading-note-actions">
+          <button type="button" aria-label="原文标记" title={marksVisible?'隐藏原文标记':'显示原文标记'}
+            aria-pressed={marksVisible} disabled={!host||!job.has_reader} onClick={()=>setMarksVisible(value=>!value)}>
+            {marksVisible?<Eye size={16}/>:<EyeOff size={16}/>}
+          </button>
+          <button type="button" title={cropMode?'取消区域摘录':'区域摘录'} aria-pressed={cropMode} disabled={!host||!job.has_reader}
+            onClick={()=>{openNotes(false);setCropMode(!cropMode);setMobile('body')}}><Scan size={15}/><span>{cropMode?'取消框选':'区域摘录'}</span></button>
+          <button type="button" className="reading-focus" title={focused?'常规布局':'精读布局'} aria-pressed={focused}
+            onClick={()=>{openNotes(false);setFocus(!focused);setOutlineOpen(true)}}>{focused?<Columns3 size={15}/>:<Columns2 size={15}/>}{focused?'常规':'精读'}</button>
+        </div>}
         {tab==='references' && map && <span className="survey-map-status" role="status">{mapStatus(map)}</span>}
       </nav>
         {pdfVisited && <div className="knowledge-pdf-panel" hidden={tab!=='pdf'}><Suspense fallback={<p className="knowledge-empty" role="status">正在载入视图…</p>}>
-          <DocumentPdf doc={job.id} active={tab==='pdf'} target={target} onPage={onPage} onPoint={readSectionAt}/>
+          <DocumentPdf doc={job.id} active={tab==='pdf'} target={target} onPage={onPage} onPoint={readSectionAt} onHost={setHost}/>
         </Suspense></div>}
         {tab!=='pdf' && <Suspense key={tab} fallback={<p className="knowledge-empty" role="status">正在载入视图…</p>}>
         {!job.has_reader ? waiting : !map ? mapNotice :
@@ -309,14 +342,17 @@ export default function Knowledge({job}:{job:Job}) {
          </>}
         </Suspense>}
       </section>
-      <ReadingAssistance jobId={job.id} active={assistance} onSelect={setAssistance} showingArchitecture={architectureView}
+      <ReadingAssistance jobId={job.id} active={assistance} onSelect={id=>{stopCrop();setAssistance(id)}} showingArchitecture={architectureView}
+        notebook={host&&job.has_reader?<Suspense fallback={waiting}><Notebook host={host} job={job} sections={sections} active={tab==='pdf'}
+          shown={writing} marksVisible={marksVisible} showMarks={()=>setMarksVisible(true)}
+          cropMode={cropMode} stopCrop={stopCrop} openNotes={openNotes} openPdf={()=>setMobile('body')}/></Suspense>:waiting}
         chatProps={{ready:job.has_reader, sections,
           onLocate:(value,block,section) => { locate(value,block,section); setAssistance('chat') }}}
         citationPanel={citationContent} open={inspectorOpen} onToggle={()=>setInspectorOpen(!inspectorOpen)}>
         {architectureView ? architecturePanel() : <CitationPanel {...citations} section={panelSection} onLocate={q=>locateQuote(q,panelSection)}
           job={job} nextSection={nextSection} onNextSection={sectionSelect}/>}
       </ReadingAssistance>
-      {outlineOpen && <div className="pane-splitter" ref={leftHandle}/>}
+      {outlineOpen&&!focused && <div className="pane-splitter" ref={leftHandle}/>}
       {inspectorOpen && <div className="pane-splitter" ref={rightHandle}/>}
     </div></div>
 }

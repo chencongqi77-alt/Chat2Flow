@@ -180,7 +180,7 @@
 .account-create-field { display: grid; min-width: 0; gap: 6px; }
 .account-create-field label { font-size: 14px; font-weight: 650; }
 .account-create-dialog small { color: var(--ex-muted); font-size: 12px; line-height: 1.5; }
-.account-create-field > :is(input, textarea),.account-requirements textarea {
+.account-create-field > :is(input, textarea, select),.account-requirements textarea {
   width: 100%;
   min-height: 43px;
   padding: 9px 12px;
@@ -191,6 +191,10 @@
   font: 400 15px/1.5 var(--ex-sans);
 }
 .account-create-dialog textarea { resize: vertical; }
+.account-create-field select { min-width: 0; text-overflow: ellipsis; }
+.account-create-field input[type=file] { font-size: 14px; }
+.account-recent-item:has([data-kind=note]) .account-card-menu-actions { min-width: 180px; }
+.account-import-hint { margin: 0; font-size: 14px; line-height: 1.65; color: var(--ex-muted); }
 .account-requirements { display: grid; min-width: 0; border: 1px solid #d4d4d4; border-radius: 10px; }
 .account-requirements textarea { display: block; min-width: 0; border: 0; border-radius: 9px 9px 0 0; }
 .account-requirements textarea:focus-visible { outline-offset: -2px; }

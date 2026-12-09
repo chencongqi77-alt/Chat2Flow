@@ -1,0 +1,63 @@
+.note-panel,.note-menu,.note-float,.note-toast,.note-lens{--note-emphasis:#111;--line:#e8e8e8;--muted:#6b6b6b;font:14px/1.5 var(--ex-sans,"Segoe UI"),"Microsoft YaHei",sans-serif;color:#202124;box-sizing:border-box}
+.note-panel{height:100%;display:flex;min-width:0;flex-direction:column}
+.note-panel button,.note-menu button,.note-lens button{border:none;cursor:pointer;background:transparent;color:inherit;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:6px;padding:5px;line-height:1.4}
+.note-panel button:disabled{cursor:default}
+.note-panel button:hover:not(:disabled),.note-menu button:hover,.note-lens button:hover{background:#f2f2f2;color:var(--note-emphasis)}
+.note-panel button:focus-visible,.note-menu button:focus-visible,.note-lens button:focus-visible{outline:2px solid var(--note-emphasis)}
+.note-tools,.note-footer{display:flex;gap:3px;align-items:center;flex:none;padding:6px 13px;font-size:12px;color:#515c64;min-height:40px;border-bottom:1px solid var(--line)}
+.note-tools>span{flex:1}
+.note-tools button{height:27px;min-width:23px;white-space:nowrap}
+.note-tools button:not(:first-child) svg{width:16px;height:16px;stroke-width:1.7}
+.note-footer{border-bottom:0;border-top:1px solid var(--line);min-height:32px;padding-block:3px;justify-content:space-between;color:var(--muted)}
+.note-footer .failed{color:#9b3b23}
+.note-text{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c2ccc8 transparent}
+.note-text .note-prose{padding:20px clamp(17px,2vw,36px) 64px;min-height:100%;line-height:1.85;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere;outline:0;caret-color:var(--note-emphasis);cursor:text;box-sizing:border-box;font-variant-ligatures:none}
+.note-text .note-prose :is(h1,h2,h3){font:600 17px/1.5 var(--ex-sans,"Segoe UI"),"Microsoft YaHei",sans-serif;color:#202b30;margin:21px 0 7px;word-break:normal}
+.note-text .note-prose h1{font-size:22px;letter-spacing:-.35px;line-height:1.36;margin:0 0 17px}
+.note-text .note-prose h3{font-size:15px}
+.note-text .note-prose p{margin:6px 0;min-height:1.6em}
+.note-prose h1+p:last-child:has(>br:only-child):before{content:"写下想法，或在左侧划词摘录…";color:#89928f;float:left;pointer-events:none;height:0;font-size:14px}
+.note-text .note-prose :is(ul,ol){padding-left:21px;margin:7px 0}
+.note-text .note-prose ul{list-style:disc}
+.note-text .note-prose ol{list-style:decimal}
+.note-prose .note-wiki{color:var(--note-emphasis);font-weight:700;text-decoration:underline;text-decoration-color:#aaa;text-underline-offset:3px}
+.note-text .note-prose .note-excerpt{background:var(--paper);margin:16px 0 18px;border-left:3px solid var(--ink);padding:11px 13px 6px 14px;cursor:pointer;border-radius:0 7px 7px 0}
+.note-text .note-excerpt blockquote{color:#344042;margin:0;padding:0;border:0;font:15px/1.62 Georgia,"Microsoft YaHei",serif}
+.note-excerpt img{display:block;width:100%;height:auto;max-height:380px;object-fit:contain}
+.note-excerpt figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:6px}
+.note-excerpt figcaption button{color:#48514e;padding:4px 3px;font-size:12px}
+.note-excerpt figcaption .note-change{margin-left:auto;min-width:26px;min-height:24px}
+.note-change:before{content:"";display:block;border-radius:50%;width:13px;height:13px;background:var(--ink)}
+.note-change:after{content:"";border:solid #747e80;border-width:0 1px 1px 0;transform:rotate(45deg);width:5px;height:5px;margin-bottom:3px}
+.note-menu,.note-float{position:fixed;padding:5px;border-radius:10px;box-shadow:0 5px 24px #142c3b1c,0 1px 3px #14262010;background:white;border:1px solid #dce5e1;z-index:1001;min-width:185px;max-width:min(300px,95vw);font-size:13px;max-height:42vh;overflow:auto}
+.note-menu>button{display:flex;justify-content:flex-start;min-height:34px;width:100%;padding:6px 10px;overflow-wrap:anywhere;text-align:left}
+.note-menu small{display:block;padding:8px;color:#66737d}
+.note-source{width:min(660px,92vw);margin:auto;padding:20px;border:1px solid #ddd;border-radius:16px;background:white;color:#283238}
+.note-source::backdrop{background:#10202755}
+.note-source form{display:flex;align-items:center;justify-content:space-between}
+.note-source button{padding:5px 11px;border-radius:7px;background:#f1f1f1;cursor:pointer}
+.note-source pre{max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace}
+.note-lens{position:absolute;z-index:5;pointer-events:none;overflow:hidden}
+.note-mark>span,.note-draft,.note-crop span{display:block;position:absolute;pointer-events:none}
+.note-mark span{background:var(--wash);opacity:.39;mix-blend-mode:multiply}
+.note-mark.area span{background:color-mix(in srgb,var(--wash) 24%,transparent);opacity:.82;outline:1.5px solid var(--ink)}
+.note-mark.flash span{animation:note-pulse 1.7s ease-out}
+@keyframes note-pulse{0%,35%{opacity:.62;outline:2px solid var(--ink)}100%{opacity:.39;outline:1px solid transparent}}
+.note-mark button{position:absolute;pointer-events:auto;background:var(--wash);padding:4px;box-shadow:0 1px 3px #0001;color:#25312d}
+.note-draft{background:#6dafdd60}
+.note-crop{position:absolute;inset:0;pointer-events:auto;cursor:crosshair;touch-action:none}
+.note-crop span{background:#f5cc4836;border:1.5px dashed #ad7916}
+.note-float,.note-float>div,.note-palette{display:flex;align-items:center;gap:2px}
+.note-float{position:absolute;pointer-events:auto;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
+.note-float button{white-space:nowrap;min-height:29px;padding:4px 6px}
+.note-float>div:last-child>button:first-child{color:var(--note-emphasis);font-weight:700}
+.note-float>div:last-child>button:first-child svg{stroke-width:2.5}
+.note-palette{justify-content:center;padding:0 3px}
+.note-palette button{padding:0;width:27px;height:28px;position:relative;color:#182327}
+.note-palette button:before{content:"";width:18px;height:18px;border-radius:100%;background:var(--swatch);border:1px solid #18232714}
+.note-palette button>svg{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+.note-palette button[aria-pressed=true]:before{outline:1px solid #748078;outline-offset:2px}
+.note-toast{position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:1400;background:#263532;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;max-width:90vw;pointer-events:none}
+@container(max-width:380px){.note-tools{padding-inline:6px;gap:1px}.note-tools button{padding:4px}.note-text .note-prose{padding-inline:17px}.note-text .note-prose h1{font-size:19px}}
+@container(max-width:293px){.note-tools{flex-wrap:wrap}.note-tools button[title="重做"],.note-tools button[title="撤销"]{display:none}}
+@media(max-width:860px){.note-float{max-width:235px}.note-prose h1+p:last-child:has(>br:only-child):before{content:"在阅读区划词，或写下你的想法…"}}

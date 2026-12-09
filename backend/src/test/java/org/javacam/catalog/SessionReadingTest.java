@@ -83,6 +83,20 @@ class SessionReadingTest {
                 assertEquals(409,first.post(path,data.replace(saved.path("documentVersion").asString(),"obsolete"),"application/json",true).statusCode());
                 assertEquals(204,first.post(path,data,"application/json",true).statusCode());
                 assertEquals("private reading",json.readTree(first.get(path).body()).path("note").asString());
+                String notebook=path+"/notebook";
+                String draft=json.writeValueAsString(Map.of("documentVersion",saved.path("documentVersion").asString(),
+                        "revision",0,"title","笔记甲","links",List.of("图检索"),
+                        "body",Map.of("doc",Map.of("type","doc","content",List.of(Map.of("type","paragraph"))))));
+                assertEquals(403,first.post(notebook,draft,"application/json",false).statusCode());
+                assertEquals(409,first.post(notebook,draft.replace(saved.path("documentVersion").asString(),"obsolete"),"application/json",true).statusCode());
+                assertEquals(200,first.post(notebook,draft,"application/json",true).statusCode());
+                assertEquals(409,first.post(notebook,draft,"application/json",true).statusCode());
+                assertEquals(1,json.readTree(first.get(notebook).body()).path("revision").asInt());
+                assertEquals(0,json.readTree(second.get(notebook).body()).path("revision").asInt());
+                assertTrue(first.get("/api/reading-records/notebooks").body().contains("笔记甲"));
+                assertFalse(second.get("/api/reading-records/notebooks").body().contains("笔记甲"));
+                assertEquals(200,first.post(notebook,draft.replace("\"revision\":0","\"revision\":1"),"application/json",true).statusCode());
+                assertEquals(2,json.readTree(first.get(notebook).body()).path("revision").asInt());
                 assertEquals("",json.readTree(second.get(path).body()).path("note").asString());
                 var cookies=(CookieManager) first.client().cookieHandler().orElseThrow();
                 var old=cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID"))

@@ -110,7 +110,7 @@ export function useReaderJob() {
     const url = new URL(location.href)
     if (id!==jobId(url)) {
       if (url.searchParams.get('from')!==accountUrl) url.searchParams.delete('from')
-      for (const key of ['job','surveyId','topicId','upload','paper','topic','section','chapter','concept','figure','method','page','tab','view','focus']) url.searchParams.delete(key)
+      for (const key of ['job','surveyId','topicId','upload','paper','topic','section','chapter','concept','figure','method','page','tab','view','focus','notes','block']) url.searchParams.delete(key)
       if (/^\/reader\/[^/]+\/?$/.test(url.pathname)) url.pathname='/reader/'+encodeURIComponent(id)
       else url.searchParams.set('job',id)
       history.pushState(null,'',url)
