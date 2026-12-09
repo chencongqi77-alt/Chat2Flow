@@ -43,6 +43,13 @@ export function useConversation(path:string,thread?:Thread) {
       const status=await readChat<Status>(base+'/status',signal)
       if (signal.aborted) return
       if (status.turnId===turnId && (status.status==='queued' || status.status==='running')) {
+        const nextStatus=status.status
+        setResult(current=>{
+          const view=current?.thread===active ? current.chat : active.initial
+          const last=view?.messages.at(-1)
+          if (!view || !last || last.id!==pending.id || last.status===nextStatus) return current
+          return {thread:active,chat:{...view,messages:[...view.messages.slice(0,-1),{...last,status:nextStatus}]}}
+        })
         delay=Math.min(5000,Math.round(delay*1.6))
         timer=setTimeout(()=>void poll(pending,turnId).catch(fail),delay)
         return

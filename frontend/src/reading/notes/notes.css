@@ -15,6 +15,9 @@
 .note-text .note-prose :is(h1,h2,h3){font:600 17px/1.5 var(--ex-sans,"Segoe UI"),"Microsoft YaHei",sans-serif;color:#202b30;margin:21px 0 7px;word-break:normal}
 .note-text .note-prose h1{font-size:22px;letter-spacing:-.35px;line-height:1.36;margin:0 0 17px}
 .note-text .note-prose h3{font-size:15px}
+.note-text .note-prose [data-answer]{scroll-margin-top:16px}
+.note-text .note-prose pre{white-space:pre-wrap;padding:10px 12px;border-radius:8px;background:#f2f5f8;font:13px/1.6 ui-monospace,Consolas,monospace}
+.note-text .note-prose :not(pre)>code{font-size:.92em;background:#edf2f7;border-radius:4px;padding:1px 4px}
 .note-text .note-prose p{margin:6px 0;min-height:1.6em}
 .note-prose h1+p:last-child:has(>br:only-child):before{content:"写下想法，或在左侧划词摘录…";color:#89928f;float:left;pointer-events:none;height:0;font-size:14px}
 .note-text .note-prose :is(ul,ol){padding-left:21px;margin:7px 0}
@@ -50,8 +53,16 @@
 .note-float,.note-float>div,.note-palette{display:flex;align-items:center;gap:2px}
 .note-float{position:absolute;pointer-events:auto;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
 .note-float button{white-space:nowrap;min-height:29px;padding:4px 6px}
-.note-float>div:last-child>button:first-child{color:var(--note-emphasis);font-weight:700}
-.note-float>div:last-child>button:first-child svg{stroke-width:2.5}
+.note-float .note-collect{flex-wrap:wrap;justify-content:center}
+.note-float .note-utility{border-left:1px solid #e4e8ed;padding-left:3px;margin-left:3px}
+.note-float.is-compact .note-collect{order:1;flex-basis:100%;padding-top:4px;border-top:1px solid #e4e8ed;gap:6px}
+.note-float.is-compact button:not([aria-pressed]){min-height:33px}
+.note-float.is-compact .note-utility button{min-width:32px}
+.note-lens .note-float .note-ask{color:#345879;background:#eff4f9;font-weight:600}
+.note-lens .note-float .note-ask:hover{background:#e0eaf4}
+.note-prose .note-answer-source{color:#365a78;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.note-float .note-collect>button:first-child{color:var(--note-emphasis);font-weight:700}
+.note-float .note-collect>button:first-child svg{stroke-width:2.5}
 .note-palette{justify-content:center;padding:0 3px}
 .note-palette button{padding:0;width:27px;height:28px;position:relative;color:#182327}
 .note-palette button:before{content:"";width:18px;height:18px;border-radius:100%;background:var(--swatch);border:1px solid #18232714}
@@ -60,4 +71,4 @@
 .note-toast{position:fixed;bottom:52px;left:50%;transform:translateX(-50%);z-index:1400;background:#263532;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;max-width:90vw;pointer-events:none}
 @container(max-width:380px){.note-tools{padding-inline:6px;gap:1px}.note-tools button{padding:4px}.note-text .note-prose{padding-inline:17px}.note-text .note-prose h1{font-size:19px}}
 @container(max-width:293px){.note-tools{flex-wrap:wrap}.note-tools button[title="重做"],.note-tools button[title="撤销"]{display:none}}
-@media(max-width:860px){.note-float{max-width:235px}.note-prose h1+p:last-child:has(>br:only-child):before{content:"在阅读区划词，或写下你的想法…"}}
+@media(max-width:860px){.note-prose h1+p:last-child:has(>br:only-child):before{content:"在阅读区划词，或写下你的想法…"}}

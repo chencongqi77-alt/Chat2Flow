@@ -1,10 +1,11 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
-import type {Editor} from '@tiptap/core'
+import type {Editor,JSONContent} from '@tiptap/core'
 import {Bold,Check,ChevronDown,Copy,Download,Ellipsis,Italic,Link2,List,Redo2,Trash2,Undo2} from 'lucide-react'
 import {getJson} from '../../api'
 import {platformUser} from '../../account/session'
 import type {Job,Section} from '../types'
+import type {PdfSelection} from '../../chat/readingPrompts'
 import {blank,clipsOf,crop,heading,indexPath,linksOf,loadNote,noteUrl,paragraph,saveNote,titleFor,
   type Body,type Clip,type Color,type Mode,type NoteEntry,type NoteItem,type PdfHost,type Snapshot} from './notebook'
 import {makeEditor,insertClip,findClip} from './editor'
@@ -13,6 +14,8 @@ import './notes.css'
 
 type Props={host:PdfHost;job:Job;sections:Section[];active:boolean;shown:boolean;cropMode:boolean;
   entry?:NoteEntry|null;onEntry?:(entry:NoteEntry,ok:boolean)=>void;
+  onSavedAnswers:(keys:string[])=>void;
+  onAsk:(quote:PdfSelection)=>void;onLocate:(page:number,block?:number)=>void;
   marksVisible:boolean;showMarks:()=>void;
   stopCrop:()=>void;openNotes:(focus:boolean)=>void;openPdf:()=>void}
 type Popup={x:number;y:number;type:'format'|'options'|'export'|'insert'|'clip'|'wiki'|'links'|'ink';clip?:Clip;term?:string;from?:number;to?:number}
@@ -81,6 +84,10 @@ export default function Notebook(props:Props){
     const {signal}=controller
     let debounce=0,dirty=false,writing:Promise<boolean>|undefined,editor:Editor|undefined,conflict=false
     const backup='chat2flow.note-draft.'+user+'.'+job.id
+    function reportSaved(doc?:JSONContent){
+      const keys=doc?.content?.flatMap(n=>n.type==='heading'&&typeof n.attrs?.answerId==='string'?[n.attrs.answerId]:[])??[]
+      current.current.onSavedAnswers(keys)
+    }
     const stash=()=>{
       if(!session.current||!editor)return
       try{sessionStorage.setItem(backup,JSON.stringify({...session.current,body:{doc:editor.getJSON(),mode:modeRef.current,highlights:highlights.current}}))}catch{/* The editor still offers a file download. */}
@@ -100,6 +107,7 @@ export default function Notebook(props:Props){
             saved.revision=result.revision;saved.body=body
             if(!signal.aborted&&!dirty){
               try{sessionStorage.removeItem(backup)}catch{}
+              reportSaved(body.doc)
               setStatus('已保存');setFailed(false)
             }
           }catch(err){
@@ -137,6 +145,7 @@ export default function Notebook(props:Props){
     loadNote(job.id,signal).then(snapshot=>{
       if(signal.aborted||!mount.current)return
       session.current=snapshot
+      reportSaved(snapshot.body?.doc)
       let body=snapshot.body??blank(title)
       let recovered=false
       try{
@@ -148,6 +157,7 @@ export default function Notebook(props:Props){
       setMode(body.mode);modeRef.current=body.mode
       highlights.current=body.highlights??[]
       editor=makeEditor(mount.current,body.doc,host,{onUpdate:update,state,goto:locate,wiki,
+        source:(page,block)=>current.current.onLocate(page,block),
         edit:(clip,r)=>setPopup({type:'clip',clip,x:r.right-186,y:r.bottom})})
       ed.current=editor;setReadyEditor(editor);setClips(clipsOf(body.doc));setFailed(false)
       setStatus(snapshot.revision?'已保存':'自动保存')
@@ -170,8 +180,11 @@ export default function Notebook(props:Props){
       if(failed)props.onEntry?.(item,false)
       return
     }
-    const blocks=[heading(item.title),paragraph(item.text),paragraph('原文 · 第 '+item.sourcePage+' 页')]
-    const f=item.figure
+    // Keep the same editor and revision even if a previous write failed. A
+    // retry flushes the existing answer instead of appending a second copy.
+    const answer='blocks' in item
+    const blocks=answer?item.blocks:[heading(item.title),paragraph(item.text),paragraph('原文 · 第 '+item.sourcePage+' 页')]
+    const f=answer?undefined:item.figure
     if(f?.box){
       const size=host.viewer.documents.getPage(f.page-1,host.id)?.size
       if(size){
@@ -182,7 +195,8 @@ export default function Notebook(props:Props){
     }
     if(f)blocks.push(paragraph((f.kind==='table'?'表 ':'图 ')+f.number+' · 第 '+f.page+' 页　'+f.caption))
     inserted.current=item
-    if(e.commands.insertContentAt(e.state.doc.content.size,blocks,{updateSelection:true})){
+    const present=answer&&e.state.doc.content.content.some(n=>n.attrs.answerId===item.key)
+    if(present||e.commands.insertContentAt(e.state.doc.content.size,blocks,{updateSelection:!answer})){
       void saveNow.current().then(ok=>props.onEntry?.(item,ok))
     }else props.onEntry?.(item,false)
   },[readyEditor,props.entry,props.onEntry,host,failed])
@@ -287,7 +301,7 @@ export default function Notebook(props:Props){
   }
   return <>
     <PdfMarks host={host} active={active} visible={props.marksVisible} crop={cropMode} stopCrop={stopCrop} clips={clips} error={notify} insert={insert} reveal={reveal} flash={flash}
-      highlights={highlights.current} highlight={a=>ink([...highlights.current,a])}
+      onAsk={props.onAsk} highlights={highlights.current} highlight={a=>ink([...highlights.current,a])}
       manage={(clip,r)=>setPopup({type:'ink',x:r.right-185,y:r.bottom,clip})}/>
     <div className="note-panel">
       <div className="note-tools" onMouseDown={e=>e.preventDefault()}>

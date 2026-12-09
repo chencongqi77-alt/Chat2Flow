@@ -1,4 +1,4 @@
-import {Editor,Extension,Node,type JSONContent} from '@tiptap/core'
+import {Editor,Extension,Mark,Node,type JSONContent} from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import {Plugin,TextSelection} from '@tiptap/pm/state'
 import {Decoration,DecorationSet} from '@tiptap/pm/view'
@@ -19,8 +19,19 @@ const Wiki=Extension.create({
   }}})]
 })
 
+const AnswerSource=Mark.create({
+  name:'answerSource',inclusive:false,
+  addAttributes:()=>({page:{default:null},block:{default:null}}),
+  addGlobalAttributes:()=>[{types:['heading'],attributes:{answerId:{
+    default:null,keepOnSplit:false,renderHTML:attrs=>attrs.answerId?{'data-answer':attrs.answerId}:{},
+  }}}],
+  renderHTML:({mark})=>['a',{class:'note-answer-source',href:'#page='+Number(mark.attrs.page),
+    'data-page':mark.attrs.page,'data-block':mark.attrs.block},0],
+})
+
 type Actions={
   onUpdate:(editor:Editor)=>void;state:(editor:Editor)=>void;goto:(clip:Clip,index:number)=>void
+  source:(page:number,block?:number)=>void
   edit:(a:Clip,rect:DOMRect)=>void;wiki:(name:string)=>void
 }
 function excerpt(host:PdfHost,actions:Actions){
@@ -67,9 +78,15 @@ function excerpt(host:PdfHost,actions:Actions){
 export function makeEditor(element:HTMLElement,content:JSONContent,host:PdfHost,actions:Actions){
   return new Editor({
     element,content,injectCSS:false,
-    extensions:[StarterKit.configure({link:false,heading:{levels:[1,2,3]}}),Wiki,excerpt(host,actions)],
+    extensions:[StarterKit.configure({link:false,heading:{levels:[1,2,3]}}),Wiki,AnswerSource,excerpt(host,actions)],
     editorProps:{attributes:{class:'note-prose',role:'textbox','aria-label':'编辑阅读笔记',spellcheck:'false'},
-      handleDOMEvents:{mousedown:(_,e)=>{
+      handleDOMEvents:{click:(_,e)=>{
+        const link=(e.target as Element).closest<HTMLElement>('.note-answer-source')
+        if(!link)return false
+        e.preventDefault()
+        actions.source(Number(link.dataset.page),link.dataset.block==null?undefined:Number(link.dataset.block))
+        return true
+      },mousedown:(_,e)=>{
         const wiki=(e.target as Element).closest<HTMLElement>('[data-wiki]')?.dataset.wiki
         if(!wiki||!(e.ctrlKey||e.metaKey))return false
         e.preventDefault();actions.wiki(wiki.split('|')[0]);return true

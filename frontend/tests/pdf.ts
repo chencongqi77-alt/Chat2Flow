@@ -42,6 +42,24 @@ export async function mockParsedSurvey(page: Page, id: string, title: string) {
   return job
 }
 
+// Coordinates in the second page of the bundled graph/LLM survey, independent of zoom.
+export async function selectSurveyText(page:Page, from:[number, number], to:[number, number]) {
+  const points = await page.locator('.note-lens').evaluate((el, coords) => {
+    const {viewer} = document.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
+    const stage = viewer.forDocument(viewer.documents.getActive()!.id).get('stage')
+    const rect = el.getBoundingClientRect()
+    return coords.map(([x,y]) => {
+      const point = stage.pageToViewport(1,{x,y})!
+      return {x:rect.left+point.x,y:rect.top+point.y}
+    })
+  }, [from,to])
+  await page.mouse.move(points[0].x,points[0].y)
+  await page.mouse.down()
+  await page.mouse.move(points[1].x,points[1].y,{steps:12})
+  await page.mouse.up()
+  await expect(page.getByRole('toolbar',{name:'选区操作'})).toBeVisible()
+}
+
 export async function pdfAt(page: Page, physical: number) {
   await expect.poll(() => page.locator('.knowledge-pdf embedpdf-viewer').evaluate(el => {
     const viewer = (el as HTMLElement & {viewer?: Viewer}).viewer

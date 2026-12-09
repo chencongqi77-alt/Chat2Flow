@@ -45,6 +45,15 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 生产只生成一个 HTML。React 管理进入、离开、登录、URL、视图和请求生命周期，按需加载知识地图、阅读器和旧专题树。同一篇的视图共享 PDF 实例，切换文档或退出阅读器后释放。聊天初次获取最近一页，轮询当前状态，终态按游标合并新消息。联调 fixture 继续在 Vite 中运行。浏览器、Java 与 Python 对私有数据分别执行会话清理、资源授权和内部凭证检查。[前端实现和实测](experiments/frontend.md)
 
+## 阅读器 AI 对话
+
+1. **组装问题。** EmbedPDF 提供选文与 PDF 物理页码，前端暂存在对话草稿。发送时，[输入框](../frontend/src/chat/ChatComposer.tsx)合并问题和选文。「生成简述」走已有的 `brief` 服务端模式，其余四个[快捷技能](../frontend/src/chat/readingPrompts.ts)将提示词随普通文本发送。HTTP 请求沿用现有对话接口。
+2. **入队和检索。** [Java 对话模块](../backend/src/main/java/org/javacam/chat)校验用户、综述和请求，保存本轮消息并交给后台任务。[Python 阅读服务](../services/kesearch/reading_chat.py)在当前文档版本内检索，先按显式引用的章节限制范围，再优先匹配选中页的文字。选文和页码只是检索线索。回复中可定位的来源来自检索到的段落。
+3. **生成和展示。** 工作器优先使用 `CHAT_ALIYUN_API_KEY`，留空时沿用通用密钥。两者均为空或缺少模型配置时，文字请求返回本地原文摘录，新增图片请求会提示配置视觉模型。配置有效但提供商请求失败时，界面报告失败。浏览器轮询排队和处理状态，再按游标取回回答。Markdown 在前端渲染，保留数字引用与页码定位。
+4. **保存回答。** 用户点「保存至笔记」后，[回答转换逻辑](../frontend/src/chat/answerContent.ts)将问题、选文、回答和来源转为笔记块。编辑器按回答 ID 去重并追加到当前笔记，沿用下文的修订号校验。整个流程不新增数据表或公共 API。
+
+可用[浏览器回归用例](../frontend/tests/reader-chat.spec.ts)复核阅读流程，用[离线服务测试](../services/kesearch/test_reading_chat.py)复核选文范围、模型配置和引用校验。
+
 ## 阅读笔记
 
 [阅读器笔记模块](../frontend/src/reading/notes)使用 EmbedPDF 的页面坐标记录文字选区和矩形区域，缩放或调整分栏时重新计算屏幕位置。Tiptap 编辑器把摘录作为带有稳定块 ID 的正文节点。仅高亮的选区单独记录。区域图片由对应版本的原始 PDF 按需渲染，备份时需要同时保留 MySQL 和阅读工作区中的原文。[使用与导出指南](../README.md#pdf-阅读与双链笔记)

@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties,type PointerEvent as ReactPointer} from 'react'
 import {createPortal} from 'react-dom'
-import {Check,Copy,Highlighter,MessageSquareText,NotebookPen,Plus,X} from 'lucide-react'
+import {Check,Copy,Highlighter,MessageSquareText,NotebookPen,Plus,Sparkles,X} from 'lucide-react'
+import type {PdfSelection} from '../../chat/readingPrompts'
 import {newRequestId} from '../../api'
 import {colors,type Color,type Clip,type Part,type Rect,type PdfHost} from './notebook'
 
@@ -12,6 +13,7 @@ export function Palette({value,onChoose,label}:{value:Color;onChoose:(color:Colo
 
 type Draft={parts:Part[];text:string;area:boolean}
 type Props={host:PdfHost;active:boolean;clips:Clip[];visible:boolean;crop:boolean;stopCrop:()=>void;
+  onAsk:(quote:PdfSelection)=>void;
   highlights:Clip[];highlight:(clip:Clip)=>void;manage:(clip:Clip,anchor:DOMRect)=>void;
   insert:(clip:Clip,comment:boolean)=>void;reveal:(id:string)=>void;flash?:string;error:(s:string)=>void}
 function viewport(host:PdfHost){
@@ -28,7 +30,7 @@ function viewport(host:PdfHost){
   return {top:parent.height-height,left:parent.width-width,width,height}
 }
 const size=(r:Rect)=>({top:r.y,left:r.x,width:r.width,height:r.height})
-export default function PdfMarks({host,active,clips,highlights,highlight,manage,visible,crop,stopCrop,insert,reveal,flash,error}:Props){
+export default function PdfMarks({host,active,clips,highlights,highlight,manage,visible,crop,stopCrop,insert,reveal,flash,error,onAsk}:Props){
   const {viewer,id,surface}=host
   const scope=viewer.forDocument(id)
   const stage=scope.get('stage')
@@ -117,8 +119,9 @@ export default function PdfMarks({host,active,clips,highlights,highlight,manage,
   }
   const anchor=draft?.parts.flatMap(project).find(b=>b.y+b.height>=0&&b.y<=frame.height)
   const chosen=draft?.area?'yellow':color
-  const mobile=frame.width<445
-  const offset=mobile?82:48
+  const mobile=frame.width<520
+  const menuWidth=Math.min(frame.width-8,mobile?292:512)
+  const offset=mobile?90:48
   const pins:number[]=[]
   return createPortal(<div className="note-lens" style={frame}>
     {visible&&[...clips,...highlights].map((a,index)=>a.parts.map(part=>{
@@ -142,12 +145,18 @@ export default function PdfMarks({host,active,clips,highlights,highlight,manage,
     {crop&&<div className="note-crop" onPointerDown={begin} onPointerMove={e=>{const p=area(e);if(p)setRubber(project(p)[0])}}
       onPointerCancel={()=>{start.current=undefined;setRubber(undefined)}} onPointerUp={finish}>
       {rubber&&<span style={size(rubber)}/>}</div>}
-    {draft&&anchor&&<div className="note-float" ref={menu} role="toolbar" aria-label="选区操作" onMouseDown={e=>e.preventDefault()}
-      style={{maxWidth:mobile?235:'100%',left:Math.max(4,Math.min(frame.width-(mobile?240:435),anchor.x+anchor.width/2-(mobile?118:217))),
+    {draft&&anchor&&<div className={'note-float'+(mobile?' is-compact':'')} ref={menu} role="toolbar" aria-label="选区操作" onMouseDown={e=>e.preventDefault()}
+      style={{maxWidth:menuWidth,left:Math.max(4,Math.min(frame.width-menuWidth-4,anchor.x+anchor.width/2-menuWidth/2)),
         top:clamp(anchor.y>offset+9?anchor.y-offset-6:anchor.y+anchor.height+9,frame.height-offset-4)}}>
       <Palette value={chosen} label="按颜色高亮并摘录" onChoose={c=>collect(c)}/>
-      <div><button type="button" onClick={()=>collect(chosen)}><Plus size={14}/>摘录</button>
+      <div className="note-collect"><button type="button" onClick={()=>collect(chosen)}><Plus size={14}/>摘录</button>
       <button type="button" onClick={()=>collect(chosen,true)}><MessageSquareText size={14}/>摘录并评论</button>
+      {!draft.area&&<button className="note-ask" type="button" onClick={()=>{
+        onAsk({text:draft.text,first:draft.parts[0].page,last:draft.parts.at(-1)!.page})
+        setDraft(undefined)
+      }}><Sparkles size={14} aria-hidden="true"/>问 AI</button>}
+      </div>
+      <div className="note-utility">
       {!draft.area&&<button type="button" title="仅高亮原文" onClick={()=>collect(chosen,false,true)}><Highlighter size={15}/></button>}
       {!draft.area&&<button type="button" title="复制" onClick={()=>navigator.clipboard.writeText(draft.text).then(()=>setDraft(undefined)).catch(()=>error('无法复制，请检查剪贴板权限'))}><Copy size={15}/></button>}
       <button type="button" title="取消" onClick={()=>setDraft(undefined)}><X size={15}/></button></div>

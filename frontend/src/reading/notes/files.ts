@@ -1,6 +1,6 @@
 import {strFromU8,strToU8,unzipSync,zipSync} from 'fflate'
 import type {JSONContent} from '@tiptap/core'
-import type {Token} from 'marked'
+import {markdownBlocks} from './markdown'
 import {checkResponse,newRequestId} from '../../api'
 import {clipsOf, colors, cropWidth, heading, paragraph, safeName, titleFor, type Clip, type Snapshot} from './notebook'
 
@@ -115,18 +115,8 @@ function checkedClip(value:string,version:string):Clip{
   })
   return {id:a.id,text:a.text,color:a.color,area:a.area,parts}
 }
-function inline(tokens:Token[],marks:JSONContent['marks']=[]):JSONContent[]{
-  return tokens.flatMap((t):JSONContent[]=>{
-    const type=({strong:'bold',em:'italic',del:'strike',codespan:'code'} as Record<string,string>)[t.type]
-    if(t.type==='br')return [{type:'hardBreak'}]
-    if(type&&'tokens' in t&&t.tokens)return inline(t.tokens,[...marks,{type}])
-    const text=t.type==='codespan'||t.type==='escape'?t.text:t.raw
-    return text?[{type:'text',text,marks:type?[...marks,{type}]:marks}]:[]
-  })
-}
 export async function importNotebook(file:File,snapshot:Snapshot){
   if(!/\.(?:md|markdown|zip)$/i.test(file.name))throw new Error('请使用 Markdown 文件或 ZIP 压缩包')
-  const {Lexer}=await import('marked')
   const archive=/\.zip$/i.test(file.name)
   if(file.size>(archive?160:16)*1024*1024)throw new Error('导入文件太大，请拆分后再试')
   let text='',name=file.name
@@ -145,17 +135,7 @@ export async function importNotebook(file:File,snapshot:Snapshot){
   const previous=snapshot.body?.doc.content??[],content:JSONContent[]=[]
   const reserved=new Set(snapshot.body?clipsOf(snapshot.body.doc).map(a=>a.id):[])
   function lines(input:string){
-    for(const item of Lexer.lex(input)){
-      if(item.type==='space')continue
-      if(item.type==='heading')content.push({...heading('',Math.min(item.depth,3)),content:inline(item.tokens??Lexer.lexInline(item.text))})
-      else if(item.type==='paragraph')content.push({type:'paragraph',content:inline(item.tokens??Lexer.lexInline(item.text))})
-      else if(item.type==='list')content.push({type:item.ordered?'orderedList':'bulletList',attrs:item.ordered?{start:item.start}:undefined,
-        content:item.items.map((i:{text:string})=>({type:'listItem',content:[{type:'paragraph',content:inline(Lexer.lexInline(i.text))}]}))})
-      else if(item.type==='blockquote')content.push({type:'blockquote',content:[paragraph(item.text)]})
-      else if(item.type==='code')content.push({...paragraph(item.text),type:'codeBlock'})
-      else if(item.type==='hr')content.push({type:'horizontalRule'})
-      else content.push(paragraph(('text' in item?String(item.text):item.raw).trim()))
-    }
+    content.push(...markdownBlocks(input,'import'))
   }
   text=text.replace(/\r\n/g,'\n').replace(/^原文：\[\[.+\.pdf\]\]\n+/,'')
   text=text.replace(/^<!--c2f-title:([^>]+)-->\n*/,(_,value)=>{content.push(heading(decodeURIComponent(value),1));return ''})

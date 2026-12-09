@@ -1,6 +1,7 @@
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {PanelLeftClose, PanelLeftOpen, Scan, Columns2, Columns3, Eye, EyeOff} from 'lucide-react'
 import type {NoteEntry,NoteProgress,PdfHost} from './notes/notebook'
+import type {PdfSelection} from '../chat/readingPrompts'
 import {bindPaneSplitters} from '../paneSplitters'
 import type {ReadingResponse} from './ArchitectureReading'
 import type {Job, Section} from './types'
@@ -44,8 +45,19 @@ export default function Knowledge({job}:{job:Job}) {
   const [noteCache]=useState(()=>new Map<string,ReadingResponse>())
   const [previewNode,setPreviewNode]=useState<string|null>(null)
   const [guideNames,setGuideNames]=useState<Record<string,string>>({})
+  const [chatQuote,setChatQuote]=useState<PdfSelection|null>(null)
   const [noteEntry,setNoteEntry]=useState<NoteEntry|null>(null)
   const [noteProgress,setNoteProgress]=useState<NoteProgress>({})
+  function reflectSavedAnswers(keys:string[]){
+    setNoteProgress(prev=>{
+      const saved=Object.keys(prev).filter(k=>k.startsWith('chat-')&&prev[k]==='saved')
+      if(keys.length===saved.length&&keys.every(k=>prev[k]==='saved'))return prev
+      const next={...prev}
+      for(const key of saved)delete next[key]
+      for(const key of keys)if(key.startsWith('chat-'))next[key]='saved'
+      return next
+    })
+  }
   const entryConsumed=useCallback((entry:NoteEntry,ok:boolean)=>{
     setNoteProgress(values=>({...values,[entry.key]:ok?'saved':'failed'}))
     setNoteEntry(current=>current===entry?null:current)
@@ -229,6 +241,11 @@ export default function Knowledge({job}:{job:Job}) {
     setNoteProgress(v=>({...v,[entry.key]:'saving'}))
     setPdfVisited(true)
   }
+  function viewAnswer(key:string) {
+    if(architectureView)goToPdf(page,sectionId)
+    openNotes(true)
+    requestAnimationFrame(()=>grid.current?.querySelector('[data-answer="'+CSS.escape(key)+'"]')?.scrollIntoView({block:'start'}))
+  }
   function selectTab(next:Tab) {
     setCropMode(false)
     if(next!==tab) {
@@ -367,9 +384,12 @@ export default function Knowledge({job}:{job:Job}) {
       </section>
       <ReadingAssistance jobId={job.id} active={assistance} onSelect={id=>{stopCrop();setAssistance(id)}} showingArchitecture={architectureView}
         notebook={host&&job.has_reader?<Suspense fallback={waiting}><Notebook host={host} job={job} sections={sections} active={tab==='pdf'} entry={noteEntry} onEntry={entryConsumed}
+          onAsk={quote=>{stopCrop();setChatQuote(quote);setInspectorOpen(true);setMobile('evidence');setAssistance('chat')}}
+          onLocate={locate} onSavedAnswers={reflectSavedAnswers}
           shown={writing} marksVisible={marksVisible} showMarks={()=>setMarksVisible(true)}
           cropMode={cropMode} stopCrop={stopCrop} openNotes={openNotes} openPdf={()=>setMobile('body')}/></Suspense>:waiting}
-        chatProps={{ready:job.has_reader, sections,
+        chatProps={{ready:job.has_reader, sections,quote:chatQuote,clearQuote:quote=>setChatQuote(current=>current===quote?null:current),
+          notes:{progress:noteProgress,busy:!!noteEntry,save:appendNote,open:viewAnswer},
           onLocate:(value,block,section) => { locate(value,block,section); setAssistance('chat') }}}
         citationPanel={citationContent} open={inspectorOpen} onToggle={()=>setInspectorOpen(!inspectorOpen)}>
         {architectureView ? architecturePanel() : <CitationPanel {...citations} section={panelSection} onLocate={q=>locateQuote(q,panelSection)}

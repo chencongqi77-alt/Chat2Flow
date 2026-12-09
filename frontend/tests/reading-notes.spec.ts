@@ -1,40 +1,21 @@
 import {readFile} from 'node:fs/promises'
-import type {Viewer} from '@embedpdf/viewer-react'
 import {strFromU8, unzipSync} from 'fflate'
-import {test, expect, type Page} from './authenticated'
-import {pdfAt, requireParsedSurvey} from './pdf'
+import {test, expect} from './authenticated'
+import {pdfAt, requireParsedSurvey, selectSurveyText} from './pdf'
 
 const job = 'cd51f237d1dd5692ac87d11be4a5f2ce'
-
-// Coordinates in the second page of the bundled graph/LLM survey, independent of zoom.
-async function select(page:Page, from:[number, number], to:[number, number]) {
-  const points = await page.locator('.note-lens').evaluate((el, coords) => {
-    const {viewer} = document.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
-    const stage = viewer.forDocument(viewer.documents.getActive()!.id).get('stage')
-    const rect = el.getBoundingClientRect()
-    return coords.map(([x,y]) => {
-      const point = stage.pageToViewport(1,{x,y})!
-      return {x:rect.left+point.x,y:rect.top+point.y}
-    })
-  }, [from,to])
-  await page.mouse.move(points[0].x,points[0].y)
-  await page.mouse.down()
-  await page.mouse.move(points[1].x,points[1].y,{steps:12})
-  await page.mouse.up()
-  await expect(page.getByRole('toolbar',{name:'选区操作'})).toBeVisible()
-}
 
 test('文字和区域摘录同步颜色，个人中心可下载和追加笔记', async ({page,request}) => {
   await requireParsedSurvey(request,job,'图与语言模型综述')
   await page.goto('/reader.html?job='+job+'&page=2&notes=1')
   await pdfAt(page,2)
   await expect(page.getByRole('textbox',{name:'编辑阅读笔记'})).toBeVisible()
-  await select(page,[52,408],[185,443])
+  await selectSurveyText(page,[52,408],[185,443])
   await page.getByRole('button',{name:'蓝色',exact:true}).click()
   await expect(page.locator('.note-excerpt[data-color=blue]')).toContainText('software engineering')
   await expect(page.locator('.note-mark[data-color=blue] span').first()).toBeVisible()
   await page.getByTitle('区域摘录',{exact:true}).click()
-  await select(page,[53,58],[291,156])
+  await selectSurveyText(page,[53,58],[291,156])
   await expect(page.getByRole('button',{name:'黄色',exact:true})).toHaveAttribute('aria-pressed','true')
   await page.getByRole('button',{name:'摘录',exact:true}).click()
   await expect(page.locator('.note-excerpt[data-color=yellow] img')).toHaveJSProperty('complete',true)

@@ -3,15 +3,14 @@ import json
 import os
 from threading import BoundedSemaphore
 from time import monotonic
-from worker_metrics import MODEL_TIME
-
-_MODEL_SLOTS = BoundedSemaphore(max(1, int(os.getenv("MODEL_CONCURRENCY", "4"))))
 from urllib.request import Request
 
 from deal_survey.paper_links import fetch_bounded
+from worker_metrics import MODEL_TIME
 
 
 DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+_MODEL_SLOTS = BoundedSemaphore(max(1, int(os.getenv("MODEL_CONCURRENCY", "4"))))
 
 
 def model_name(override=None):
@@ -20,8 +19,15 @@ def model_name(override=None):
     return os.getenv("ALIYUN_MODEL", "").strip()
 
 
-def configured(model):
-    return bool(model and os.getenv("ALIYUN_API_KEY", "").strip())
+def _api_key(reading_chat):
+    # A chat-only credential must not enable background processing of the library.
+    if reading_chat and (key := os.getenv("CHAT_ALIYUN_API_KEY", "").strip()):
+        return key
+    return os.getenv("ALIYUN_API_KEY", "").strip()
+
+
+def configured(model, *, reading_chat=False):
+    return bool(model and _api_key(reading_chat))
 
 
 def chat_endpoint():
@@ -29,8 +35,9 @@ def chat_endpoint():
     return base if base.endswith("/chat/completions") else base + "/chat/completions"
 
 
-def chat_choice(model, instruction, content, *, max_tokens, timeout, json_object=False, limit=256 * 1024, history=()):
-    key = os.getenv("ALIYUN_API_KEY", "").strip()
+def chat_choice(model, instruction, content, *, max_tokens, timeout, json_object=False, limit=256 * 1024,
+                history=(), reading_chat=False):
+    key = _api_key(reading_chat)
     if not model or not key:
         raise ValueError("请配置阿里云 API 密钥和模型。")
     payload = {"model": model, "max_tokens": max_tokens, "enable_thinking": False,

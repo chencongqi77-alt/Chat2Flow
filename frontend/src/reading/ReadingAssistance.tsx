@@ -19,10 +19,8 @@ export default function ReadingAssistance({jobId, active, onSelect, open, onTogg
   const tabList = useRef<HTMLDivElement>(null)
   const tools=allTools.filter(t=>!showingArchitecture||t.id!=='notes')
   const [chatVisited,setChatVisited] = useState(active === 'chat')
-  function select(id:AssistanceTab) {
-    if (id === 'chat') setChatVisited(true)
-    onSelect(id)
-  }
+  // A PDF selection can open chat without a tab click. Keep its draft mounted.
+  if(active==='chat'&&!chatVisited)setChatVisited(true)
   function moveTab(event:KeyboardEvent, index:number) {
     let next:number
     switch (event.key) {
@@ -33,7 +31,7 @@ export default function ReadingAssistance({jobId, active, onSelect, open, onTogg
       default: return
     }
     event.preventDefault()
-    select(tools[next].id)
+    onSelect(tools[next].id)
     tabList.current?.querySelectorAll('button')[next].focus()
   }
   const ToggleIcon=open ? PanelRightClose : PanelRightOpen
@@ -42,7 +40,7 @@ export default function ReadingAssistance({jobId, active, onSelect, open, onTogg
       <div className="assistance-tabs" id="assistance-tabs" role="tablist" aria-label="阅读辅助" ref={tabList}>
         {tools.map(({id, label, Icon},index) =>
           <button key={id} id={'tab-'+id} type="button" role="tab" aria-selected={active===id} tabIndex={active===id ? 0 : -1}
-            aria-controls={'panel-'+id} onKeyDown={event=>moveTab(event,index)} onClick={()=>select(id)}>
+            aria-controls={'panel-'+id} onKeyDown={event=>moveTab(event,index)} onClick={()=>onSelect(id)}>
             <Icon size={17} strokeWidth={1.8} aria-hidden="true"/>{id==='citations' && showingArchitecture ? '架构解读' : label}
           </button>)}
       </div>
