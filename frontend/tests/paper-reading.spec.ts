@@ -1,5 +1,5 @@
 import { expect, test } from './authenticated'
-import { mockParsedSurvey, pdfAt } from './pdf'
+import { mockEmptyNotebook, mockParsedSurvey, pdfAt } from './pdf'
 
 test('清理缓存后，带馆藏编号的旧书签可以重新打开论文', async ({page}) => {
   const id = '87044c41784c53eeae34b49dba2b31e9'
@@ -96,6 +96,7 @@ test('单篇精读箭头打开同篇任务，失败可重试，解析完成可�
     }
     return route.fulfill({status: 404, json: {error: '测试中没有这个任务操作'}})
   })
+  await mockEmptyNotebook(page, id)
 
   await page.goto('/?' + params)
   const arrow = page.locator('.detail-paper.located .detail-read')
@@ -157,11 +158,15 @@ test('单篇精读箭头打开同篇任务，失败可重试，解析完成可�
   await expect(legacy.getByRole('link')).toHaveCount(1)
   expect(requests).not.toContain('GET /api/jobs/' + id + '/reader')
   const readingTabs = page.locator('.knowledge-inspector').getByRole('tab')
-  await expect(readingTabs).toHaveText(['引用', 'AI 对话'])
+  await expect(readingTabs).toHaveText(['引用', '笔记', 'AI 对话'])
   const citationTab = readingTabs.filter({hasText:'引用'})
+  const notesTab = readingTabs.filter({hasText:'笔记'})
   const chatTab = readingTabs.filter({hasText:'AI 对话'})
   await expect(citationTab).toHaveAttribute('aria-selected', 'true')
   await citationTab.press('ArrowRight')
+  await expect(notesTab).toBeFocused()
+  await expect(page.getByRole('tabpanel', {name:'笔记'}).getByRole('textbox', {name:'编辑阅读笔记'})).toBeVisible()
+  await notesTab.press('ArrowRight')
   await expect(chatTab).toBeFocused()
   await expect(page.getByRole('tabpanel', {name:'AI 对话'})).toBeVisible()
   await chatTab.press('Home')
@@ -182,18 +187,23 @@ test('单篇精读箭头打开同篇任务，失败可重试，解析完成可�
 test.describe('手机精读入口', () => {
   test.use({ viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true })
 
-  test('阅读辅助将引用和 AI 对话放在同一行', async ({page}) => {
+  test('阅读辅助将引用、笔记和 AI 对话放在同一行', async ({page}) => {
     const job = await mockParsedSurvey(page, 'ce61d8679de1448ebbe802e2da593c81', '示例综述')
     await page.goto('/reader.html?job=' + job.id)
     await page.getByRole('button', {name:'阅读辅助', exact:true}).tap()
     const tabs = page.getByRole('tablist', {name:'阅读辅助'})
-    await expect(tabs.getByRole('tab')).toHaveText(['引用', 'AI 对话'])
+    await expect(tabs.getByRole('tab')).toHaveText(['引用', '笔记', 'AI 对话'])
     const citations = tabs.getByRole('tab', {name:'引用'})
+    const notes = tabs.getByRole('tab', {name:'笔记'})
     const chat = tabs.getByRole('tab', {name:'AI 对话'})
-    const [left, right] = await Promise.all([citations.boundingBox(), chat.boundingBox()])
-    expect(left!.y).toBe(right!.y)
-    expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x)
-    expect(left!.height).toBeGreaterThanOrEqual(44)
+    const [left, middle, right] = await Promise.all([citations.boundingBox(), notes.boundingBox(), chat.boundingBox()])
+    expect(left!.y).toBe(middle!.y)
+    expect(middle!.y).toBe(right!.y)
+    expect(left!.x + left!.width).toBeLessThanOrEqual(middle!.x)
+    expect(middle!.x + middle!.width).toBeLessThanOrEqual(right!.x)
+    expect(Math.min(left!.height, middle!.height, right!.height)).toBeGreaterThanOrEqual(44)
+    await notes.tap()
+    await expect(page.getByRole('tabpanel', {name:'笔记'}).getByRole('textbox', {name:'编辑阅读笔记'})).toBeVisible()
     await chat.tap()
     await expect(page.getByRole('tabpanel', {name:'AI 对话'})).toBeVisible()
     await citations.tap()

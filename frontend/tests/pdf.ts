@@ -17,10 +17,22 @@ export async function requireParsedSurvey(request: APIRequestContext, id: string
   test.skip(!job.has_reader || !job.has_pdf, title + '尚未准备好 PDF 和解析结果')
 }
 
+// A simulated session has no server cookie. The viewer loads both reads even
+// with the notes tab closed, so a real 401 would reload the entire reader.
+export async function mockEmptyNotebook(page: Page, id: string) {
+  await page.route('**/api/reading-records/notebooks', route =>
+    route.request().method() === 'GET' ? route.fulfill({json:[]}) : route.fallback())
+  await page.route('**/api/reading-records/' + id + '/notebook', route =>
+    route.request().method() === 'GET'
+      ? route.fulfill({json:{documentVersion:'test-v1', revision:0, body:null}})
+      : route.fallback())
+}
+
 export async function mockParsedSurvey(page: Page, id: string, title: string) {
   const job = {id, title, status:'ready', has_pdf:true, has_reader:true}
   const prefix = '**/api/jobs/' + id
   await mockArchitectureNotes(page,id,{})
+  await mockEmptyNotebook(page,id)
   await page.route(prefix, route => route.fulfill({json: job}))
   await page.route(prefix + '/reading-history', route => route.fulfill({status:204}))
   await page.route(prefix + '/outline', route => route.fulfill({json:{pages:3, sections:[]}}))
