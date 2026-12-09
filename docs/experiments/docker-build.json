@@ -1,0 +1,24 @@
+{
+  "services": [
+    "backend",
+    "web",
+    "kesearch",
+    "pageindex"
+  ],
+  "cache": "Base images present and persistent BuildKit package caches enabled. The --no-cache run rebuilt install layers and also fetched dependencies over the network.",
+  "samples": [
+    {
+      "mode": "rebuildAllLayers",
+      "seconds": 896.096
+    },
+    {
+      "mode": "reuseLayers",
+      "seconds": 9.148
+    }
+  ],
+  "commands": [
+    "COMPOSE_PROFILES=pageindex,monitoring ./scripts/prod.sh compose build --no-cache backend web kesearch pageindex",
+    "COMPOSE_PROFILES=pageindex,monitoring ./scripts/prod.sh compose build backend web kesearch pageindex"
+  ],
+  "pageindexPipInstallLayerSeconds": 865.3
+}

@@ -49,7 +49,7 @@ class EvolutionSnapshotJobs:
     def ensure(self, folder, survey):
         self.view(folder, survey, include_notes=False)
 
-    def view(self, folder, survey, *, retry=False, include_notes=True):
+    def view(self, folder, survey, *, retry=False, include_notes=True, schedule=True, synchronous=False):
         if survey["status"] == "failed":
             return {"status": "failed", "stage": "taxonomy", "message": survey.get("message") or "综述导图准备失败。"}
         if survey["status"] != "ready":
@@ -60,6 +60,7 @@ class EvolutionSnapshotJobs:
             return demo
         marker = self._marker(folder, map_version)
         match = {"mapVersion": map_version}
+        run_here = False
         with self.lock:
             self.current[folder] = marker
             job = (folder, marker)
@@ -72,14 +73,20 @@ class EvolutionSnapshotJobs:
                         return {**snapshot, "status": "ready", **match}
             if record.get("status") == "failed" and job not in self.running and not retry:
                 return {**record, **match}
-            if job not in self.running and not self.closing:
+            if schedule and job not in self.running and not self.closing:
                 self.running[job] = {}
-                self.pool.submit(self._run, folder, survey, marker)
+                if synchronous:
+                    run_here = True
+                else:
+                    self.pool.submit(self._run, folder, survey, marker)
             progress = self.running.get(job) or record.get("progress")
             result = {"status": "building", "stage": "notes", **match}
             if progress:
                 result["progress"] = progress
-            return result
+        if run_here:
+            self._run(folder, survey, marker)
+            return self.view(folder, survey, include_notes=include_notes, schedule=False)
+        return result
 
     def _run(self, folder, survey, marker):
         job = (folder, marker)

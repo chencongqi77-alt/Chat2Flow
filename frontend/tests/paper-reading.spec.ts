@@ -29,7 +29,7 @@ test('任务查询暂时失败时，旧书签保留原任务并提示重连', as
   expect(reads).toBe(0)
 })
 
-test('单篇精读箭头打开同篇任务，失败可重试，解析完成可查看引用', async ({ page }, info) => {
+test('单篇精读箭头打开同篇任务，失败可重试，解析完成可查看引用', async ({ page, request }, info) => {
   const paperId = 'doi:10.1002/widm.1534'
   const topic = 'mathematical-logical-reasoning'
   const params = new URLSearchParams({topic, paper: paperId})
@@ -40,6 +40,9 @@ test('单篇精读箭头打开同篇任务，失败可重试，解析完成可�
   const pdfUrl = 'https://arxiv.org/pdf/2301.12345'
   const publisherUrl = 'https://research.example.org/articles/math-reasoning'
   const repositoryUrl = 'https://arxiv.org/abs/2301.12345'
+  const sample = await request.get('/api/sample.pdf')
+  expect(sample.ok()).toBeTruthy()
+  const pdfBody = await sample.body()
   let reference = {id:'ref-1', link_kind:'arxiv_search', url:searchUrl}
   let resourceUrl:string|null = null
   const initialCheck:{status:string; message?:string; checked_at?:number; next_check_at?:number} = {status:'idle'}
@@ -65,8 +68,7 @@ test('单篇精读箭头打开同篇任务，失败可重试，解析完成可�
       return route.fulfill({json: job})
     }
     if (path === prefix + '/pdf') {
-      const sample = new URL('/api/sample.pdf', route.request().url())
-      return route.fulfill({response: await route.fetch({url:sample.href})})
+      return route.fulfill({contentType:'application/pdf', body:pdfBody})
     }
     if (path === prefix + '/outline') {
       return route.fulfill({json: {pages:3, sections:[
@@ -214,4 +216,27 @@ test.describe('手机精读入口', () => {
     await expect(page.getByRole('heading', {name: '检索增强生成', exact: true})).toBeVisible()
     await expect(arrow).toBeInViewport()
   })
+})
+
+test('状态暂时离线后重新连接保留已打开的 PDF 与聊天草稿',async ({page})=>{
+  const id='ddddddddddddddddddddddddddddecaf'
+  const job=await mockParsedSurvey(page,id,'恢复阅读')
+  let reads=0
+  await page.route('**/api/jobs/'+id,route=>{
+    reads++
+    if (reads===2) return route.fulfill({status:503,json:{error:'解析进度暂时离线'}})
+    return route.fulfill({json:{...job,link_check:{status:reads===1?'running':'ready'}}})
+  })
+  await page.route('**/api/jobs/'+id+'/chats',route=>route.fulfill({json:{chats:[]}}))
+  await page.goto('/reader/'+id)
+  await pdfAt(page,1)
+  const original=await page.locator('.knowledge-pdf embedpdf-viewer').elementHandle()
+  await page.getByRole('tab',{name:'AI 对话'}).click()
+  const draft=page.getByRole('textbox',{name:'消息',exact:true})
+  await draft.fill('保留这段尚未发送的问题')
+  await page.getByRole('button',{name:'重新连接'}).click()
+  await expect(page.locator('#notice')).toHaveCount(0)
+  await expect(draft).toHaveValue('保留这段尚未发送的问题')
+  await expect.poll(()=>reads).toBe(3)
+  expect(await original!.evaluate(el=>el===document.querySelector('.knowledge-pdf embedpdf-viewer'))).toBe(true)
 })

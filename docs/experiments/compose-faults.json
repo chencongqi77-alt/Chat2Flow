@@ -1,0 +1,19 @@
+{
+  "fixture": "one blank local PDF page, no online key",
+  "concurrency": 1,
+  "pollSeconds": 0.2,
+  "endToEndSeconds": [
+    0.4148767619917635,
+    0.3166670549835544,
+    0.3117843969957903,
+    0.29070867801783606,
+    0.2816194449842442
+  ],
+  "successes": 5,
+  "brokerPauseAndJavaKill": "recovered",
+  "workerKilledDuringParse": "recovered",
+  "validatedWireEnvelopes": 6,
+  "replayedCommands": 2,
+  "lateProgress": "ignored",
+  "invalidPath": "dead-lettered"
+}

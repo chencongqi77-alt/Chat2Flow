@@ -1,16 +1,21 @@
 # Shared by the Bash development and test commands.
 PROJECT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$PROJECT_DIR"
-RUN_DIR="$PROJECT_DIR/data/dev"
+JAVACAM_RUNTIME_DIR=$(realpath -m "${JAVACAM_RUNTIME_DIR:-$PROJECT_DIR/data}")
+export JAVACAM_RUNTIME_DIR
+RUN_DIR="$JAVACAM_RUNTIME_DIR/dev"
+PROJECT_NAME=${COMPOSE_PROJECT_NAME:-java-cam}
 
 compose() {
-  docker compose --project-name java-cam --file "$PROJECT_DIR/compose.yaml" --env-file "$JAVACAM_CONFIG_FILE" "$@"
+  docker compose --project-name "$PROJECT_NAME" --file "$PROJECT_DIR/compose.yaml" --env-file "$JAVACAM_CONFIG_FILE" "$@"
 }
 
 init_env() {
-  mkdir -p "$RUN_DIR" data/documents data/kesearch data/pageindex data/SurveyLibrary
-  JAVACAM_CONFIG_FILE="$RUN_DIR/local-config"
-  if [[ -e .env || ${1:-} == init ]]; then JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env"; fi
+  mkdir -p "$RUN_DIR" "$JAVACAM_RUNTIME_DIR"/{documents,kesearch,pageindex}
+  if [[ -z ${JAVACAM_CONFIG_FILE:-} ]]; then
+    JAVACAM_CONFIG_FILE="$RUN_DIR/local-config"
+    if [[ -e .env || ${1:-} == init ]]; then JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env"; fi
+  fi
   if [[ ! -e $JAVACAM_CONFIG_FILE ]]; then
     python3 - "$JAVACAM_CONFIG_FILE" "$RUN_DIR/local-config" <<'PY'
 import os

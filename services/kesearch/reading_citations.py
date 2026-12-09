@@ -11,7 +11,7 @@ from reference_sources import resolved_reference_catalogue
 
 def reading_citations(folder):
     paths = [folder / name for name in ("reader.json", "source.pdf", "reading/survey.json", "cloud/result.zip")]
-    signatures = tuple((p.stat().st_mtime_ns, p.stat().st_size) if p.is_file() else None for p in paths)
+    signatures = tuple((s.st_ino, s.st_ctime_ns, s.st_size) if p.is_file() and (s := p.stat()) else None for p in paths)
     return _reading_citations(folder, signatures)
 
 

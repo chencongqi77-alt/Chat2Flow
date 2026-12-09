@@ -1,0 +1,130 @@
+x-task-env: &task-env
+  JAVACAM_TASK_TRANSPORT: rabbit
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+  RABBITMQ_USER: chat2flow
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Run scripts/prod.sh init}
+
+services:
+  mysql:
+    networks: !override [internal]
+    ports: !reset []
+  kesearch:
+    ports: !reset []
+    environment:
+      <<: *task-env
+      KESEARCH_TRUSTED_HOST: kesearch
+      JAVACAM_WORKER_TOKEN: ${JAVACAM_WORKER_TOKEN:?Run scripts/prod.sh init}
+      WORKER_METRICS_PORT: 9091
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+  pageindex:
+    ports: !reset []
+    networks: !override [internal]
+  rabbitmq:
+    image: rabbitmq:4.2.1-management-alpine@sha256:f1f1ec0bb9b5cb55335a433c00e2f4804bdf90f513e53260ce47b82d2165de24
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: chat2flow
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Run scripts/prod.sh init}
+    networks: [internal]
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+  redis:
+    image: redis:8.2.3-alpine@sha256:08ad0b1d280850169a790dba1393ff7a90aef951fc19632cf4d3ce4f78e679ba
+    command: [redis-server, --appendonly, "yes", --maxmemory, 64mb, --maxmemory-policy, allkeys-lru]
+    volumes: [redis-data:/data]
+    networks: [internal]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backend:
+    build:
+      context: ./backend
+      additional_contexts:
+        catalog: ./data/SurveyLibrary
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    environment:
+      <<: *task-env
+      SERVER_ADDRESS: 0.0.0.0
+      BACKEND_PORT: 8080
+      FRONTEND_PORT: ${FRONTEND_PORT:-5173}
+      MANAGEMENT_PORT: 9090
+      MANAGEMENT_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-java_cam}?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectTimeout=2000&socketTimeout=3000&connectionTimeZone=%2B00:00&forceConnectionTimeZoneToSession=true
+      MYSQL_USER: ${MYSQL_USER:-java_cam}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run scripts/prod.sh init}
+      SPRING_DATA_REDIS_HOST: redis
+      JAVACAM_CATALOG_CACHE: "true"
+      JAVACAM_KESEARCH_URL: http://kesearch:8000
+      JAVACAM_PAGEINDEX_URL: http://pageindex:8000
+      JAVACAM_DATA_DIR: /data
+      JAVACAM_WORKER_TOKEN: ${JAVACAM_WORKER_TOKEN:?Run scripts/prod.sh init}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes: ["${JAVACAM_RUNTIME_DIR:-./data}/kesearch:/data"]
+    networks: [internal, reading-egress]
+    depends_on:
+      mysql: {condition: service_healthy}
+      kesearch: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl --noproxy '*' -fsS --max-time 4 http://127.0.0.1:9090/actuator/health/readiness | grep -q 'UP'"]
+      interval: 5s
+      timeout: 5s
+      retries: 18
+      start_period: 15s
+  web:
+    build:
+      context: ./frontend
+      additional_contexts:
+        reader_web: ./reference/KESearch/Deal_survey/src/deal_survey/web
+    ports: ["127.0.0.1:${FRONTEND_PORT:-5173}:8080"]
+    networks: [internal, host-access]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8080/index.html && wget -qO- http://127.0.0.1:8080/api/status | grep -q '\"database\":{\"status\":\"up\"'"]
+      interval: 10s
+      timeout: 6s
+      retries: 9
+  prometheus:
+    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    profiles: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:9090/-/ready]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [internal]
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+  grafana:
+    image: grafana/grafana:12.3.1@sha256:2175aaa91c96733d86d31cf270d5310b278654b03f5718c59de12a865380a31f
+    profiles: [monitoring]
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:3000/api/health]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Run scripts/prod.sh init}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    networks: [internal, host-access]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+volumes:
+  rabbit-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:

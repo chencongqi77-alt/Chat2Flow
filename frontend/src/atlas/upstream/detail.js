@@ -52,13 +52,6 @@ export function closeDetails() {
   callback?.();
 }
 
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && document.querySelector("#details:not([hidden])")) {
-    event.preventDefault();
-    closeDetails();
-  }
-});
-
 export function showDetails(node, onClose) {
   const panel = document.getElementById("details");
   if (!panel) return;
@@ -114,4 +107,15 @@ export function showDetails(node, onClose) {
   panel.querySelector(".detail-close").addEventListener("click", closeDetails);
   showPapers("all");
   panel.hidden = false;
+  function escape(event) {
+    if (event.key === "Escape" && !panel.hidden) {
+      event.preventDefault();
+      closeDetails();
+    }
+  }
+  document.addEventListener("keydown", escape);
+  return () => {
+    document.removeEventListener("keydown", escape);
+    afterClose = undefined;
+  };
 }

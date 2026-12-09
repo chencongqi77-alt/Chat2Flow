@@ -166,7 +166,7 @@ def main():
                 worker_port = available.getsockname()[1]
             worker = command("docker","run","-d","-p",f"127.0.0.1:{worker_port}:8000","--user",f"{os.getuid()}:{os.getgid()}",
                              "-e","JAVACAM_ONLINE_PROCESSING=0","-e","JAVACAM_WORKER_TOKEN",
-                             "-v",f"{data}:/data",worker_image,env=env)
+                             "-v",f"{data}:/data","-v",f"{ROOT / 'data/SurveyLibrary'}:/survey-library:ro",worker_image,env=env)
             containers.append(worker)
             pageindex = None
             if args.questions:
@@ -180,7 +180,7 @@ def main():
                 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --protocol=TCP -h127.0.0.1 -u "$MYSQL_USER" -D "$MYSQL_DATABASE" -Nse "SELECT 1"',
                 stderr=subprocess.DEVNULL)=="1",100,"isolated MySQL did not start")
             with log.open("w") as stream:
-                process = subprocess.Popen(["java","-jar",str(jar),"--server.port=0","--javacam.data-dir="+str(data)],
+                process = subprocess.Popen(["java","-jar",str(jar),"--server.port=0","--management.server.port=-1","--javacam.data-dir="+str(data)],
                                            cwd=ROOT,env=env,stdout=stream,stderr=subprocess.STDOUT)
             started = wait_until(lambda: re.search(r"Tomcat started on port (\d+)",log.read_text()),60,"Java did not start")
             result = check("http://127.0.0.1:"+started.group(1),"http://127.0.0.1:"+env["KESEARCH_PORT"],

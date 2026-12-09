@@ -1,0 +1,30 @@
+{
+  "commit": "30237734e0925533b8e8106096dac340cfe434d3",
+  "lineDefinition": "Git text blobs, splitlines; exclude data tree and binary assets; vendored = paths named upstream",
+  "groups": {
+    "build_configuration_and_locks": {
+      "files": 27,
+      "lines": 4072
+    },
+    "documentation": {
+      "files": 2,
+      "lines": 152
+    },
+    "production": {
+      "files": 176,
+      "lines": 22386
+    },
+    "tests": {
+      "files": 61,
+      "lines": 9634
+    },
+    "vendored": {
+      "files": 7,
+      "lines": 694
+    },
+    "scripts": {
+      "files": 13,
+      "lines": 2262
+    }
+  }
+}

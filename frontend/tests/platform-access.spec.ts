@@ -21,8 +21,8 @@ test('访客从各入口只看到全屏登录，登录前不请求业务数据',
     const path = new URL(req.url()).pathname
     if (path.startsWith('/api/')) calls.push(path)
   })
-  for (const url of ['/', '/?account=1','/?q=RAG','/?view=tree&topic=rag', bookmark,
-                     '/?job='+job+'&page=2','/integration.html']) {
+  for (const url of ['/', '/account', '/explore', '/workbenches/test-workbench', '/reader/'+job, '/?account=1','/?q=RAG','/?view=tree&topic=rag', bookmark,
+                     '/?job='+job+'&page=2','/fixtures/integration.html']) {
     if (url === bookmark) await page.setViewportSize({width:390,height:844})
     const start = calls.length
     await page.goto(url)
@@ -70,4 +70,41 @@ test('在综述深链接注册，跨标签退出后仍可在原页登录继续�
   await page.reload()
   await pdfAt(page,2)
   await expect(page.getByRole('heading',{name:'登录 Chat2Flow'})).toHaveCount(0)
+})
+
+test('单入口阅读器复用当前 PDF，离开后释放并保留浏览器返回位置',async ({page})=>{
+  const title='路由与阅读器生命周期'
+  await mockParsedSurvey(page,job,title)
+  const downloads:string[]=[]
+  const errors:string[]=[]
+  page.on('request',r=>{if (r.url().endsWith('/pdf')) downloads.push(r.url())})
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.route('**/api/session',route=>route.fulfill({json:{username:'route-test',csrf:'test'}}))
+  await page.route('**/api/taxonomy',route=>route.fulfill({json:{totalPapers:0,topics:[]}}))
+  await page.route('**/api/jobs/'+job+'/survey-map',route=>route.fulfill({json:{
+    title,nodes:[],figures:[],mode:'extractive',canRefine:false,status:'ready',mapVersion:'test-v1',
+  }}))
+  await page.goto('/reader/'+job+'?page=2')
+  await pdfAt(page,2)
+  const initial=await page.locator('.knowledge-pdf embedpdf-viewer').elementHandle()
+  const switches=page.getByRole('navigation',{name:'阅读视图'})
+  await switches.getByRole('button',{name:'综述导图'}).click()
+  await expect(page.getByRole('region',{name:'综述导图',exact:true})).toBeVisible()
+  await expect(page.locator('.knowledge-pdf')).toBeHidden()
+  await switches.getByRole('button',{name:'原文阅读'}).click()
+  await pdfAt(page,2)
+  expect(await initial!.evaluate(el=>el===document.querySelector('.knowledge-pdf embedpdf-viewer'))).toBe(true)
+  expect(downloads).toHaveLength(1)
+  // Record the navigation time origin to distinguish the SPA transition from a full reload.
+  const timeOrigin=await page.evaluate(()=>performance.timeOrigin)
+  await page.getByRole('link',{name:'知识地图',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'全局知识地图'})).toBeVisible()
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(timeOrigin)
+  expect(await initial!.evaluate(el=>el.isConnected)).toBe(false)
+  await page.goBack()
+  await pdfAt(page,2)
+  expect(downloads).toHaveLength(2)
+  await expect(page).toHaveTitle(title+' · Chat2Flow')
+  await expect(page.locator('vite-error-overlay')).toHaveCount(0)
+  expect(errors).toEqual([])
 })

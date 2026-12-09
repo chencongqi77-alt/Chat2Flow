@@ -12,7 +12,17 @@ from deal_survey.citation_identity import cited_metadata, first_author_agrees, n
 from deal_survey.paper_links import fetch_bounded
 from deal_survey.reader import ARXIV_ENTRY, ARXIV_ID, DOI, _reference_link, reference_catalogue
 
+from ieee_references import printed_text
 from resource_links import printed_resource_url
+
+
+def _printed_metadata(ref):
+    # Title display normalizes PDF line wrapping and ligatures. Match author/year
+    # against the same representation while retaining the original evidence.
+    title, entry = ref.get("title"), ref.get("entry")
+    if title and entry and title not in entry:
+        return cited_metadata({**ref, "entry": printed_text(entry), "title": printed_text(title)})
+    return cited_metadata(ref)
 
 
 # Some bibliographies print books as "A. Author and B. Author, Title. Year."
@@ -52,7 +62,7 @@ def catalogue_sources(path, file_signature):
         if ref.get("link_kind") not in {"arxiv", "doi", "source"} or not ref.get("url"):
             continue
         _restore_book_title(ref)
-        meta = cited_metadata(ref)
+        meta = _printed_metadata(ref)
         if not meta:
             continue
         evidence = ref.get("link_evidence") or ""
@@ -161,7 +171,7 @@ def _publisher_entries(edition):
 
 
 def _matching_records(ref, candidates):
-    metadata = cited_metadata(ref)
+    metadata = _printed_metadata(ref)
     if metadata:
         name, year, _ = metadata
         return [r for r in candidates if r["year"] == year and first_author_agrees(name, normalize_title(r["author"]).split())]
@@ -229,7 +239,7 @@ def apply_reference_sources(reader, publisher=()):
                 continue
         if ref["link_kind"] == "arxiv_search":
             match = matches[0]
-            evidence = "verified_title_author_year" if cited_metadata(ref) else "verified_title_two_authors_venue"
+            evidence = "verified_title_author_year" if _printed_metadata(ref) else "verified_title_two_authors_venue"
             ref.update(url=match["url"], link_kind=match["link_kind"],
                        link_evidence=match.get("link_evidence") or ("publisher_bibliography" if match.get("link_record") else evidence),
                        link_record=match.get("link_record") or match["url"])

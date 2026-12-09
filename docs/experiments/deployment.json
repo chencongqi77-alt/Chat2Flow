@@ -1,0 +1,67 @@
+{
+  "cache": "existing image layers and initialized volumes",
+  "samples": [
+    {
+      "elapsedSeconds": 45.267,
+      "services": {
+        "database": "up",
+        "kesearch": "up",
+        "pageindex": "up"
+      },
+      "memory": {
+        "backend-1": "399.1MiB",
+        "grafana-1": "106.6MiB",
+        "kesearch-1": "53.95MiB",
+        "mysql-1": "442.3MiB",
+        "pageindex-1": "68.72MiB",
+        "prometheus-1": "43.41MiB",
+        "rabbitmq-1": "109.6MiB",
+        "redis-1": "7.816MiB",
+        "web-1": "14.96MiB"
+      }
+    },
+    {
+      "elapsedSeconds": 40.381,
+      "services": {
+        "database": "up",
+        "kesearch": "up",
+        "pageindex": "up"
+      },
+      "memory": {
+        "backend-1": "364.4MiB",
+        "grafana-1": "86.52MiB",
+        "kesearch-1": "53.73MiB",
+        "mysql-1": "438.8MiB",
+        "pageindex-1": "66.4MiB",
+        "prometheus-1": "35.85MiB",
+        "rabbitmq-1": "97.32MiB",
+        "redis-1": "4.98MiB",
+        "web-1": "14.17MiB"
+      }
+    },
+    {
+      "elapsedSeconds": 40.121,
+      "services": {
+        "database": "up",
+        "kesearch": "up",
+        "pageindex": "up"
+      },
+      "memory": {
+        "backend-1": "391.9MiB",
+        "grafana-1": "85.88MiB",
+        "kesearch-1": "54.22MiB",
+        "mysql-1": "438.9MiB",
+        "pageindex-1": "66.39MiB",
+        "prometheus-1": "36.87MiB",
+        "rabbitmq-1": "99.3MiB",
+        "redis-1": "6.137MiB",
+        "web-1": "14.41MiB"
+      }
+    }
+  ],
+  "scrapeTargets": {
+    "java": "up",
+    "kesearch": "up",
+    "rabbitmq": "up"
+  }
+}

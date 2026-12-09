@@ -1,0 +1,14 @@
+{
+  "source": "Compose web /api/jobs and /api/jobs/{id}",
+  "singleSelectCounter": "MySQL TaskCoordinatorTest via SHOW SESSION STATUS Com_select",
+  "ownerListStatus": "ready",
+  "ownerListMatchesDetail": [
+    "status",
+    "stage",
+    "has_reader",
+    "has_pdf",
+    "has_markdown"
+  ],
+  "foreignListContainsJob": false,
+  "foreignDetailHttpStatus": 404
+}

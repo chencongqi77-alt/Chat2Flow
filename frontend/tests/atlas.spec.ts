@@ -88,6 +88,9 @@ test('已有分享链接仍能定位目录中的论文', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.locator('#details')).toBeHidden()
   expect(new URL(page.url()).search).toBe('')
+  await expect(page.getByRole('heading',{name:'原版主题树',exact:true})).toHaveCount(1)
+  await page.getByRole('link',{name:'知识地图',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'全局知识地图',exact:true})).toBeVisible()
 })
 
 test('旧智能体分支分享链接按论文的实际归类恢复位置', async ({ page }) => {

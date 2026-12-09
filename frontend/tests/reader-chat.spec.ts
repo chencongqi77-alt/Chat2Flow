@@ -32,14 +32,14 @@ type Submission = {
 }
 type SavedImage = {id:string; name:string; mimeType:string; url:string}
 type Message = {
-  id:string; role:'user'|'assistant'; text:string; skill:'brief'|null; sectionIds:string[]
+  cursor:number; id:string; role:'user'|'assistant'; text:string; skill:'brief'|null; sectionIds:string[]
   images:SavedImage[]; sources:unknown[]; status:'queued'|'ready'; error:null; createdAt:string
 }
 const titles = ['稠密检索的机制','切分粒度的选择','混合检索的评估','稀疏检索的优点']
 const stamp = '2026-11-30T10:00:00Z'
 function uuid(index:number) {return '02000000-0000-4000-a000-'+String(index).padStart(12,'0')}
 function message(index:number, role:Message['role'], text:string):Message {
-  return {id:uuid(index),role,text,status:'ready',error:null,skill:null,images:[],sectionIds:[],sources:[],createdAt:stamp}
+  return {id:uuid(index),cursor:Math.floor(index/2),role,text,status:'ready',error:null,skill:null,images:[],sectionIds:[],sources:[],createdAt:stamp}
 }
 
 async function chatApi(page:Page, turns=1) {
@@ -57,14 +57,29 @@ async function chatApi(page:Page, turns=1) {
   await page.route('**'+imagePath, route => route.fulfill({body:png.buffer,contentType:png.mimeType}))
   await page.route('**'+base+'/chats', route => route.fulfill({json:{chats:account.username === 'reader'
     ? records.map(({id,title,createdAt,updatedAt}) => ({id,title,createdAt,updatedAt})) : []}}))
-  await page.route('**'+base+'/chats/*', route => {
+  const calls:{endpoint:string;query:string}[]=[]
+  await page.route('**'+base+'/chats/**', route => {
     const req = route.request()
-    const key = new URL(req.url()).pathname.split('/').at(-1)
+    const url=new URL(req.url())
+    const parts=url.pathname.split('/')
+    const key=parts.at(-1)
     if (req.method()==='GET') {
-      const record = records.find(item => item.id===key)
-      return record ? route.fulfill({json:record}) : route.fulfill({status:404,json:{error:'会话不存在'}})
+      if (parts.includes('images')) return route.fallback()
+      calls.push({endpoint:key!,query:url.search})
+      const record=records.find(item=>item.id===parts.at(-2))
+      if (!record) return route.fulfill({status:404,json:{error:'会话不存在'}})
+      if (key==='status') {
+        return route.fulfill({json:{turnId:record.messages.at(-2)?.id,status:'ready',sourceCurrent:true}})
+      }
+      expect(key).toBe('messages')
+      const limit=Number(url.searchParams.get('limit'))*2
+      const before=url.searchParams.get('before'),after=url.searchParams.get('after')
+      const candidates=record.messages.filter(m=>before ? m.cursor<Number(before) : m.cursor>Number(after))
+      const messages=before ? candidates.slice(-limit) : candidates.slice(0,limit)
+      return route.fulfill({json:{...record,messages,hasMore:candidates.length>limit,nextCursor:(before ? messages[0] : messages.at(-1))?.cursor ?? 0}})
     }
     expect(key).toBe('messages')
+    expect(url.searchParams.get('incremental')).toBe('true')
     expect(req.method()).toBe('POST')
     expect(req.headers()['x-csrf-token']).toBe('chat-csrf')
     const body:Submission = req.postDataJSON()
@@ -82,10 +97,10 @@ async function chatApi(page:Page, turns=1) {
     user.images = (body.images ?? []).map(({name,mimeType}) => ({id:uuid(9),name,mimeType,url:imagePath}))
     const reply = message(1001+submissions.length*2,'assistant','已回答第 '+submissions.length+' 个问题')
     record.messages.push(user,reply)
-    // The queue accepts the turn first. The next detail poll supplies the completed answer.
-    return route.fulfill({status:202,json:{...record,messages:[...record.messages.slice(0,-1),{...reply,text:'',status:'queued'}]}})
+    // Only this turn is returned by the incremental submission.
+    return route.fulfill({status:202,json:{...record,messages:[user,{...reply,text:'',status:'queued'}],hasMore:false,nextCursor:reply.cursor}})
   })
-  return {submissions,account}
+  return {submissions,account,calls}
 }
 
 async function addImage(page:Page, panel:Locator) {
@@ -95,7 +110,7 @@ async function addImage(page:Page, panel:Locator) {
 }
 
 test('回看当前综述的历史会话，新对话发送和追问后可重新打开', async ({page}) => {
-  const {submissions,account} = await chatApi(page)
+  const {submissions,account,calls} = await chatApi(page)
   const panel = await openChat(page)
   const history = panel.getByRole('region',{name:'聊天记录'})
   const log = panel.getByRole('log',{name:'对话消息'})
@@ -115,6 +130,8 @@ test('回看当前综述的历史会话，新对话发送和追问后可重新�
   await panel.getByRole('button',{name:'发送',exact:true}).click()
   await expect(log.getByText('已回答第 2 个问题',{exact:true})).toBeVisible()
   expect(submissions.map(turn => turn.chatId ?? null)).toEqual([null,uuid(5)])
+  expect(calls.filter(call=>call.endpoint==='status')).toHaveLength(2)
+  expect(calls.filter(call=>call.query.includes('after='))).toHaveLength(2)
   expect(submissions[0].requestId).not.toBe(submissions[1].requestId)
   await expect(log.getByText(first,{exact:true})).toBeVisible()
   await expect(log.getByText('已有回复 1 · '+titles[3],{exact:true})).toHaveCount(0)
@@ -189,6 +206,8 @@ test('手机长对话可滚动，底部输入框保持可见', async ({page}) =>
   expect(before!.y+before!.height).toBeLessThanOrEqual(844)
   const first = log.getByText('已有回复 1 · '+titles[0],{exact:true})
   await expect(first).not.toBeInViewport()
+  await expect(first).toHaveCount(0)
+  await panel.getByRole('button',{name:'读取更早的消息'}).click()
   await first.scrollIntoViewIfNeeded()
   await expect(first).toBeInViewport()
   const after = await composer.boundingBox()

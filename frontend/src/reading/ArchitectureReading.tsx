@@ -7,6 +7,7 @@ import type {SurveyEvidence, SurveyMap, SurveyNode} from './surveyMap'
 import './architecture-reading.css'
 
 type Props = {
+  cache:Map<string,ReadingResponse>
   jobId:string
   map:SurveyMap
   title:string
@@ -18,7 +19,7 @@ type Note =
   | {status:'loading'}
   | {status:'ready'; text:string; sources:SurveyEvidence[]}
   | {status:'unavailable'; reason?:string; retryable?:boolean; sources?:SurveyEvidence[]}
-type ReadingResponse = Exclude<Note,{status:'loading'}>
+export type ReadingResponse = Exclude<Note,{status:'loading'}>
 const loading:Note={status:'loading'}
 const sourceNames={figure:'图',table:'表',text:'原文'}
 const unavailableReasons:Record<string,string>={
@@ -29,7 +30,7 @@ const unavailableReasons:Record<string,string>={
   'map-not-ready':'综述导图就绪后即可读取架构解读。',
 }
 
-function useReadingNote(jobId:string,map:SurveyMap,nodeId?:string,paperId?:string) {
+function useReadingNote(cache:Map<string,ReadingResponse>,jobId:string,map:SurveyMap,nodeId?:string,paperId?:string) {
   const params=new URLSearchParams()
   if (nodeId) params.set('concept',nodeId)
   if (paperId) params.set('paper',paperId)
@@ -39,6 +40,12 @@ function useReadingNote(jobId:string,map:SurveyMap,nodeId?:string,paperId?:strin
   const [answer,setAnswer]=useState<{path:string;version:typeof version;attempt:number;note:Note}>()
   useEffect(()=>{
     const controller=new AbortController()
+    const key=map.mapVersion && map.mapVersion+':'+path
+    const cached=key && cache.get(key)
+    if (!attempt && cached) {
+      setAnswer({path,version,attempt,note:cached})
+      return
+    }
     async function read() {
       let note:Note
       try {
@@ -52,17 +59,22 @@ function useReadingNote(jobId:string,map:SurveyMap,nodeId?:string,paperId?:strin
       } catch (error) {
         note={status:'unavailable',retryable:!(error instanceof ApiError) || error.status>=500}
       }
-      if (!controller.signal.aborted) setAnswer({path,version,attempt,note})
+      if (controller.signal.aborted) return
+      if (key && note.status==='ready') {
+        if (cache.size>=24) cache.delete(cache.keys().next().value!)
+        cache.set(key,note)
+      }
+      setAnswer({path,version,attempt,note})
     }
     const timer=setTimeout(()=>void read(),120)
     return ()=>{clearTimeout(timer);controller.abort()}
-  },[path,version,attempt])
+  },[cache,path,version,attempt,map.mapVersion])
   const note=answer?.path===path && answer.version===version && answer.attempt===attempt ? answer.note : loading
   return {note,retry:()=>setAttempt(n=>n+1)}
 }
 
-export default function ArchitectureReading({jobId,map,title,node,paperId,onLocate}:Props) {
-  const {note,retry}=useReadingNote(jobId,map,node?.id,paperId)
+export default function ArchitectureReading({cache,jobId,map,title,node,paperId,onLocate}:Props) {
+  const {note,retry}=useReadingNote(cache,jobId,map,node?.id,paperId)
   const index=useMemo(()=>indexSurveyBranches(map),[map])
   const root=node && index.paths.get(node.id)?.[0]
   const message=note.status==='unavailable' && unavailableReasons[note.reason ?? '']

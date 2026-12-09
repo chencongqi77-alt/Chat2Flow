@@ -1,0 +1,22 @@
+{
+  "spaDeepLinks": [
+    "/explore",
+    "/account",
+    "/workbenches/123",
+    "/reader/cd51f237d1dd5692ac87d11be4a5f2ce",
+    "/reader.html?job=cd51f237d1dd5692ac87d11be4a5f2ce"
+  ],
+  "guestJobs": 401,
+  "staticMisses": 404,
+  "demoResources": 5,
+  "database": "up",
+  "kesearch": "up",
+  "redisHitsObserved": true,
+  "redisStoppedFallback": true,
+  "scrapeTargets": {
+    "java": "up",
+    "kesearch": "up",
+    "rabbitmq": "up"
+  },
+  "grafanaPanels": 16
+}

@@ -1,4 +1,4 @@
-:root {
+:root:has(.atlas) {
   color-scheme: light;
   --page-bg: #f8f8f8;
   --text: #202124;
@@ -10,10 +10,10 @@
   color: var(--text);
   background: var(--page-bg);
 }
-* { box-sizing: border-box; }
-body { margin: 0; }
-button, input, select { font: inherit; }
-button { cursor: pointer; }
+.atlas, .atlas * { box-sizing: border-box; }
+body:has(.atlas) { margin: 0; }
+.atlas :is(button, input, select) { font: inherit; }
+.atlas button { cursor: pointer; }
 .atlas { height: 100dvh; min-height: 240px; display: flex; flex-direction: column; }
 .atlas :is(a, button, input, select):focus-visible { outline: 2px solid #6b6b6b; outline-offset: 2px; }
 .atlas-main { min-height: 0; flex: 1; display: flex; }

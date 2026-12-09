@@ -41,7 +41,7 @@ export function readerUrl(paper: Pick<Paper, 'id'> & Partial<Pick<Paper, 'pdf' |
   if (paper.pdf === '' && paper.url && /^https:\/\//i.test(paper.url)) return paper.url
   return urlFor('/reader.html', {surveyId: paper.id, topicId: topic, from})
 }
-function subscribe(onChange: () => void) {
+export function subscribeLocation(onChange: () => void) {
   window.addEventListener('popstate', onChange)
   window.addEventListener('kesearch:navigation', onChange)
   return () => {
@@ -50,15 +50,14 @@ function subscribe(onChange: () => void) {
   }
 }
 export function useLocation() {
-  return useSyncExternalStore(subscribe, () => window.location.href)
+  return useSyncExternalStore(subscribeLocation, () => window.location.href)
 }
 export function replaceLocation(href: string) {
   window.history.replaceState(window.history.state, '', href)
   window.dispatchEvent(new Event('kesearch:navigation'))
 }
 export function navigate(href: string) {
-  if (window.location.pathname !== '/' || document.querySelector('.atlas')) { window.location.assign(href); return }
-  if (new URL(href, location.href).href === location.href) return
+  if (new URL(href, location.href).href === location.href && !history.state?.atlas) return
   window.history.pushState(null, '', href)
   window.dispatchEvent(new PopStateEvent('popstate'))
   window.scrollTo(0, 0)

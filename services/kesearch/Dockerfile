@@ -8,6 +8,7 @@ COPY --from=deal_survey /pyproject.toml /README.md /tmp/deal_survey/
 COPY --from=deal_survey /src /tmp/deal_survey/src
 RUN python -m pip install --no-index --no-build-isolation --no-deps /tmp/deal_survey && rm -rf /tmp/deal_survey && python -m pip check
 COPY *.py ./
+COPY processing/ ./processing/
 COPY verified_reference_sources.json ./
 RUN install -d -o 1000 -g 1000 /data
 USER 1000:1000

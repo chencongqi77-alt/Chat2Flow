@@ -1,0 +1,81 @@
+name: Chat2Flow offline acceptance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/data/*
+            /data/.gitkeep
+            /data/SurveyLibrary/README.md
+            /data/SurveyLibrary/index.json
+            /data/SurveyLibrary/taxonomy.json
+            /data/SurveyLibrary/manifest.tsv
+            /data/SurveyLibrary/demo-readings/
+            /data/SurveyLibrary/papers/2604.15951v2.pdf
+            /data/SurveyLibrary/papers/2311.05232v2.pdf
+            /data/SurveyLibrary/papers/2601.17717v3.pdf
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Prepare fixed Python sources and Chromium
+        run: |
+          scripts/fetch-python-refs.sh
+          cd frontend
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium
+      - name: Java, MySQL, offline Python, Vite and browser regression
+        run: scripts/test.sh --workers=2
+      - name: Stop the development stack
+        run: scripts/dev.sh down
+      - name: Build and verify production with monitoring
+        env:
+          COMPOSE_PROJECT_NAME: chat2flow-ci
+          JAVACAM_RUNTIME_DIR: ${{ runner.temp }}/chat2flow
+          JAVACAM_CONFIG_FILE: ${{ runner.temp }}/chat2flow.env
+          COMPOSE_PROFILES: pageindex,monitoring
+        run: |
+          python3 -m venv /tmp/chat2flow-test-tools
+          /tmp/chat2flow-test-tools/bin/pip install jsonschema==4.25.1
+          scripts/prod.sh init
+          scripts/prod.sh up
+          mkdir -p reports
+          python3 scripts/test-production.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --monitoring --output reports/production.json
+          /tmp/chat2flow-test-tools/bin/python scripts/test-task-delivery.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --output reports/task-delivery.json
+          python3 scripts/test-upgrade.py seed --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account"
+          scripts/prod.sh down
+          scripts/prod.sh backup "$RUNNER_TEMP/chat2flow-backup"
+          initial_runtime="$JAVACAM_RUNTIME_DIR"
+          export COMPOSE_PROJECT_NAME=chat2flow-ci-restored JAVACAM_RUNTIME_DIR="$RUNNER_TEMP/chat2flow-restored"
+          mkdir -p "$JAVACAM_RUNTIME_DIR/dev"
+          cp "$initial_runtime/dev/"{worker-token,rabbit-password,grafana-password} "$JAVACAM_RUNTIME_DIR/dev/"
+          scripts/prod.sh restore "$RUNNER_TEMP/chat2flow-backup"
+          scripts/prod.sh up
+          python3 scripts/test-upgrade.py check --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account"
+          scripts/prod.sh down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acceptance-results
+          path: |
+            reports/*.json
+            backend/target/surefire-reports/TEST-*.xml
+            data/dev/playwright/**/*-desktop.png
+            data/dev/playwright/**/*-mobile.png
+          retention-days: 7

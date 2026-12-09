@@ -9,7 +9,7 @@ test('Spring SQL and services, rendered section graph and PDF physical pages', a
   })
   const status = page.waitForResponse((res) => res.url().endsWith('/api/status') && res.ok())
   const pdf = page.waitForResponse((res) => res.url().endsWith('/api/sample.pdf') && res.ok())
-  await page.goto('/integration.html')
+  await page.goto('/fixtures/integration.html')
   await expect(page).toHaveTitle('文献阅读台 · Chat2Flow')
   await expect(page.getByRole('heading', { name: '章节图' })).toBeVisible()
   await expect(page.locator('vite-error-overlay')).toHaveCount(0)

@@ -1,8 +1,8 @@
 import {lazy, Suspense, useRef, useState, type KeyboardEvent, type ReactNode, type Ref} from 'react'
 import {BookOpen, MessagesSquare, PanelRightClose, PanelRightOpen} from 'lucide-react'
-import type {SurveyChatProps} from './SurveyChat'
+import type {SurveyChatProps} from '../chat/SurveyChat'
 
-const SurveyChat = lazy(() => import('./SurveyChat'))
+const SurveyChat = lazy(() => import('../chat/SurveyChat'))
 const tools = [
   {id:'citations', label:'引用', Icon:BookOpen},
   {id:'chat', label:'AI 对话', Icon:MessagesSquare},

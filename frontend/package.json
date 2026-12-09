@@ -14,7 +14,6 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@dagrejs/dagre": "3.1.4",
     "@embedpdf/viewer-react": "3.4.0",
     "@xyflow/react": "13.0.3",
     "d3-force": "3.0.1",
@@ -28,6 +27,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@dagrejs/dagre": "3.1.4",
     "@playwright/test": "1.65.1",
     "@types/d3-force": "3.0.10",
     "@types/d3-hierarchy": "3.1.7",

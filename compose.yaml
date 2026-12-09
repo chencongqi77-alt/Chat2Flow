@@ -53,7 +53,7 @@ services:
     ports:
       - "127.0.0.1:${KESEARCH_PORT:-8101}:8000"
     volumes:
-      - ./data/kesearch:/data
+      - ${JAVACAM_RUNTIME_DIR:-./data}/kesearch:/data
       - ./data/SurveyLibrary:/survey-library:ro
   pageindex:
     <<: *python-service
@@ -68,7 +68,7 @@ services:
     ports:
       - "127.0.0.1:${PAGEINDEX_PORT:-8102}:8000"
     volumes:
-      - ./data/pageindex:/data
+      - ${JAVACAM_RUNTIME_DIR:-./data}/pageindex:/data
 
 networks:
   reading-egress:

@@ -1,4 +1,4 @@
-"""Read IEEE-style doubled single quotation marks preserved by MinerU."""
+"""Read quoted IEEE titles from MinerU and PDF text-layer bibliographies."""
 import re
 
 from deal_survey.reader import _reference_link
@@ -8,17 +8,27 @@ OPEN_QUOTE = re.compile(r"[,.:]\s+(‘‘|“)")
 # The single and mixed closing-quote forms occur in the OCR after punctuation.
 # An apostrophe in the middle of a word, e.g. reader’s, is never a boundary.
 CLOSE_QUOTE = re.compile(r'''’’(?=[\s,.;:]|$)|(?<=[,.!?])[’”"](?=\s|$)''')
+DOUBLE_CLOSE = re.compile(r'”(?=[\s,.;:]|$)|(?<=[,.!?])”')
+LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
+
+
+def printed_text(text):
+    return " ".join(text.translate(LIGATURES).split())
 
 
 def _printed_title(entry, number):
     if not isinstance(number, int) or not entry.startswith(f"[{number}]"):
         return None
     opening = OPEN_QUOTE.search(entry)
-    if not opening or (opening[1] == "“" and "’’" not in entry[opening.end():]):
+    if not opening:
         return None
-    closing = CLOSE_QUOTE.search(entry, opening.end())
+    closing = DOUBLE_CLOSE.search(entry, opening.end()) if opening[1] == "“" else None
+    if closing is None:
+        if opening[1] == "“" and "’’" not in entry[opening.end():]:
+            return None
+        closing = CLOSE_QUOTE.search(entry, opening.end())
     if closing:
-        title = entry[opening.end():closing.start()].strip().rstrip(",.").rstrip()
+        title = printed_text(entry[opening.end():closing.start()]).rstrip(",.").rstrip()
         if 1 < len(title) <= 500:
             return title
     # This is a delimited style but the OCR lost the delimiter. Keep the

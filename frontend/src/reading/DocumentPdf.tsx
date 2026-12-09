@@ -25,15 +25,14 @@ const plugins = {
   },
 }
 
-export default function DocumentPdf({ doc, target, onPage, onPoint }: {
-  doc: string; target: { page: number; box?: readonly [number, number, number, number] }; onPage: (page: number) => void
+export default function DocumentPdf({ doc, active, target, onPage, onPoint }: {
+  doc: string; active:boolean; target: { page: number; box?: readonly [number, number, number, number] }; onPage: (page: number) => void
   onPoint?: (page: number, x: number, y: number, input: 'tap' | 'scroll') => void
 }) {
   const [viewer, setViewer] = useState<Viewer | null>(null)
   const [documentId, setDocumentId] = useState('')
   const [error, setError] = useState(false)
-  const notify = useRef(onPage)
-  notify.current = onPage
+  const notify = useEffectEvent((page:number)=>{ if (active) onPage(page) })
   const tap = useRef<{x: number; y: number; hit?: [number, number, number]} | null>(null)
   const surface = useRef<HTMLDivElement>(null)
   const readingPoint = useEffectEvent((page: number, x: number, y: number) => onPoint?.(page, x, y, 'scroll'))
@@ -44,7 +43,7 @@ export default function DocumentPdf({ doc, target, onPage, onPoint }: {
     const open = (id: string) => {
       offPage?.()
       const stage = viewer.forDocument(id).get('stage')
-      offPage = stage.onPageChanged(({ pageIndex }) => notify.current(pageIndex + 1))
+      offPage = stage.onPageChanged(({ pageIndex }) => notify(pageIndex + 1))
       setDocumentId(id)
     }
     const offOpen = viewer.documents.onOpened(({ documentId }) => open(documentId))
@@ -129,10 +128,10 @@ export default function DocumentPdf({ doc, target, onPage, onPoint }: {
   }, [viewer, documentId, target])
 
   useEffect(() => {
-    if (!viewer || !documentId) return
-    const active = viewer.documents.getActive()
-    if (active?.id === documentId && active.status === 'ready') {
-      const index = Math.min(active.pageCount, Math.max(1, target.page)) - 1
+    if (!active || !viewer || !documentId) return
+    const document = viewer.documents.getActive()
+    if (document?.id === documentId && document.status === 'ready') {
+      const index = Math.min(document.pageCount, Math.max(1, target.page)) - 1
       const stage = viewer.forDocument(documentId).get('stage')
       const page = viewer.documents.getPage(index, documentId)
       const box = target.box
@@ -142,7 +141,7 @@ export default function DocumentPdf({ doc, target, onPage, onPoint }: {
         stage.reveal(index, {rect, zoom:'keep', align:{x:'center',y:'center'}, behavior:'instant'})
       } else stage.goToPage(index, { behavior: 'instant' })
     }
-  }, [viewer, documentId, target])
+  }, [viewer, documentId, target, active])
 
   return <div className="knowledge-pdf" ref={surface}
     onPointerDownCapture={e => { tap.current = e.isPrimary && e.button === 0 ? {x:e.clientX, y:e.clientY} : null }}

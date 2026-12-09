@@ -1,7 +1,7 @@
 import {sessionExpired} from './account/session'
 
 export class ApiError extends Error {
-  constructor(message:string, readonly status:number) { super(message) }
+  constructor(message:string, readonly status:number, readonly detail=message) { super(message) }
 }
 
 export function checkSessionResponse(response:Response) {
@@ -16,8 +16,8 @@ export async function checkResponse(response:Response, fallback = '请求失败'
   checkSessionResponse(response)
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    const message = typeof body?.error === 'string' ? body.error : fallback
-    throw new ApiError(message + '（HTTP ' + response.status + '）', response.status)
+    const message = typeof body?.error === 'string' ? body.error : typeof body?.detail === 'string' ? body.detail : fallback
+    throw new ApiError(message + '（HTTP ' + response.status + '）', response.status, message)
   }
 }
 

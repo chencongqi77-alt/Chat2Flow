@@ -78,7 +78,7 @@ class ResultRequest(socketserver.StreamRequestHandler):
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--check", action="store_true")
-    os.chdir(Path(__file__).resolve().parents[1] / "data/kesearch")
+    os.chdir(Path(os.environ.get("JAVACAM_RUNTIME_DIR", Path(__file__).resolve().parents[1] / "data")) / "kesearch")
     if args.parse_args().check:
         with closing(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)) as probe:
             probe.settimeout(1)

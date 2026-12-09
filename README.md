@@ -2,6 +2,18 @@
 
 Chat2Flow 是一个在本机运行的论文阅读工作台。你可以从大语言模型知识地图浏览馆藏综述，在个人中心用自己的清单创建工作台，也可以上传 PDF 精读单篇综述。阅读器将论文中的分类、代表文献和证据页组织在同一张可交互的导图中。
 
+## 正式部署与验收报告
+
+正式环境使用 Nginx、Spring Boot、MySQL、Redis、RabbitMQ 和 KESearch。先按下节完成轻量检出，再运行以下命令。宿主只需 Docker、Compose 和脚本工具。使用原开发环境的数据时先停止开发模式。
+
+```bash
+./scripts/prod.sh init
+COMPOSE_PROFILES=pageindex,monitoring ./scripts/prod.sh up
+./scripts/prod.sh status
+```
+
+[架构与模块边界](docs/architecture.md) · [任务协议](docs/task-protocol.md) · [部署、备份与恢复](docs/deployment.md) · [性能对照](docs/performance-report.md) · [逐项验收](docs/refactoring-report.md)
+
 ## 快速开始
 
 在 Linux 或 WSL 的 Bash 中准备 JDK 21、Node.js 24 LTS（24.22.1 或更高的 24.x 版本）、npm、Python 3、Git、curl 和 util-linux。Docker Engine 需已运行，Docker Compose 需支持 BuildKit 的 `additional_contexts` 和 `up --wait`。Java 使用仓库中的 Maven Wrapper，两个 Python 服务通过 Docker 构建。

@@ -1,0 +1,22 @@
+{
+  "paperId": "2302.09419",
+  "jobId": "50643c4e63cc5a01b43643d53d650a53",
+  "publicOriginalSha256": "0b311719d390fa436db2db195694f3cfd2fe87006153953e4bcb717e0308c67a",
+  "pdfTextLayer": {
+    "sections": 101,
+    "references": 573,
+    "surveyMapNodes": 69,
+    "printedReference12": "Efficient estimation of word representations in vector space",
+    "reference12Url": "https://arxiv.org/abs/1301.3781",
+    "mapContainsReference12": true
+  },
+  "mineru": {
+    "sections": 79,
+    "references": 550,
+    "surveyMapNodes": 66,
+    "printedReference12": "Efficient estimation of word representations in vector space",
+    "reference12Url": "https://arxiv.org/abs/1301.3781",
+    "mapContainsReference12": false,
+    "elapsedSeconds": 92.1
+  }
+}

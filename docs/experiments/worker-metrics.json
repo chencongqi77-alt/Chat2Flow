@@ -1,0 +1,23 @@
+{
+  "scope": "one worker process after fault-test restart; totals reset at process start",
+  "prometheusSamples": [
+    "chat2flow_task_execution_seconds_count{operation=\"parse\",status=\"succeeded\"} 1.0",
+    "chat2flow_task_execution_seconds_sum{operation=\"parse\",status=\"succeeded\"} 0.618920442997478",
+    "chat2flow_task_execution_seconds_count{operation=\"survey-map\",status=\"succeeded\"} 1.0",
+    "chat2flow_task_execution_seconds_sum{operation=\"survey-map\",status=\"succeeded\"} 0.278343053010758",
+    "chat2flow_task_execution_seconds_count{operation=\"evolution\",status=\"succeeded\"} 1.0",
+    "chat2flow_task_execution_seconds_sum{operation=\"evolution\",status=\"succeeded\"} 0.025640459003625438",
+    "chat2flow_workspace_tasks{operation=\"parse\",status=\"queued\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"parse\",status=\"running\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"survey-map\",status=\"queued\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"survey-map\",status=\"running\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"evolution\",status=\"queued\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"evolution\",status=\"running\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"summary\",status=\"queued\"} 0.0",
+    "chat2flow_workspace_tasks{operation=\"summary\",status=\"running\"} 0.0",
+    "chat2flow_task_queue_seconds_count{operation=\"survey-map\"} 1.0",
+    "chat2flow_task_queue_seconds_sum{operation=\"survey-map\"} 0.006213188171386719",
+    "chat2flow_task_queue_seconds_count{operation=\"evolution\"} 1.0",
+    "chat2flow_task_queue_seconds_sum{operation=\"evolution\"} 0.006353855133056641"
+  ]
+}

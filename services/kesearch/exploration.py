@@ -5,6 +5,7 @@ from functools import lru_cache
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
+import os
 import re
 from urllib.error import HTTPError
 from zipfile import ZipFile
@@ -22,12 +23,27 @@ CATEGORY_TABLE = re.compile(r"taxonom|classifications?|types of|categories of|�
 METHOD_COLUMN = re.compile(r"^(?:methods?|approach(?:es)?|techniques?|方法|技术)$", re.I)
 
 
-def file_digest(path):
+def _identity(stat):
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_ctime_ns
+
+
+@lru_cache(maxsize=512)
+def _stable_digest(path, identity):
     digest = sha256()
     with path.open("rb") as source:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
+        if _identity(os.fstat(source.fileno())) != identity:
+            raise RequestError(409, "文档版本已变化，请重试。")
     return digest.hexdigest()
+
+
+def file_digest(path):
+    identity = _identity(path.stat())
+    value = _stable_digest(path, identity)
+    if _identity(path.stat()) != identity:
+        raise RequestError(409, "文档版本已变化，请重试。")
+    return value
 
 
 class TableRows(HTMLParser):

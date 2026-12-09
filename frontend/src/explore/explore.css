@@ -1,3 +1,4 @@
+.reader-page {height:100dvh;display:flex;flex-direction:column}
 :root {
   --ex-ink:#202124; --ex-accent:var(--ex-ink); --ex-muted:#6b6b6b; --ex-line:#eaeaea; --ex-soft:#f2f2f2;
   --ex-bg:#f8f8f8; --ex-white:#fff; --ex-border:1px solid var(--ex-line); --ex-radius:8px;

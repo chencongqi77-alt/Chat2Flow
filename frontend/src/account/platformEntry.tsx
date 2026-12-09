@@ -45,8 +45,8 @@ function watchSession(username:string) {
   })
 }
 
-export async function openPlatform(mount:()=>void|Promise<void>) {
-  const host = document.getElementById('platform-gate')!
+export async function openPlatform(mount:()=>Promise<ReactNode>) {
+  const host = document.getElementById('root')!
   const root = createRoot(host)
   window.addEventListener(accountChange, reloadLocked)
   window.addEventListener('storage', event => {
@@ -71,9 +71,7 @@ export async function openPlatform(mount:()=>void|Promise<void>) {
       return
     }
     try {
-      await mount()
-      root.unmount()
-      host.remove()
+      root.render(await mount())
     } catch {
       root.render(<EntryScreen><div className="account-state">
         <p role="alert">平台暂时无法打开。</p>

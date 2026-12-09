@@ -9,8 +9,8 @@ export function showTopicDetails(id: string | null, onClose?: () => void, paperI
   if (!topic) return
   const allPapers = papersForTopic(id)
   const directPapers = id === null ? [] : allPapers.filter(paper => paper.topics.includes(id))
-  showDetails({ ...topic, allPapers, directPapers }, onClose)
-  if (!paperId) return
+  const release = showDetails({ ...topic, allPapers, directPapers }, onClose)
+  if (!paperId) return release
   const scroll = document.querySelector<HTMLElement>('#details .detail-scroll')
   const row = scroll?.querySelector<HTMLElement>(`[data-paper-id="${CSS.escape(paperId)}"]`)
   if (scroll && row) {
@@ -18,4 +18,5 @@ export function showTopicDetails(id: string | null, onClose?: () => void, paperI
     scroll.scrollTop += row.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 8
     row.querySelector<HTMLAnchorElement>('.detail-paper-title')?.focus({ preventScroll: true })
   }
+  return release
 }

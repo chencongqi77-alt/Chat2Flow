@@ -1,0 +1,48 @@
+{
+  "baseline": "30237734e0925533b8e8106096dac340cfe434d3",
+  "rounds": 5,
+  "units": "seconds",
+  "scope": "local Java package with tests and frontend typecheck/build; warm dependency caches; no services",
+  "before": {
+    "cleanCheckout": [
+      12.2,
+      8.776
+    ],
+    "java": [
+      8.926,
+      8.476,
+      10.545,
+      9.228,
+      9.644
+    ],
+    "frontend": [
+      7.453,
+      10.264,
+      8.418,
+      9.002,
+      7.985
+    ],
+    "medianTotalSeconds": 18.23
+  },
+  "after": {
+    "cleanCheckout": [
+      11.024,
+      8.061
+    ],
+    "java": [
+      6.711,
+      6.885,
+      5.944,
+      6.132,
+      7.591
+    ],
+    "frontend": [
+      1.855,
+      2.284,
+      1.811,
+      1.831,
+      2.249
+    ],
+    "medianTotalSeconds": 8.566
+  }
+}

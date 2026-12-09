@@ -3,7 +3,7 @@ import {BookOpen, ChevronDown, ChevronRight, ExternalLink, GitBranch, LocateFixe
 import ReferenceLinks from './ReferenceLinks'
 import {buildEvolutionTree, type EvolutionMilestone, type EvolutionStart} from './evolutionTree'
 import {indexSurveyBranches, type Evolution, type useResearchEvolution} from './researchEvolutionData'
-import {useEvolutionSnapshot, type EvolutionNotes, type EvolutionProgress, type MilestoneNote} from './useEvolutionSnapshot'
+import {type useEvolutionSnapshot, type EvolutionNotes, type EvolutionProgress, type MilestoneNote} from './useEvolutionSnapshot'
 import type {SurveyEvidence, SurveyMap, SurveyNode} from './surveyMap'
 import {graphTone} from './surveyGraphTone'
 import './research-evolution.css'
@@ -11,6 +11,7 @@ import './evolution-diagram.css'
 
 type Props = {
   jobId:string
+  notes:ReturnType<typeof useEvolutionSnapshot>
   evolution:ReturnType<typeof useResearchEvolution>
   map:SurveyMap
   onRefreshMap?:()=>void
@@ -326,8 +327,8 @@ function Preparation({title,message,progress,action,failed}:{title:string;messag
   </div>
 }
 
-export default function ResearchEvolution({jobId,map,evolution,conceptId,paperId,onSelect,onLocate,onRefreshMap}:Props) {
-  const {snapshot,retry,reread}=useEvolutionSnapshot(jobId,map.mapVersion)
+export default function ResearchEvolution({jobId,map,evolution,notes,conceptId,paperId,onSelect,onLocate,onRefreshMap}:Props) {
+  const {snapshot,retry,reread}=notes
   const differentMap=!!snapshot.mapVersion && snapshot.mapVersion!==map.mapVersion
   const refresh=useEffectEvent(()=>onRefreshMap?.())
   const refreshFor=useRef('')

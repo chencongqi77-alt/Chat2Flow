@@ -1,6 +1,11 @@
 """Chat Completions transport for the configured Alibaba Cloud deployment."""
 import json
 import os
+from threading import BoundedSemaphore
+from time import monotonic
+from worker_metrics import MODEL_TIME
+
+_MODEL_SLOTS = BoundedSemaphore(max(1, int(os.getenv("MODEL_CONCURRENCY", "4"))))
 from urllib.request import Request
 
 from deal_survey.paper_links import fetch_bounded
@@ -34,4 +39,12 @@ def chat_choice(model, instruction, content, *, max_tokens, timeout, json_object
         payload["response_format"] = {"type": "json_object"}
     request = Request(chat_endpoint(), data=json.dumps(payload).encode(),
                       headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    return json.loads(fetch_bounded(request, timeout=timeout, limit=limit))["choices"][0]
+    start = monotonic()
+    status = "error"
+    try:
+        with _MODEL_SLOTS:
+            choice = json.loads(fetch_bounded(request, timeout=timeout, limit=limit))["choices"][0]
+        status = "ok"
+        return choice
+    finally:
+        MODEL_TIME.labels(status).observe(monotonic() - start)

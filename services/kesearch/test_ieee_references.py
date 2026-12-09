@@ -12,6 +12,7 @@ class IeeePrintedTitlesTest(TestCase):
             (2, "[2] B. Another, ‘‘How do we evaluate models?’ Technical Press, 2022.", "Press, vol"),
             (3, "[3] C. Third, ‘‘Lost closing mark. J. Comp. 32, no. 6.", "32, no"),
             (4, "[4] D. Fourth. An ordinary title. Proceedings. 2000.", "An ordinary title"),
+            (5, "[5] E. Author, “Efﬁcient estimation across\ntwo columns,” in Proc. ABC, 2021.\n69", "ABC, 2021. 69"),
         ]
         refs = [{"id": str(n), "number": n, "entry": entry, "title": title,
                  "link_kind": "arxiv_search", "url": "https://arxiv.org/search/?query=wrong"}
@@ -24,7 +25,7 @@ class IeeePrintedTitlesTest(TestCase):
 
         restore_ieee_titles(reader)
         self.assertEqual([r["title"] for r in refs], ["A reader’s guide to models", "How do we evaluate models?",
-                                                     rows[2][1], "An ordinary title"])
+                                                     rows[2][1], "An ordinary title", "Efficient estimation across two columns"])
         self.assertEqual([r["title"] for r in refs], [r["title"] for r in local])
         self.assertEqual(parse_qs(urlsplit(refs[0]["url"]).query)["query"], [refs[0]["title"]])
         self.assertEqual(parse_qs(urlsplit(refs[2]["url"]).query)["searchtype"], ["all"])

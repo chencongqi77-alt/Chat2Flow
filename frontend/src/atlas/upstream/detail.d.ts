@@ -6,5 +6,5 @@ export type DetailNode = Pick<Topic, 'id' | 'name' | 'name_zh'> & {
   directPapers: readonly Paper[]
 }
 
-export function showDetails(node: DetailNode, onClose?: () => void): void
+export function showDetails(node: DetailNode, onClose?: () => void): (()=>void)|undefined
 export function closeDetails(): void

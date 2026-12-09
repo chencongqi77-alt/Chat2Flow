@@ -6,16 +6,19 @@ import re
 import os
 import json
 from pathlib import Path
-from threading import Thread
 from typing import Annotated
 from urllib.parse import urlsplit
 
 from deal_survey.prepare import prepare
-from deal_survey.server import RequestError, SurveyHTTPServer, WEB_ROOT
+from deal_survey.server import RequestError
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from fastapi.responses import JSONResponse, StreamingResponse
-import httpx
+from fastapi.responses import JSONResponse
+from job_resources import resource_routes
+from worker_metrics import metrics_server, measure_requests
+from processing.worker import BrokerWorker
+from processing.pipelines import task_hint
+from processing.protocol import rabbit_enabled
 
 from catalog_jobs import WorkbenchStore, configured_parser, load_papers
 from evolution_jobs import EvolutionSnapshotJobs
@@ -40,33 +43,29 @@ from workbench_classification import (
 @asynccontextmanager
 async def lifespan(app):
     workspace = Path(os.environ.get("DATA_DIR", "/data")) / "workspace"
+    broker = rabbit_enabled()
     evolution_views = EvolutionSnapshotJobs()
-    survey_maps = SurveyMapJobs(on_ready=evolution_views.ensure)
-    try:
-        store = WorkbenchStore(workspace, load_papers(), ensure_survey_map=survey_maps.ensure)
-        app.state.store = store
-        app.state.survey_maps = survey_maps
-        app.state.evolution_views = evolution_views
+    survey_maps = SurveyMapJobs(on_ready=None if broker else evolution_views.ensure)
+    with metrics_server():
         try:
-            server = SurveyHTTPServer(("127.0.0.1", 0), store, WEB_ROOT)
-        except BaseException:
-            store.close()
-            raise
-        worker = Thread(target=server.serve_forever, daemon=True)
-        worker.start()
-        try:
-            async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{server.server_port}",
-                                         trust_env=False, timeout=90) as app.state.workbench:
-                yield
+            store = WorkbenchStore(workspace, load_papers(), ensure_survey_map=None if broker else survey_maps.ensure,
+                                   broker=broker)
+            app.state.store = store
+            app.state.survey_maps = survey_maps
+            app.state.evolution_views = evolution_views
+            try:
+                if broker:
+                    with BrokerWorker(store, survey_maps, evolution_views) as app.state.broker:
+                        yield
+                else:
+                    yield
+            finally:
+                store.close()
         finally:
-            server.shutdown()
-            server.server_close()
-            worker.join()
-    finally:
-        try:
-            survey_maps.close()
-        finally:
-            evolution_views.close()
+            try:
+                survey_maps.close()
+            finally:
+                evolution_views.close()
 
 
 app = FastAPI(title="Chat2Flow Survey Reader", docs_url=None, redoc_url=None, lifespan=lifespan)
@@ -78,12 +77,14 @@ async def internal_worker(request, call_next):
     if request.url.path != "/health" and (not token or not compare_digest(
             request.headers.get("x-javacam-worker", "").encode(), token.encode())):
         return JSONResponse({"error": "请通过 Chat2Flow 工作台访问"}, status_code=403)
-    return await call_next(request)
+    return await measure_requests(request, call_next)
 
 
 @app.post("/internal/uploads/{job_id}")
 def submit_upload(job_id: str, request: Request):
     require_local_access(request)
+    if request.app.state.store.broker:
+        raise RequestError(409, "请通过任务队列提交解析。")
     if not re.fullmatch("[0-9a-f]{32}", job_id):
         raise RequestError(400, "无效的任务编号")
     store = request.app.state.store
@@ -107,8 +108,10 @@ def submit_upload(job_id: str, request: Request):
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "up", "service": "kesearch", "version": version("deal-survey"), "module": prepare.__module__,
+def health(request: Request) -> dict[str, str]:
+    broker = getattr(request.app.state, "broker", None)
+    available = not rabbit_enabled() or (broker and broker.connected and all(t.is_alive() for t in broker.threads))
+    return {"status": "up" if available else "degraded", "service": "kesearch", "version": version("deal-survey"), "module": prepare.__module__,
             "parser": configured_parser()}
 
 
@@ -130,7 +133,10 @@ async def request_error(request, exc):
 def require_local_access(request):
     host = request.headers.get("host", "")
     origin = request.headers.get("origin")
-    if urlsplit("//" + host).hostname not in {"localhost", "127.0.0.1", "::1"} or (
+    trusted = {"localhost", "127.0.0.1", "::1"}
+    if configured := os.getenv("KESEARCH_TRUSTED_HOST"):
+        trusted.add(configured)
+    if urlsplit("//" + host).hostname not in trusted or (
             origin and origin != "http://" + host):
         raise RequestError(403, "请从本地工作台访问")
 
@@ -164,7 +170,10 @@ def open_paper(paper: PaperRequest, request: Request):
 @app.post("/api/jobs/{job_id}/summary")
 def summarize(job_id: str, request: Request):
     require_local_access(request)
-    job = request.app.state.store.summarize(job_id)
+    store = request.app.state.store
+    job = store.summarize(job_id)
+    if store.broker and job["stage"] == "summary":
+        job = {**job, "_summary": task_hint(store.root / job_id, "summary")}
     return JSONResponse(job, status_code=202 if job["status"] in {"queued", "running"} else 200,
                         headers={"Cache-Control": "no-store"})
 
@@ -191,7 +200,10 @@ def ready_folder(request, job_id):
 @app.get("/api/jobs/{job_id}")
 def reading_job(job_id: str, request: Request):
     require_local_access(request)
-    job = request.app.state.store.read_job(job_id)
+    store = request.app.state.store
+    job = store.read_job(job_id)
+    if store.broker and job["has_reader"] and job["has_pdf"]:
+        job = {**job, "_contentVersion": file_digest(store.root / job_id / "source.pdf")}
     return JSONResponse(job, headers={"Cache-Control": "no-store"})
 
 
@@ -242,8 +254,11 @@ def chat_turn(job_id: str, body: ChatRequest, request: Request):
 @app.api_route("/api/jobs/{job_id}/survey-map", methods=["GET", "POST"])
 def survey_map(job_id: str, request: Request):
     folder = ready_folder(request, job_id)
-    result = request.app.state.survey_maps.view(folder, start=request.method == "POST")
-    if result["status"] == "ready":
+    result = request.app.state.survey_maps.view(folder, start=request.method == "POST" and not rabbit_enabled())
+    if rabbit_enabled():
+        if not (folder / "demo/survey-map.json").is_file():
+            result = {**result, "_task": task_hint(folder, "survey-map")}
+    elif result["status"] == "ready":
         request.app.state.evolution_views.ensure(folder, result)
     return JSONResponse(result, status_code=202 if result["status"] == "building" else 200,
                         headers={"Cache-Control": "no-store"})
@@ -260,8 +275,11 @@ def architecture(job_id: str, request: Request, concept: str | None = None, pape
 def evolution_notes(job_id: str, request: Request):
     folder = ready_folder(request, job_id)
     retry = request.method == "POST"
-    survey = request.app.state.survey_maps.view(folder, start=retry)
-    result = request.app.state.evolution_views.view(folder, survey, retry=retry)
+    survey = request.app.state.survey_maps.view(folder, start=retry and not rabbit_enabled())
+    result = request.app.state.evolution_views.view(folder, survey, retry=retry, schedule=not rabbit_enabled())
+    if rabbit_enabled() and not (folder / "demo/evolution-notes.json").is_file():
+        operation = "evolution" if survey["status"] == "ready" else "survey-map"
+        result = {**result, "_task": task_hint(folder, operation, survey)}
     return JSONResponse(result, status_code=202 if result["status"] == "building" else 200,
                         headers={"Cache-Control": "no-store"})
 
@@ -287,23 +305,4 @@ def figure_analysis(job_id: str, figure_id: str, documentVersion: str, parserVer
     return analyze_figure(ready_folder(request, job_id), figure_id, documentVersion, parserVersion)
 
 
-@app.get("/api/jobs")
-@app.api_route("/api/jobs/{path:path}", methods=["GET", "POST"])
-async def jobs(request: Request):
-    require_local_access(request)
-    uri = request.scope["raw_path"].decode("ascii")
-    if request.url.query:
-        uri += "?" + request.url.query
-    client = request.app.state.workbench
-    outbound = client.build_request(request.method, uri)
-    upstream = await client.send(outbound, stream=True)
-    async def chunks():
-        try:
-            async for chunk in upstream.aiter_raw():
-                yield chunk
-        finally:
-            await upstream.aclose()
-    headers = {key: upstream.headers[key] for key in
-               ("content-type", "content-length", "content-disposition", "cache-control", "x-content-type-options")
-               if key in upstream.headers}
-    return StreamingResponse(chunks(), status_code=upstream.status_code, headers=headers)
+app.include_router(resource_routes(require_local_access))

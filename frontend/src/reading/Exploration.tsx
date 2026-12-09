@@ -1,12 +1,13 @@
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import {createRoot} from 'react-dom/client'
 import {PanelLeftClose, PanelLeftOpen} from 'lucide-react'
 import {bindPaneSplitters} from '../paneSplitters'
+import type {ReadingResponse} from './ArchitectureReading'
 import type {Job, Section} from './types'
 import {getJson} from '../api'
 import ReadingAssistance, {type AssistanceTab} from './ReadingAssistance'
 import CitationPanel, {useReadingCitations,type CitationQuote,type PageBox,type ReadingCitations} from './ReadingCitations'
 import {indexSurveyBranches, useResearchEvolution} from './researchEvolutionData'
+import {useEvolutionSnapshot} from './useEvolutionSnapshot'
 import {useSurveyMap} from './useSurveyMap'
 import {surveyPaperDetails, type SurveyEvidence, type SurveyMap, type SurveyNode} from './surveyMap'
 import './knowledge.css'
@@ -36,8 +37,10 @@ function mapStatus(map:SurveyMap) {
   return '原文导图'
 }
 
-function Knowledge({job}:{job:Job}) {
+export default function Knowledge({job}:{job:Job}) {
+  const [noteCache]=useState(()=>new Map<string,ReadingResponse>())
   const [tab,setTab]=useState<Tab>(readTab)
+  const [pdfVisited,setPdfVisited]=useState(tab==='pdf')
   const [{page,sectionId},setPosition]=useState(()=>({
     page:readPage(), sectionId:new URL(location.href).searchParams.get('section'),
   }))
@@ -55,7 +58,9 @@ function Knowledge({job}:{job:Job}) {
   const architectureView=tab!=='pdf'
   const survey=useSurveyMap(job.id, architectureView && job.has_reader)
   const map=survey.map?.status==='ready' && !survey.error ? survey.map : undefined
-  const evolution=useResearchEvolution(job.id, tab==='evolution' && job.has_reader && !!map, map)
+  const showEvolution=tab==='evolution' && job.has_reader && !!map
+  const evolution=useResearchEvolution(job.id,showEvolution,map)
+  const notes=useEvolutionSnapshot(job.id,showEvolution,map?.mapVersion)
   const mapFailed=survey.map?.status==='failed'
   const mapError=survey.error || (mapFailed ? survey.map?.message || '综述导图生成失败。' : '')
   const mapProgress=survey.map?.stage==='literature' ? '正在核对关联文献…' : '正在生成综述导图…'
@@ -191,6 +196,7 @@ function Knowledge({job}:{job:Job}) {
       history.pushState(history.state,'',url)
       setTab(next)
       if(next==='pdf') {
+        setPdfVisited(true)
         setTarget({page})
         setConceptId(null)
         setFocusId(null)
@@ -270,7 +276,7 @@ function Knowledge({job}:{job:Job}) {
     const title=selectedPaper ? surveyPaperDetails(selectedPaper,citations.data?.references[selectedPaper.referenceId]).title
       : concept?.label || map.rootLabel || map.title || '综述概览'
     return <Suspense fallback={<p role="status">正在打开架构解读…</p>}>
-      <ArchitectureReading jobId={job.id} map={map} title={title} node={concept} paperId={selectedPaper?.referenceId}
+      <ArchitectureReading cache={noteCache} jobId={job.id} map={map} title={title} node={concept} paperId={selectedPaper?.referenceId}
         onLocate={locateMapEvidence}/>
     </Suspense>
   }
@@ -287,10 +293,12 @@ function Knowledge({job}:{job:Job}) {
         <button key={id} onClick={()=>selectTab(id)} aria-current={tab===id?'page':undefined}>{tabs[id]}</button>)}
         {tab==='references' && map && <span className="survey-map-status" role="status">{mapStatus(map)}</span>}
       </nav>
-        <Suspense key={tab} fallback={<p className="knowledge-empty" role="status">正在载入视图…</p>}>
-        {tab==='pdf'? <DocumentPdf doc={job.id} target={target} onPage={onPage} onPoint={readSectionAt}/>:
-         !job.has_reader ? waiting : !map ? mapNotice :
-         tab==='evolution' ? <ResearchEvolution jobId={job.id} evolution={evolution} map={map} conceptId={readingFocus?.id ?? concept?.id} paperId={owners?.length ? mapPaper : undefined}
+        {pdfVisited && <div className="knowledge-pdf-panel" hidden={tab!=='pdf'}><Suspense fallback={<p className="knowledge-empty" role="status">正在载入视图…</p>}>
+          <DocumentPdf doc={job.id} active={tab==='pdf'} target={target} onPage={onPage} onPoint={readSectionAt}/>
+        </Suspense></div>}
+        {tab!=='pdf' && <Suspense key={tab} fallback={<p className="knowledge-empty" role="status">正在载入视图…</p>}>
+        {!job.has_reader ? waiting : !map ? mapNotice :
+         tab==='evolution' ? <ResearchEvolution jobId={job.id} evolution={evolution} notes={notes} map={map} conceptId={readingFocus?.id ?? concept?.id} paperId={owners?.length ? mapPaper : undefined}
            onRefreshMap={survey.reread} onSelect={selectConcept} onLocate={locate}/> : <>
            {citations.error && <div className="survey-map-notice" role="alert">文献详情暂时无法读取。
              <button onClick={citations.retry}>重新读取书目</button></div>}
@@ -299,7 +307,7 @@ function Knowledge({job}:{job:Job}) {
            <CitationRoadmap title={map.title} map={map} references={citations.data?.references}
              selectedId={concept?.id} paperId={mapPaper} onSelect={selectConcept}/>
          </>}
-        </Suspense>
+        </Suspense>}
       </section>
       <ReadingAssistance jobId={job.id} active={assistance} onSelect={setAssistance} showingArchitecture={architectureView}
         chatProps={{ready:job.has_reader, sections,
@@ -311,12 +319,4 @@ function Knowledge({job}:{job:Job}) {
       {outlineOpen && <div className="pane-splitter" ref={leftHandle}/>}
       {inspectorOpen && <div className="pane-splitter" ref={rightHandle}/>}
     </div></div>
-}
-
-export function mountKnowledge(job:Job) {
-  const host=document.createElement('div');host.id='knowledge-workspace'
-  document.getElementById('main')!.append(host)
-  const root=createRoot(host)
-  root.render(<Knowledge key={job.id} job={job}/>)
-  return {update(next:Job){root.render(<Knowledge key={next.id} job={next}/>)},dispose(){root.unmount();host.remove()}}
 }

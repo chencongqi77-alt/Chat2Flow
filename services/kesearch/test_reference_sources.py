@@ -16,6 +16,17 @@ def reference(author="A. Vaswani", year=2017):
 
 
 class ReferenceSourcesTest(TestCase):
+    def test_pdf_ligature_and_line_wrap_preserve_author_and_year_checks(self):
+        entry = "[12] T. Mikolov, K. Chen, “Efﬁcient Estimation of Word Representations in Vector\nSpace,” in Proc. ICLR, 2013."
+        title = "Efficient Estimation of Word Representations in Vector Space"
+        ref = {**reference(), "entry": entry, "title": title, "number": 12}
+        unrelated = {**ref, "entry": entry.replace("Mikolov", "Smith")}
+        apply_reference_sources({"references": [ref]})
+        apply_reference_sources({"references": [unrelated]})
+        self.assertEqual(ref["url"], "https://arxiv.org/abs/1301.3781")
+        self.assertEqual(ref["entry"], entry)
+        self.assertEqual(unrelated["link_kind"], "arxiv_search")
+
     def test_unquoted_books_in_legacy_and_new_bibliographies(self):
         books = [
             ("[3] D. Forsyth and J. Ponce, Computer vision: A modern approach. 2011.",

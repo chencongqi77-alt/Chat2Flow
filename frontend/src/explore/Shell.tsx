@@ -60,7 +60,7 @@ type DirectoryHighlight = {highlightedId?: string | null; onHighlight?: (id: str
 function DirectoryBranch({topic, color, selected, onFollow, highlightedId, onHighlight, topicHref}:
   {topic: Topic; color: string; selected?: string; onFollow: () => void; topicHref: (id: string) => string} & DirectoryHighlight) {
   const isCurrent = topic.id === selected
-  const canToggleHere = isCurrent && location.pathname === '/' && topic.children.length > 0
+  const canToggleHere = isCurrent && ['/', '/explore'].includes(location.pathname) && topic.children.length > 0
   const selectedInBranch = isCurrent || topic.children.some(child => child.id === selected) ? selected : undefined
   const [expanded, setExpanded] = useState(Boolean(selectedInBranch))
   useEffect(() => {

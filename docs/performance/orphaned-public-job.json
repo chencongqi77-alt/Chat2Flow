@@ -1,0 +1,10 @@
+{
+  "paper": "2412.06113",
+  "initialTaskCount": 0,
+  "resumedVia": "authenticated bookmark GET",
+  "finalStatuses": {
+    "evolution": "succeeded",
+    "survey-map": "succeeded",
+    "parse": "succeeded"
+  }
+}

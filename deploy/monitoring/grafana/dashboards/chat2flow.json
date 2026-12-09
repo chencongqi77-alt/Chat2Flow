@@ -1,0 +1,509 @@
+{
+  "uid": "chat2flow",
+  "title": "Chat2Flow",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP 请求 / 秒",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "API P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP 5xx / 秒",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "HikariCP 等待连接",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_pending",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "HikariCP 平均获取时间",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hikaricp_connections_acquire_seconds_sum[5m]) / rate(hikaricp_connections_acquire_seconds_count[5m])",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "公共缓存事件 / 秒",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (result) (rate(chat2flow_catalog_cache_total[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "RabbitMQ 就绪消息",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rabbitmq_queue_messages_ready",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "RabbitMQ 等待确认",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rabbitmq_queue_messages_unacked",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "JVM 已用堆",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "进程 CPU 占用",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_cpu_usage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "工作器排队 P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(chat2flow_task_queue_seconds_bucket[5m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "计算用时 P95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(chat2flow_task_execution_seconds_bucket[5m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "任务事件 / 秒",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (operation, status) (rate(chat2flow_task_events_total[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "模型调用 P95（含并发槽等待）",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(chat2flow_model_call_seconds_bucket[5m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "模型出错 / 秒",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(chat2flow_model_call_seconds_count{status=\"error\"}[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "工作器驻留内存",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chat2flow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"kesearch\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "chat2flow-prometheus"
+          }
+        }
+      ]
+    }
+  ]
+}

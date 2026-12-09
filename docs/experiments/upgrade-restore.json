@@ -1,0 +1,38 @@
+{
+  "baselineCommit": "30237734e0925533b8e8106096dac340cfe434d3",
+  "source": "scripts/test-upgrade.py through authenticated HTTP; real MySQL data, Docker volumes and workspace",
+  "baseline": {
+    "port": 18081,
+    "seed": "saved private note and page 2 with original document version"
+  },
+  "afterUpgrade": {
+    "port": 15178,
+    "ownerDocumentVersionMatches": true,
+    "ownerNoteMatches": true,
+    "ownerPage": 2,
+    "otherAccountNote": ""
+  },
+  "coldSnapshot": {
+    "servicesStopped": true,
+    "sha256VerifiedFor": [
+      "kesearch.tgz",
+      "mysql-data.tgz",
+      "pageindex.tgz",
+      "rabbit-data.tgz"
+    ],
+    "restoredToEmptyTargetVolumes": true
+  },
+  "afterRestore": {
+    "port": 15179,
+    "ownerDocumentVersionMatches": true,
+    "ownerNoteMatches": true,
+    "ownerPage": 2,
+    "otherAccountNote": ""
+  },
+  "preRabbitArchiveSmoke": {
+    "fixture": "isolated named-volume sentinel, not a MySQL migration test",
+    "backupOmitsAbsentBrokerVolume": true,
+    "nonemptyDestinationBrokerRejectedBeforeWriting": true,
+    "volumeAndWorkspaceSentinelsRestoredToEmptyTarget": true
+  }
+}

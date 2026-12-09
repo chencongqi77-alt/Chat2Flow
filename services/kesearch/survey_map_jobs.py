@@ -31,7 +31,7 @@ PAPER_RETRY_SECONDS = 6 * 3600
 
 
 @lru_cache(maxsize=64)
-def _digest(path, size, mtime_ns):
+def _digest(path, size, ctime_ns, inode):
     if path.name == "reader.json":
         # Link resolution and summary jobs rewrite this file independently of its source passages.
         reader = json.loads(path.read_text())
@@ -58,7 +58,7 @@ def _source_version(folder, recipe=None):
         path = folder / filename
         if path.is_file():
             stat = path.stat()
-            digests.append(_digest(path, stat.st_size, stat.st_mtime_ns))
+            digests.append(_digest(path, stat.st_size, stat.st_ctime_ns, stat.st_ino))
         else:
             digests.append(None)
     deployment = [aliyun.chat_endpoint(), aliyun.model_name(), aliyun.model_name("ALIYUN_FIGURE_MODEL")]
@@ -175,7 +175,7 @@ class SurveyMapJobs:
             self.closing = True
         self.pool.shutdown(wait=True, cancel_futures=True)
 
-    def ensure(self, folder, *, retry=False):
+    def ensure(self, folder, *, retry=False, synchronous=False):
         if (folder / "demo" / "survey-map.json").is_file():
             return
         key = _job_key(folder)
@@ -193,7 +193,10 @@ class SurveyMapJobs:
                 return
             self.failures.pop(folder, None)
             self.running.add(folder)
-            self.pool.submit(self._generate, folder, key)
+            if not synchronous:
+                self.pool.submit(self._generate, folder, key)
+                return
+        self._generate(folder, key)
 
     def _build(self, folder, version, model):
         path = folder / "survey-map.json"
@@ -261,12 +264,12 @@ class SurveyMapJobs:
                     429: "模型服务已达调用限额，请稍后重试。", 404: "配置的精读模型不可用。"}
         return messages.get(status, "综述导图生成失败，请重试。")
 
-    def view(self, folder, start=False):
+    def view(self, folder, start=False, *, synchronous=False):
         demo = published_view(folder, "survey-map.json")
         if demo is not None:
             return demo
         if start:
-            self.ensure(folder, retry=True)
+            self.ensure(folder, retry=True, synchronous=synchronous)
         key = _job_key(folder)
         version, model, _ = key
         mode = "agent" if model else "extractive"

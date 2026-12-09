@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useRef, useState, useEffectEvent} from 'react'
 import {getJson, sessionPost} from '../api'
 import type {SurveyEvidence} from './surveyMap'
 
@@ -30,10 +30,13 @@ function isComplete(snapshot:Extract<Snapshot,{status:'ready'}>) {
   })
 }
 
-export function useEvolutionSnapshot(jobId:string,mapVersion?:string) {
+export function useEvolutionSnapshot(jobId:string,visible:boolean,mapVersion?:string) {
   const [result,setResult]=useState<{jobId:string;mapVersion?:string;response:Response}>()
   const reload=useRef<(restart:boolean)=>void>(()=>{})
+  const reusable=useEffectEvent(()=>Boolean(mapVersion && result?.jobId===jobId && result.mapVersion===mapVersion &&
+    result.response.status==='ready' && result.response.mapVersion===mapVersion))
   useEffect(()=>{
+    if (!visible) return
     const path='/api/jobs/'+encodeURIComponent(jobId)+'/evolution-notes'
     const controller=new AbortController()
     let timer:ReturnType<typeof setTimeout>|undefined
@@ -67,9 +70,9 @@ export function useEvolutionSnapshot(jobId:string,mapVersion?:string) {
       show(pending)
       void read(restart)
     }
-    void read()
+    if (!reusable()) void read()
     return ()=>{clearTimeout(timer);controller.abort();reload.current=()=>{}}
-  },[jobId,mapVersion])
+  },[jobId,mapVersion,visible])
   return {
     snapshot:(result?.jobId===jobId && result.mapVersion===mapVersion ? result.response : pending),
     reread:()=>reload.current(false),

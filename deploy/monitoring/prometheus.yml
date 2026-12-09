@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 10s
+scrape_configs:
+  - job_name: java
+    metrics_path: /actuator/prometheus
+    static_configs: [{targets: ['backend:9090']}]
+  - job_name: kesearch
+    static_configs: [{targets: ['kesearch:9091']}]
+  - job_name: rabbitmq
+    static_configs: [{targets: ['rabbitmq:15692']}]

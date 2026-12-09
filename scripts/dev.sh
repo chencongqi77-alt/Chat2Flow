@@ -16,50 +16,7 @@ esac
 init_env "$cmd"
 [[ $cmd != init ]] || exit 0
 
-# The PID plus Linux process start time identifies only the process we launched.
-owned() {
-  local record="$RUN_DIR/$1.pid" born
-  [[ -r $record ]] && read -r pid born <"$record" &&
-    [[ $pid =~ ^[0-9]+$ && -r /proc/$pid/stat ]] &&
-    [[ "$(awk '{print $22}' "/proc/$pid/stat" 2>/dev/null)" == "$born" ]]
-}
-
-stop_local() {
-  local name=$1 pid i
-  if owned "$name"; then
-    kill "$pid" 2>/dev/null || true
-    for ((i=0; i<100; i++)); do
-      if ! owned "$name" || [[ $(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null) == Z ]]; then break; fi
-      sleep 0.1
-    done
-    if owned "$name" && [[ $(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null) != Z ]]; then
-      echo "$name is still shutting down (PID $pid). Retry after it exits." >&2
-      return 1
-    fi
-  fi
-  rm -f "$RUN_DIR/$name.pid"
-}
-
-start_local() {
-  local name=$1 directory=$2 url=$3 pid
-  shift 3
-  (cd "$directory" && exec setsid -- "$@" </dev/null >"$RUN_DIR/$name.log" 2>&1 9>&-) &
-  pid=$!
-  echo "$pid $(awk '{print $22}' "/proc/$pid/stat")" >"$RUN_DIR/$name.pid"
-  for ((i=0; i<90; i++)); do
-    if ! kill -0 "$pid" 2>/dev/null; then break; fi
-    if [[ $name == mineru-result ]]; then
-      if python3 "$PROJECT_DIR/scripts/mineru_result.py" --check; then
-        echo "Chat2Flow MinerU host download socket ready"; return
-      fi
-    elif curl --noproxy '*' --max-time 8 -fsS -o /dev/null "$url" 2>/dev/null; then
-      echo "Chat2Flow $name ready at $url"; return
-    fi
-    sleep 0.5
-  done
-  tail -30 "$RUN_DIR/$name.log" >&2
-  echo "Chat2Flow $name failed to become ready" >&2; return 1
-}
+source "$PROJECT_DIR/scripts/local-process.sh"
 
 verify_checkout() {
   local repo=$1 commit=$2
@@ -72,7 +29,7 @@ verify_checkout() {
 exec 9>"$RUN_DIR/dev.lock"
 flock 9
 # Compose project names are shared by every checkout on the same daemon.
-locations=$(docker ps -a --filter label=com.docker.compose.project=java-cam \
+locations=$(docker ps -a --filter label=com.docker.compose.project="$PROJECT_NAME" \
   --format '{{.Label "com.docker.compose.project.working_dir"}}')
 while IFS= read -r location; do
   if [[ -n $location && $location != "$PROJECT_DIR" ]]; then
@@ -100,7 +57,7 @@ case "$cmd" in
       profiles=(--profile pageindex)
     fi
     [[ $FRONTEND_PORT != "$BACKEND_PORT" ]] || { echo "Use different frontend and backend ports." >&2; exit 1; }
-    python3 scripts/install-demo-readings.py
+    python3 scripts/install-demo-readings.py --workspace "$JAVACAM_RUNTIME_DIR/kesearch/workspace"
     stop_local mineru-result
     if [[ ${JAVACAM_ONLINE_PROCESSING:-0} == 1 ]]; then
       start_local mineru-result "$PROJECT_DIR" "" python3 "$PROJECT_DIR/scripts/mineru_result.py"
@@ -118,11 +75,19 @@ for port in sys.argv[1:]:
         except OSError as exc:
             sys.exit(f"Local port {port} is unavailable: {exc}")
 PY
-    (cd backend && ./mvnw -q -B clean package)
-    (cd frontend && npm ci --no-audit --no-fund && npm run build)
+    (cd backend && ./mvnw -q -B package)
+    (
+      cd frontend
+      deps_hash=$(sha256sum package-lock.json package.json | sha256sum)
+      if [[ ! -x node_modules/.bin/vite || $deps_hash != "$(cat node_modules/.chat2flow-deps 2>/dev/null)" ]]; then
+        npm ci --no-audit --no-fund
+        echo "$deps_hash" >node_modules/.chat2flow-deps
+      fi
+      npm run build
+    )
     # Keep the running Spring Boot nested jars stable during subsequent Maven builds.
     cp backend/target/java-cam.jar "$RUN_DIR/java-cam-runtime.jar"
-    export MYSQL_PASSWORD GITHUB_TOKEN
+    export MYSQL_PASSWORD GITHUB_TOKEN JAVACAM_DATA_DIR="$JAVACAM_RUNTIME_DIR/kesearch"
     start_local backend backend "http://127.0.0.1:$BACKEND_PORT/api/status" env -u DEBUG java -jar "$RUN_DIR/java-cam-runtime.jar"
     export -n MYSQL_PASSWORD GITHUB_TOKEN
     if ! start_local frontend frontend "http://127.0.0.1:$FRONTEND_PORT/" node node_modules/vite/bin/vite.js; then

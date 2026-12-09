@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useMemo, useState, useEffectEvent} from 'react'
 import {getJson} from '../api'
 import type {ReferenceSource} from './reference'
 import {surveyPaperDetails, type SurveyEvidence, type SurveyMap, type SurveyNode, type SurveyPaper} from './surveyMap'
@@ -69,15 +69,16 @@ export function mappedEvolution(data:Evolution, map?:SurveyMap):Evolution {
 
 export function useResearchEvolution(jobId:string, active:boolean, map?:SurveyMap) {
   const mapVersion=map?.mapVersion
-  const [result,setResult] = useState<{mapVersion?:string;data:Evolution}>()
+  const [result,setResult] = useState<{jobId:string;mapVersion?:string;attempt:number;data:Evolution}>()
   const [error,setError] = useState('')
   const [attempt,setAttempt] = useState(0)
+  const isCurrent=useEffectEvent(()=>Boolean(mapVersion && result?.jobId===jobId && result.mapVersion===mapVersion && result.attempt===attempt))
   useEffect(() => {
-    if (!active) return
+    if (!active || isCurrent()) return
     const abort = new AbortController()
     setError('')
     getJson<Evolution>('/api/jobs/'+encodeURIComponent(jobId)+'/research-evolution?classify=false',abort.signal)
-      .then(data => {if (!abort.signal.aborted) setResult({mapVersion,data})})
+      .then(data => {if (!abort.signal.aborted) setResult({jobId,mapVersion,data,attempt})})
       .catch(cause => {if (!abort.signal.aborted) setError(cause instanceof Error ? cause.message : '无法读取研究演进')})
     return () => abort.abort()
   },[jobId,active,attempt,mapVersion])

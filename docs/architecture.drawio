@@ -1,0 +1,81 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="browser" value="浏览器&lt;br&gt;React SPA" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#e8f5ee;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="40" y="160" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="web" value="Nginx&lt;br&gt;静态入口与 /api" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#e8f5ee;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="240" y="160" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="java" value="Spring Boot&lt;br&gt;会话 · 授权 · 业务事务" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#d9ecff;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="440" y="160" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="mysql" value="MySQL&lt;br&gt;业务数据与 Outbox" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#e9e3fa;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="440" y="40" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="redis" value="Redis&lt;br&gt;公共分类与馆藏首页" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#e9e3fa;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="240" y="40" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="queue" value="RabbitMQ&lt;br&gt;持久命令与结果" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#fff2cc;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="640" y="40" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="python" value="KESearch&lt;br&gt;解析 · 导图 · 演进 · 摘要" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#d9ecff;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="840" y="160" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="storage" value="共享工作区&lt;br&gt;原件 · 产物 · 执行记录" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#e9e3fa;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="640" y="280" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="index" value="PageIndex&lt;br&gt;可选页索引" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#dae8fc;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="440" y="400" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="metrics" value="Prometheus&lt;br&gt;内部抓取" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#f5f5f5;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="840" y="400" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="grafana" value="Grafana&lt;br&gt;本机监控" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#f5f5f5;fontSize=14;" vertex="1" parent="1">
+      <mxGeometry x="1040" y="400" width="165" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="e0" source="browser" target="web" value="同源 HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e1" source="web" target="java" value="/api" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e2" source="java" target="mysql" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e3" source="java" target="redis" value="公共缓存" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e4" source="java" target="queue" value="命令 / 结果" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e5" source="queue" target="python" value="持久交接" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e6" source="java" target="python" value="内部 REST" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e7" source="java" target="storage" value="授权读取" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e8" source="python" target="storage" value="原子发布" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e9" source="java" target="index" value="按页索引" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e10" source="metrics" target="java" value="指标" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e11" source="metrics" target="python" value="指标" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e12" source="metrics" target="queue" value="指标" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;dashed=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e13" source="grafana" target="metrics" value="查询" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

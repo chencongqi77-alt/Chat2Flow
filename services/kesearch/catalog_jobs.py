@@ -201,7 +201,10 @@ def copy_local_catalogue_pdf(filename, target, progress):
 
 
 class WorkbenchStore(JobStore):
-    def __init__(self, workspace, papers, *, download=None, ensure_survey_map=None):
+    def __init__(self, workspace, papers, *, download=None, ensure_survey_map=None, broker=False):
+        self.broker = broker
+        self.public_files = {}
+        self.public_revision = 0
         self.papers = papers
         self.download = download or download_paper
         self.ensure_survey_map = ensure_survey_map
@@ -214,6 +217,7 @@ class WorkbenchStore(JobStore):
             for job_id, job in self.jobs.items():
                 if self._retired_catalogue_job(job):
                     continue
+                self._index_reader(job_id)
                 if self.ensure_survey_map:
                     self._queue_survey_map(self.get(job_id))
                 due = (job.get("link_check") or {}).get("next_check_at")
@@ -248,18 +252,24 @@ class WorkbenchStore(JobStore):
         self.link_timers[job_id] = timer
         timer.start()
 
+    def _index_reader(self, job_id):
+        """Called under guard at initialization and every reader publication."""
+        if not self.is_public_catalogue(job_id):
+            return
+        path = self.root / job_id / "reader.json"
+        old = self.public_files.pop(job_id, None)
+        if old:
+            self.public_revision ^= old[2]
+        if path.is_file() and not path.is_symlink():
+            stat = path.stat()
+            stamp = (stat.st_size, stat.st_ctime_ns, stat.st_ino)
+            fingerprint = int.from_bytes(sha256(repr((job_id, stamp)).encode()).digest(), "big")
+            self.public_files[job_id] = path, stamp, fingerprint
+            self.public_revision ^= fingerprint
+
     def _public_readers(self, exclude):
-        # Only reuse sources from immutable catalogue downloads. Uploaded PDFs
-        # are never a source of titles, URLs or other metadata for another reader.
         with self.guard:
-            public_ids = [key for key in self.jobs if key != exclude and self.is_public_catalogue(key)]
-        files = []
-        for key in sorted(public_ids):
-            path = self.root / key / "reader.json"
-            if path.is_file() and not path.is_symlink():
-                stat = path.stat()
-                files.append((path, (stat.st_size, stat.st_mtime_ns)))
-        return files
+            return sorted((path, stamp) for key, (path, stamp, _) in self.public_files.items() if key != exclude)
 
     def is_public_catalogue(self, job_id):
         with self.guard:
@@ -271,8 +281,10 @@ class WorkbenchStore(JobStore):
             identity, revision = catalogue_identity(paper_id, record)
             return job.get("catalog_revision") == revision and uuid5(NAMESPACE_URL, identity).hex == job_id
 
-    def _source_revision(self, files):
-        return sha256(repr((self.source_version, files)).encode()).hexdigest()
+    def _source_revision(self, excluded_id):
+        own = self.public_files.get(excluded_id)
+        revision = self.public_revision ^ (own[2] if own else 0)
+        return sha256(repr((self.source_version, revision)).encode()).hexdigest()
 
     def _queue_survey_map(self, job):
         if (not self.ensure_survey_map or self.closing or not job["has_reader"]
@@ -293,9 +305,13 @@ class WorkbenchStore(JobStore):
                 return job
             check = job.get("link_check") or {}
             if check.get("next_check_at", 0) > time():
+                # Timers use a monotonic delay. A wall-clock correction can leave
+                # the persisted deadline in the future when the timer fires.
+                if job_id not in self.link_timers:
+                    self._wake_at(job_id, check["next_check_at"])
                 return job
             sync = job.get("source_sync") or {}
-            revision = self._source_revision(self._public_readers(job_id))
+            revision = self._source_revision(job_id)
             online = (configured_parser() == "mineru" and job.get("parser") != "local"
                       and not sync.get("remote_done") and sync.get("rounds", 0) <= len(LINK_RETRY_DELAYS))
             if sync.get("revision") == revision and not online:
@@ -348,13 +364,16 @@ class WorkbenchStore(JobStore):
                     "status": "queued", "stage": "queued", "message": STAGES["queued"],
                     "created_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
                 }
+                if self.broker:
+                    job["broker_managed"] = True
                 with TemporaryDirectory(dir=self.root, prefix=".catalog-") as tmp:
                     staging = Path(tmp) / job_id
                     staging.mkdir()
                     _write_json(staging / "job.json", job)
                     staging.rename(self.root / job_id)
                 self.jobs[job_id] = job
-                self.queue.put((job_id, "parse"))
+                if not self.broker:
+                    self.queue.put((job_id, "parse"))
             return self.read_job(job_id)
 
     def retry(self, job_id):
@@ -380,6 +399,8 @@ class WorkbenchStore(JobStore):
                 return job
             if not aliyun.configured(aliyun.model_name()):
                 raise RequestError(503, "请配置阿里云 API 密钥和模型。")
+            if self.broker:
+                return {**job, "status": "queued", "stage": "summary", "message": "已加入中文总结队列"}
             self._set(job_id, "queued", "summary", "已加入中文总结队列")
             self.queue.put((job_id, "summary"))
             return self.get(job_id)
@@ -397,7 +418,9 @@ class WorkbenchStore(JobStore):
         try:
             saved = json.loads(path.read_text())
             reader = deepcopy(saved)
-            files = self._public_readers(job_id)
+            with self.guard:
+                files = self._public_readers(job_id)
+                revision = self._source_revision(job_id)
             records = [r for file in files for r in catalogue_sources(*file)]
             recovered = apply_reference_sources(reader, records)
             works = reference_catalogue(reader)
@@ -411,7 +434,7 @@ class WorkbenchStore(JobStore):
                     apply_reference_sources(reader)
                 sync["book_titles_checked"] = True
             remaining = sum(r.get("link_kind") == "arxiv_search" for r in works.values())
-            sync["revision"] = self._source_revision(files)
+            sync["revision"] = revision
             attempted = online and remaining > 0
             if attempted:
                 if not sync.get("publisher_checked"):
@@ -420,7 +443,9 @@ class WorkbenchStore(JobStore):
                         apply_reference_sources(reader, sources)
                         sync["publisher_checked"] = True
                 if reader != saved:
-                    _write_json(path, reader)
+                    with self.guard:
+                        _write_json(path, reader)
+                        self._index_reader(job_id)
                     reader_updated = True
                     saved = deepcopy(reader)
                 result = refresh_reference_links(reader, max_seconds=35 if automatic else 70)
@@ -451,12 +476,13 @@ class WorkbenchStore(JobStore):
                     self._wake_at(job_id, result["next_check_at"])
         except Exception:
             # A malformed artifact should not cause every GET to retry a failed read.
-            sync.update(remote_done=True, revision=self._source_revision(self._public_readers(job_id)))
+            sync.update(remote_done=True, revision=self._source_revision(job_id))
             self._save(job_id, link_check={**check, "status": "failed", "checked_at": time(),
                                           "message": "论文链接核对未完成。"}, source_sync=sync)
         finally:
             if reader_updated:
                 with self.guard:
+                    self._index_reader(job_id)
                     self._queue_survey_map(self.get(job_id))
 
     def process_reading(self, folder, progress, summary_only=False):
@@ -508,6 +534,7 @@ class WorkbenchStore(JobStore):
                 try:
                     title = self.processor(self.root / job_id, progress, operation == "summary")
                     with self.guard:
+                        self._index_reader(job_id)
                         self._set(job_id, "ready", "ready", STAGES["ready"], title=title)
                         self.read_job(job_id)
                 except Exception as error:

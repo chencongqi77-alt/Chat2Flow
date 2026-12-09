@@ -458,6 +458,23 @@ test('领域图拖动更新连线，展开完整文献并在阅读后返回原�
   const positionsAfter = await firstPaper.boundingBox()
   expect(positionsAfter!.x).toBeCloseTo(positionsBefore!.x,0)
   expect(positionsAfter!.y).toBeCloseTo(positionsBefore!.y,0)
+  // Fit all leaves puts the first paper in React Flow's 40px edge-pan area.
+  // Pan the canvas first so the next assertion measures a node drag in a fixed viewport.
+  const panStart=await graph.evaluate(element=>{
+    const rect=element.getBoundingClientRect()
+    for (let y=rect.top+70; y<rect.bottom-150; y+=40) {
+      for (let x=rect.left+60; x<rect.right-60; x+=40) {
+        if (document.elementFromPoint(x,y)?.matches('.react-flow__pane')) return {x,y}
+      }
+    }
+    throw new Error('领域图缺少可平移的画布空白')
+  })
+  const beforePan=await firstPaper.boundingBox()
+  await page.mouse.move(panStart.x,panStart.y)
+  await page.mouse.down()
+  await page.mouse.move(panStart.x,panStart.y+80,{steps:8})
+  await page.mouse.up()
+  await expect.poll(async ()=>(await firstPaper.boundingBox())!.y-beforePan!.y).toBeCloseTo(80,0)
   await dragGraphNode(firstPaper,-15,11,firstEdge)
   await expect(page).toHaveURL(focusUrl)
   await page.screenshot({path:info.outputPath('domain-paper-branch.png')})

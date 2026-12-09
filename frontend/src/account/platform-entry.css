@@ -1,5 +1,5 @@
 html[data-session-checking] body {visibility:hidden}
-body:has(#platform-gate) {margin:0}
+body:has(.platform-entry) {margin:0}
 .platform-entry {
   min-height:100dvh;box-sizing:border-box;display:grid;align-items:center;justify-items:center;
   padding:24px 16px;background:#f7f7f6;color:#202124;font:14px/1.55 system-ui,sans-serif
