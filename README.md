@@ -90,6 +90,8 @@ git checkout main
 
 ## PDF 阅读与双链笔记
 
+完整操作见 [PDF 阅读器与 Obsidian 双链笔记使用手册](docs/pdf-reader.md)。可以直接查看[如何引用另一篇笔记的具体摘录](docs/pdf-reader.md#建立双链)、[如何把图片和 PDF 一起带到 Obsidian](docs/pdf-reader.md#导出到-obsidian)以及[如何导回 Chat2Flow](docs/pdf-reader.md#导回-chat2flow)。
+
 登录后，在「综述记录」打开一篇已解析的 PDF，选择「原文阅读」→「笔记」。初次体验可以打开 `2604.15951v2.pdf` 的第 2 页，框选上方图表，再摘录下方的一段文字。
 
 ### 从原文摘录
