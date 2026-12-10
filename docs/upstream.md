@@ -16,3 +16,5 @@ SurveyLibrary 对 DataSED 的条目做了筛选、去重和分类。DataSED 清�
 综述导图的文献分类、证据核对与修订流程参考了 IterSurvey、PaperQA 和 OpenScholar。 [IterSurvey](https://github.com/HancCui/IterSurvey_Autosurveyv2) · [PaperQA](https://github.com/whitead/paper-qa) · [OpenScholar](https://github.com/AkariAsai/OpenScholar)
 
 运行时按当前发布的 `manifest.tsv` 核对原件 SHA-256。管理员可用 `CATALOG_PDF_BASE_URL` 指向 HTTPS 数据镜像，镜像根目录直接存放清单中的 PDF 文件名。默认分发地址固定在 Chat2Flow 数据提交 `095e45c998ad60a7b8f2e5a106678a18f397dd6e`。历史 URL 仍参与生成既有读本 ID。[馆藏读取实现](../services/kesearch/catalog_jobs.py)
+
+源码审查还保留了两处有明确用途的历史标识。可选的 scripts/benchmark-build.py 用本机已有 Git 对象重建历史性能基线，完整历史仅用于该维护实验。catalog_jobs.py 中的旧 KESearch URL 是稳定 UUID 的输入。正常构建、安装演示读本及启动均从当前检出或发布包读取业务源码。用户主动导入的 GitHub 清单、论文 PDF 和远端 AI 调用分别属于业务数据或模型服务。
