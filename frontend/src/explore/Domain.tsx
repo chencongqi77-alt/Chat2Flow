@@ -1,9 +1,10 @@
 import {useApi} from '../useApi'
-import { ArrowUpRight, BookOpen, ChevronRight, Layers } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Layers } from 'lucide-react'
 import { introductions } from '../atlas/upstream/introductions.js'
-import { readerUrl, replaceLocation, topicUrl, type Paper, type Topic } from './data'
+import { replaceLocation, topicUrl, type Paper, type Topic } from './data'
 import { Link, LoadState } from './Shell'
 import SidePanel, { type SidePanelControls } from './SidePanel'
+import CitationTabs, {SurveyPreview} from './CitationTabs'
 import TopicTreeMap from './TopicTreeMap'
 import './topic-panels.css'
 
@@ -27,11 +28,11 @@ export default function Domain({topic, roots, url, ...side}: SidePanelControls &
         <span className="ex-preview-count">{papers.data?.length ?? selected.paperCount} 篇馆藏综述</span>
         {expanded && <Link className="ex-action" href={topicUrl(expanded.id)}>进入专题工作台 <ChevronRight size={14}/></Link>}
       </div>
-      <div className="ex-caption ex-preview-heading"><h2><BookOpen size={16}/>综述预览</h2></div>
-      {!papers.data ? <LoadState {...papers}/> : papers.data.length ? <ul>{papers.data.map(paper => {
-        const child = expanded ?? topic.children.find(t => paper.topics.includes(t.id)) ?? topic
-        return <li key={paper.id}><span>{paper.year}</span><a href={readerUrl(paper, child.id, returnHref)}>{paper.title}<ArrowUpRight size={13}/></a></li>
-      })}</ul> : <p>该主题暂无收录综述。</p>}
+      <CitationTabs topicId={selected.id} returnHref={returnHref}>
+        {papers.data ? <SurveyPreview papers={papers.data} returnHref={returnHref}
+          topicFor={paper => expanded?.id ?? topic.children.find(t => paper.topics.includes(t.id))?.id ?? topic.id}/>
+          : <LoadState {...papers}/>}
+      </CitationTabs>
     </SidePanel>
   </TopicTreeMap>
 }

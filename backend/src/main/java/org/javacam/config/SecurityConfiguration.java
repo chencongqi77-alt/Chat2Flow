@@ -39,6 +39,7 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/sample.pdf", "/api/jobs", "/api/jobs/**",
                                 "/api/taxonomy","/api/topics/*/surveys","/api/surveys","/api/surveys/detail","/api/search",
                                 "/api/references","/api/references/groups","/api/references/cited-by",
+                                "/api/catalog/citations","/api/catalog/citations/*/surveys",
                                 "/api/catalog/legacy/index","/api/catalog/legacy/taxonomy","/api/catalog/topic-aliases").authenticated()
                         .requestMatchers(HttpMethod.HEAD, "/api/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/papers/read", "/api/jobs", "/api/jobs/*/retry", "/api/jobs/*/reading-history",

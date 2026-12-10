@@ -14,7 +14,9 @@ class CatalogController {
     private final CatalogService catalog;
     private final CatalogSource source;
     private final PublicCatalogCache cache;
-    CatalogController(CatalogService catalog, CatalogSource source, PublicCatalogCache cache) {
+    private final CitationMapper citations;
+    CatalogController(CatalogService catalog, CatalogSource source, PublicCatalogCache cache, CitationMapper citations) {
+        this.citations = citations;
         this.catalog = catalog;
         this.source = source;
         this.cache = cache;
@@ -56,6 +58,16 @@ class CatalogController {
 
     @GetMapping("/api/surveys/detail")
     CatalogService.Paper detail(@RequestParam String id) { return catalog.detail(id); }
+
+    @GetMapping("/api/catalog/citations")
+    List<CitationMapper.Ranked> citationRanking(@RequestParam(required=false) String topicId) {
+        return citations.ranking(topicId == null ? null : catalog.requireTopic(topicId));
+    }
+
+    @GetMapping("/api/catalog/citations/{id}/surveys")
+    List<CitationMapper.Survey> citingSurveys(@PathVariable String id, @RequestParam(required=false) String topicId) {
+        return citations.citing(topicId == null ? null : catalog.requireTopic(topicId), id);
+    }
 
     @GetMapping("/api/search")
     CatalogService.Search search(@RequestParam(defaultValue="") String q) { return catalog.search(q); }

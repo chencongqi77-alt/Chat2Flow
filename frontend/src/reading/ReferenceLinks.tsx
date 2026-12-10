@@ -21,7 +21,7 @@ function destinationKey(url:URL, site:string, doi:boolean, arxiv:boolean) {
   return site + (url.port ? ':' + url.port : '') + path + url.search
 }
 
-function sourceLinks(reference:ReferenceSource) {
+export function sourceLinks(reference:ReferenceSource) {
   const pages = new Map<string, SourceLink & {doi:boolean}>()
   let firstPdf:SourceLink|undefined
   for (const [index, raw] of [reference.url, ...(reference.alternateUrls ?? [])].entries()) {

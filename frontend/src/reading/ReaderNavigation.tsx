@@ -43,6 +43,6 @@ export default function ReaderNavigation({actions}:{actions:ReactNode}) {
   if (leaf) crumbs.push({label:leaf.nameZh, href:from && sourceTopic === leaf.id ? from : topicUrl(leaf.id)})
   crumbs.push({label:survey.data?.title || '综述精读'})
   return <div className="ex-reader-shell">
-    <NavigationBar trailing={actions} items={crumbs} back={account}/>
+    <NavigationBar actions={actions} items={crumbs} back={account}/>
   </div>
 }

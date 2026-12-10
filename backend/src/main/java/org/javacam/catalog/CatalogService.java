@@ -51,7 +51,7 @@ class CatalogService {
         return enrich(mapper.papers(id,null,null,null,null,"recommended",0,null));
     }
 
-    private String requireTopic(String topicId) {
+    String requireTopic(String topicId) {
         String id = source.aliases.getOrDefault(topicId, topicId);
         if (mapper.topicExists(id) == 0)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"未找到此馆藏主题");

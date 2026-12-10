@@ -1,0 +1,24 @@
+.ex-citation-tabs {margin-top:12px;min-width:0}
+.ex-citation-tabs [role=tablist] {display:flex;align-items:stretch;gap:16px;border-block:var(--ex-border)}
+.ex-citation-tabs [role=tab] {background:none;border:0;border-bottom:2px solid transparent;padding:10px 0;color:var(--ex-muted);font:550 13px/1.5 var(--ex-sans)}
+.ex-citation-tabs [role=tab][aria-selected=true] {color:var(--ex-ink);border-bottom-color:currentColor}
+.ex-domain-preview .ex-citation-tabs [role=tablist] {padding-inline:20px}
+.ex-citation-tabs .ex-survey-preview,.ex-citation-tabs .ex-citation-ranking {list-style:none;margin:0;padding:0}
+.ex-domain-preview .ex-citation-tabs :is(.ex-citation-ranking,.ex-survey-preview) {padding:0 21px}
+.ex-survey-preview > li,.ex-citation-ranking > li {padding:10px 0 12px}
+.ex-survey-preview > li+li,.ex-citation-ranking > li+li {border-top:var(--ex-border)}
+.ex-survey-preview > li > span,.ex-citation-ranking small {font:400 12px/1.5 var(--ex-sans);color:var(--ex-muted)}
+.ex-survey-preview > li > a,.ex-cited-title {display:block;font:500 15px/1.45 var(--ex-serif);overflow-wrap:anywhere}
+.ex-survey-preview > li > a {margin-top:4px}
+.ex-survey-preview svg,.ex-cited-title svg,.ex-citing-surveys svg {vertical-align:middle;margin-left:4px}
+.ex-cited-title small {margin-inline-start:4px;white-space:nowrap}
+.ex-citation-ranking button {display:block;margin-top:5px;background:none;border:0;padding:0;text-align:start}
+.ex-citation-ranking button:hover small,.ex-cited-title:hover,.ex-citing-surveys a:hover {text-decoration:underline}
+.ex-citation-ranking small svg {vertical-align:middle}
+.ex-citation-ranking [aria-expanded=true] svg {transform:rotate(180deg)}
+.ex-citation-ranking .ex-citing-surveys {max-height:32dvh;overflow-y:auto;scrollbar-width:thin;list-style:none;margin:9px 0 0;padding:0 0 0 12px;border-left:2px solid var(--ex-soft)}
+.ex-citation-ranking .ex-citing-surveys li {border:0;padding:5px 0}
+.ex-citation-ranking .ex-citing-surveys a {display:block;margin:0;font:400 13px/1.5 var(--ex-sans);overflow-wrap:anywhere}
+@media (width < 861px) {
+  .ex-citation-tabs .ex-citation-ranking {max-height:55dvh;overflow-y:auto;scrollbar-width:thin}
+}

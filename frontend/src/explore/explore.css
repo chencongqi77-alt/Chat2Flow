@@ -55,7 +55,7 @@ body:has(.ex-app) {margin:0;background:var(--ex-bg)}
 .ex-app ul,.ex-breadcrumb ol {list-style:none;padding:0}
 .ex-title h1 {font:500 clamp(28px,2.8vw,42px)/1.2 var(--ex-serif);letter-spacing:-.035em;color:var(--ex-ink)}
 .ex-domain h1 {font-size:clamp(26px,2.5vw,36px)}
-.ex-caption>span,.ex-map-foot,.ex-preview-count,.ex-state,.ex-category,.ex-domain-preview li>span {font-size:12px;color:var(--ex-muted)}
+.ex-caption>span,.ex-map-foot,.ex-preview-count,.ex-state,.ex-category {font-size:12px;color:var(--ex-muted)}
 .ex-map-section,.ex-tree-section {overflow:hidden}
 .ex-map-section {display:flex;flex-direction:column;flex:1 0 300px;border-top:var(--ex-border)}
 .ex-map-section>.ex-caption {flex:none;padding-inline:var(--ex-map-inset)}
@@ -137,12 +137,6 @@ body:has(.ex-app) {margin:0;background:var(--ex-bg)}
 .ex-domain-preview h3 {font:600 21px/1.45 var(--ex-serif);padding:15px 21px 5px;color:var(--ex-accent)}
 .ex-domain-preview p {font-size:13px;line-height:1.8;color:var(--ex-muted);padding:0 21px}
 .ex-preview-meta {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:12px 21px 15px}
-.ex-preview-heading {border-top:var(--ex-border)}
-.ex-domain-preview ul {padding:0 21px}
-.ex-domain-preview li {padding:10px 0 12px}
-.ex-domain-preview li+li {border-top:var(--ex-border)}
-.ex-domain-preview li>a {display:block;font:500 15px/1.45 var(--ex-serif);margin-top:4px;overflow-wrap:anywhere}
-.ex-domain-preview li svg {vertical-align:middle;margin-left:4px;color:var(--ex-muted)}
 .ex-action {margin-inline-start:auto;color:var(--ex-accent);font-size:12px;font-weight:600}
 .ex-year-block {display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;border-bottom:var(--ex-border)}
 .ex-year-label {padding:18px 0;font:normal 23px/1.2 var(--ex-serif);color:var(--ex-accent)}
@@ -165,7 +159,8 @@ body:has(.ex-app) {margin:0;background:var(--ex-bg)}
 .ex-reference-dialog>header h2 {font:550 18px/1.4 var(--ex-serif);margin:2px 0}
 .ex-reference-dialog>header span {font-size:11px;color:var(--ex-muted)}
 .ex-reader-shell {position:relative;z-index:4;flex:none}
-.ex-reader-actions {display:flex;align-items:center;gap:12px;white-space:nowrap}
+.ex-reader-shell .ex-context {height:auto;min-height:42px;padding-block:3px}
+.ex-reader-actions {flex:none;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .ex-reader-actions .actions {gap:4px}
 .ex-reader-actions .brand>span,.ex-reader-actions .brand strong {display:none}
 .ex-reader-actions .reader-home-link {display:inline-flex;align-items:center;gap:5px}
@@ -208,7 +203,7 @@ body:has(.ex-app) {margin:0;background:var(--ex-bg)}
   }
   .ex-header .ex-brand {grid-area:brand;justify-self:start}
   .ex-header.ex-header-compact {grid-template-areas:"brand actions";grid-template-rows:34px;min-height:50px}
-  .ex-header :is(.ex-read-link,.ex-reader-actions) {grid-area:actions;justify-self:end}
+  .ex-header .ex-read-link {grid-area:actions;justify-self:end}
   .ex-header .ex-global-search {grid-area:search}
   .ex-brand {font-size:24px}
   .ex-global-search {width:100%;margin-left:0}
@@ -231,6 +226,12 @@ body:has(.ex-app) {margin:0;background:var(--ex-bg)}
   .ex-header .ex-brand {font-size:21px}
   .ex-header {padding-inline:10px}
 }
+@media (max-width:520px) {
+  .ex-reader-shell .ex-context {flex-wrap:wrap;gap:4px 8px}
+  .ex-reader-shell .ex-breadcrumb {flex-basis:100%}
+  .ex-reader-actions #library-button {width:auto;padding-inline:6px}
+  .ex-reader-actions #library-button > span {position:static;width:auto;height:auto;clip-path:none}
+}
 @media (max-width:410px) {
   .ex-header {gap:6px 10px}
   .ex-read-link svg:last-child {display:none}
@@ -239,4 +240,4 @@ body:has(.ex-app) {margin:0;background:var(--ex-bg)}
 @media (prefers-reduced-motion:reduce) {.ex-app *,.ex-reader-shell * {scroll-behavior:auto!important;transition-duration:0s!important}}
 
 .ex-map-zoom {margin-left:4px;border:var(--ex-border);border-radius:4px;width:28px;height:26px;display:grid;place-items:center;background:white;color:var(--ex-accent)}
-.ex-header .ex-reader-actions .primary-button {color:white;background:var(--ex-accent)}
+.ex-reader-actions .actions .primary-button {color:white;background:var(--ex-accent)}

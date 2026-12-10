@@ -174,7 +174,7 @@ export function Workspace({topic, url, topics, ...side}: SidePanelControls & {to
         </>}
       </div>
     </div>
-    <TopicOverview topic={topic} publication={api.data} filtered={Boolean(label)} {...side}/>
+    <TopicOverview returnHref={url.pathname + url.search} topic={topic} publication={api.data} filtered={Boolean(label)} {...side}/>
     {refId && <ReferenceDialog id={refId} url={url} paper={api.data?.items.find(t => t.id === refId)}/>}
   </main>
 }

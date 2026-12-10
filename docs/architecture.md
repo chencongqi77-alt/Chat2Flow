@@ -25,7 +25,7 @@ flowchart LR
 | 包 | 所有权和调用边界 |
 |---|---|
 | `account` | 注册、凭证、认证提供者和当前账号。 |
-| `catalog` | 题录、分类、搜索、公共 DTO、SQL 导入和两项公共缓存。提交后切换缓存代际。保留馆藏指纹、下架清理及旧访问接口。 |
+| `catalog` | 题录、分类、搜索、馆藏引用榜、公共 DTO、SQL 导入和两项公共缓存。提交后切换缓存代际。保留馆藏指纹、下架清理及旧访问接口。 |
 | `document` | 共享工作区、版本识别、原件、任务资源所有者、下架判定和登记服务。 |
 | `reading` | 阅读记录、笔记、参考文献、图表与 PageIndex 证据。引用文件在事务外准备，发布事务内重新核对输入。 |
 | `chat` | 会话、轮次、图片、引用、历史游标、租约和条件完成。各账号按文档隔离。 |
@@ -38,6 +38,8 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 ## 计算、版本和消息
 
 生产的解析、导图、演进及中文摘要由 Java 在业务事务中登记任务。RabbitMQ 发布确认后标记投递成功。Python 先提交卷上的 SQLite inbox 再确认 Rabbit 消息。每类计算有独立执行槽，结果事件进入本地持久 outbox。Java 对返回的文档、版本、attempt、状态和产物进行复核。模型调用共用每进程并发限制。单 Java 实例和单个 Python 工作区所有者是当前部署配置。聊天、个人工作台继续使用各自已有的业务租约。短时翻译、图表、页问答和原件读取保留原 REST 契约。[消息状态、重试和恢复](task-protocol.md) · [机器契约](../contracts/document-task-v1.schema.json)
+
+馆藏引用快照只包含公开被引文献、可用外链和在架综述的去重引用关系。后端按指纹在同一事务中更新 MySQL 引用表，查询时按当前馆藏分类聚合。知识地图首页、领域和专题共用一个页签组件。[引用表结构](../backend/src/main/resources/schema-citation-ranking.sql) · [馆藏页签](../frontend/src/explore/CitationTabs.tsx)
 
 上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用固定上游计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch) · [文档与 SQL 实验](experiments/backend.md)
 
@@ -79,7 +81,7 @@ Spring Boot、Security、MyBatis、MySQL、React、FastAPI、Docker Compose、RE
 | 入口 | 核心资源 |
 |---|---|
 | SPA | `/`、`/explore`、`/account`、`/workbenches/{id}`、`/reader/{jobId}`；保留 `/reader.html`、`?job=` 与题录书签参数。 |
-| 账号、馆藏 | `/api/session`、注册/登录/登出、`/api/taxonomy`、`/api/surveys`、`/api/search`、主题题录及旧馆藏资源。 |
+| 账号、馆藏 | `/api/session`、注册/登录/登出、`/api/taxonomy`、`/api/surveys`、`/api/search`、主题题录及旧馆藏资源。`/api/catalog/citations` 返回当前范围的高频引用文献，`/api/catalog/citations/{id}/surveys` 返回引用该文献的在架综述。 |
 | 阅读、上传 | `/api/papers/read`、`/api/jobs`、每文档的 PDF、目录、导图、演进、图表、章节引用、翻译、摘要、任务、重试和提问；`/api/reading-history`、`/api/reading-records/{job}`、`/api/references`。 |
 | 对话 | `/api/jobs/{job}/chats`、会话详情、`/{id}/status`、`/{id}/messages` 游标、附件以及幂等提交。 |
 | 个人工作台 | `/api/personal-workbenches` 下的清单导入、附件、方案和目录确认。 |

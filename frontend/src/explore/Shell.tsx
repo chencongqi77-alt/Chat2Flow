@@ -16,7 +16,7 @@ export function Link({href = '/', onClick, onNavigate, ...rest}: AnchorHTMLAttri
     }
   }} />
 }
-function Header({query = '', trailing, showSearch}: {query?: string; trailing?: ReactNode; showSearch: boolean}) {
+function Header({query = '', showSearch}: {query?: string; showSearch: boolean}) {
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const input = new FormData(event.currentTarget).get('q')
@@ -28,13 +28,13 @@ function Header({query = '', trailing, showSearch}: {query?: string; trailing?: 
       <input aria-label="全局搜索" name="q" type="search" placeholder="搜索主题、论文或关键词" defaultValue={query} maxLength={256} required/>
       <button type="submit" aria-label="搜索全馆"><Search size={17}/></button>
     </form>}
-    {trailing ?? <Link href="/?account=1" className="ex-read-link"><CircleUserRound size={16}/><span>个人中心</span></Link>}
+    <Link href="/?account=1" className="ex-read-link"><CircleUserRound size={16}/><span>个人中心</span></Link>
   </header>
 }
 export type Crumb = {label: string; href?: string}
-type BreadcrumbProps = {items: Crumb[]; back?: string; directory?: () => void; directoryOpen?: boolean; directoryLabel?: string}
-function Breadcrumbs({items, back, directory, directoryOpen, directoryLabel = '全局目录'}: BreadcrumbProps) {
-  if (!items.length && !back && !directory) return null
+type BreadcrumbProps = {items: Crumb[]; actions?: ReactNode; back?: string; directory?: () => void; directoryOpen?: boolean; directoryLabel?: string}
+function Breadcrumbs({items, actions, back, directory, directoryOpen, directoryLabel = '全局目录'}: BreadcrumbProps) {
+  if (!items.length && !back && !directory && !actions) return null
   return <div className="ex-context">
     {items.length > 0 && <nav className="ex-breadcrumb" aria-label="面包屑"><ol>{items.map((item, index) =>
       <li key={index}>{index > 0 && <ChevronRight size={13}/>}
@@ -43,11 +43,12 @@ function Breadcrumbs({items, back, directory, directoryOpen, directoryLabel = '�
     {back && <Link className="ex-back" href={back} aria-label="返回上一级"><ArrowLeft size={14}/><span>返回上一级</span></Link>}
     {directory && <button className="ex-dir-toggle" onClick={directory} aria-expanded={directoryOpen}
       aria-controls={directoryOpen ? 'ex-directory' : undefined}><PanelLeftOpen size={15}/>{directoryLabel}</button>}
+    {actions}
   </div>
 }
-export function NavigationBar({query, trailing, showSearch = true, ...path}: BreadcrumbProps & {query?: string; trailing?: ReactNode; showSearch?: boolean}) {
+export function NavigationBar({query, showSearch = true, ...path}: BreadcrumbProps & {query?: string; showSearch?: boolean}) {
   return <div className="ex-navigation-bar">
-    <Header query={query} trailing={trailing} showSearch={showSearch}/>
+    <Header query={query} showSearch={showSearch}/>
     <Breadcrumbs {...path}/>
   </div>
 }

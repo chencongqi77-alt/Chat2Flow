@@ -15,3 +15,5 @@ __pycache__/
 *.pyc
 .venv/
 /reference/
+/research-export-*/
+/research-export-*.zip

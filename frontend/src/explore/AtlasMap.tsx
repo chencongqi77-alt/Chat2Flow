@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CircleHelp, Scan, ZoomIn } from 'lucide-react'
 import { colorOf, navigate, topicUrl, type Taxonomy, type Topic } from './data'
+import CitationTabs from './CitationTabs'
 import AtlasGuide from './AtlasGuide'
 import BubbleMap from './BubbleMap'
 import type { SidePanelControls } from './SidePanel'
@@ -90,6 +91,8 @@ export function AtlasMapFrame({taxonomy, activeId, onHighlight, loadDomain, chil
 export default function AtlasMap({sideOpen, onToggleSide, ...map}: AtlasMapProps & SidePanelControls) {
   return <AtlasMapFrame {...map}>
     <AtlasGuide sideOpen={sideOpen} onToggleSide={onToggleSide} title="认识大语言模型" sections={guideSections}
-      intro="大语言模型（LLM）从大量文本中学习语言规律。给它同一篇论文，它既能为研究者提炼实验结论，也能为初学者解释一个术语。"/>
+      intro="大语言模型（LLM）从大量文本中学习语言规律。给它同一篇论文，它既能为研究者提炼实验结论，也能为初学者解释一个术语。">
+      <CitationTabs returnHref="/"/>
+    </AtlasGuide>
   </AtlasMapFrame>
 }
