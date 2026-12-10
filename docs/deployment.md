@@ -90,4 +90,6 @@ python3 -m venv /tmp/chat2flow-test-tools
 ./scripts/prod.sh down
 ```
 
-输出的状态、时间和计数可写入 `--output` 指定的 JSON。远程 GitHub Actions 在 push/PR 或手动触发时执行相同的离线链路。已执行的本机验收及未覆盖项分别列在验收报告。[验收报告](refactoring-report.md)
+正式链路的双账号检查包含列表隐藏、十个私有资源请求和原账号重登后的 PDF 比对。回执实验只改动此次脚本刚创建的合成任务。冷备份前运行 `scripts/test-upgrade.py seed`，私密账号状态保存在项目外。空卷恢复完成后运行 `check --output restored.json`，核对页码、正文、双链、修订号和旧修订冲突。
+
+输出的状态、时间和计数可写入 `--output` 指定的 JSON。远程 GitHub Actions 在 push/PR 或手动触发时执行相同的离线链路。已执行的本机验收及未覆盖项分别列在验收报告。[最终验收报告](report-evidence.md) · [历史重构记录](refactoring-report.md)

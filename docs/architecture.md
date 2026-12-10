@@ -35,6 +35,8 @@ flowchart LR
 
 Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、跨模块 Mapper、根包启动类和基础边界。MyBatis 继续使用注解 SQL。原有数据表沿用原名。新增任务记录和投递记录，以及经 EXPLAIN / ANALYZE 验证的索引。[后端源码](../backend/src/main/java/org/javacam) · [边界测试](../backend/src/test/java/org/javacam/ModuleBoundariesTest.java)
 
+任务的列表、详情和参考文献使用相同的归属判定。JobAccess 检查任务路由的规范形式，书目控制器只消费拦截器已核对的单个 `jobId`。按公共馆藏 `surveyId` 的查询继续可用。带 `originals` 封存标记的上传在 SQL 所有者丢失时，对列表隐藏并对直接访问返回 404。旧式无封存标记工作区依靠同一时点的整套备份恢复。[归属检查](../backend/src/main/java/org/javacam/document/JobAccess.java)
+
 ## 计算、版本和消息
 
 生产的解析、导图、演进及中文摘要由 Java 在业务事务中登记任务。RabbitMQ 发布确认后标记投递成功。Python 先提交卷上的 SQLite inbox 再确认 Rabbit 消息。每类计算有独立执行槽，结果事件进入本地持久 outbox。Java 对返回的文档、版本、attempt、状态和产物进行复核。模型调用共用每进程并发限制。单 Java 实例和单个 Python 工作区所有者是当前部署配置。聊天、个人工作台继续使用各自已有的业务租约。短时翻译、图表、页问答和原件读取保留原 REST 契约。[消息状态、重试和恢复](task-protocol.md) · [机器契约](../contracts/document-task-v1.schema.json)
@@ -60,7 +62,9 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 [阅读器笔记模块](../frontend/src/reading/notes)使用 EmbedPDF 的页面坐标记录文字选区和矩形区域，缩放或调整分栏时重新计算屏幕位置。Tiptap 编辑器把摘录作为带有稳定块 ID 的正文节点。仅高亮的选区单独记录。区域图片由对应版本的原始 PDF 按需渲染，备份时需要同时保留 MySQL 和阅读工作区中的原文。[使用与导出指南](../README.md#pdf-阅读与双链笔记)
 
-[NotebookController](../backend/src/main/java/org/javacam/reading/NotebookController.java) 使用当前登录账号，复用文档访问控制和阅读记录的版本校验。[NotebookMapper](../backend/src/main/java/org/javacam/reading/NotebookMapper.java) 读写 MySQL 的 `reading_notebook` 表。启动时通过[账号表初始化脚本](../backend/src/main/resources/schema-users.sql)建表。主键由账号、阅读任务 ID 和原文 SHA-256 组成，正文 JSON、标题、出站链接、修订号与更新时间一起保存。
+NotebookController 从 HTTP 请求取得当前账号并返回响应。NotebookService 校验正文、链接、PDF 版次和修订号，以唯一键首次创建，或按客户端修订号条件更新。并发冲突返回 409。[控制器](../backend/src/main/java/org/javacam/reading/NotebookController.java) · [笔记服务](../backend/src/main/java/org/javacam/reading/NotebookService.java)
+
+[NotebookMapper](../backend/src/main/java/org/javacam/reading/NotebookMapper.java) 读写 MySQL 的 `reading_notebook` 表。启动时通过[账号表初始化脚本](../backend/src/main/resources/schema-users.sql)建表。主键由账号、阅读任务 ID 和原文 SHA-256 组成，正文 JSON、标题、出站链接、修订号与更新时间一起保存。
 
 | 请求 | 行为 |
 | --- | --- |

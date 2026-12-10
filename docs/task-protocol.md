@@ -8,6 +8,10 @@
 
 Java 在认证、CSRF 和资源授权后登记任务。每个文档最近的 100 个任务可从 `GET /api/jobs/{id}/tasks` 读取，沿用该文档的账号隔离和下架检查。成功结果的 `artifactRef` 必须等于 `<documentId>/publications/<taskId>/<attempt>.json`。Java 在同目录查找原子发布的 `<attempt>.artifact.json` 快照并核验文件类型、路径、原件和快照的 SHA-256 以及流水线版本。前端继续通过受权的文档接口读取内容。
 
+TaskRelay 接收消息后调用 TaskPublicationVerifier，在事务外先验证结果字段、阶段与后继操作，再检查回执、快照和原件摘要。包括公共首次解析在内，后继任务的文档 SHA-256 必须等于回执中已核实的 SHA-256。结构非法的消息进入死信。结构有效而摘要不符时，TaskCoordinator 在核对任务和 attempt 后提交 `failed / STALE_INPUT`。[校验器](../backend/src/main/java/org/javacam/processing/TaskPublicationVerifier.java)
+
+在 Rabbit 模式下，即使磁盘上已有 reader，当前解析尚未成功时列表和详情也隐藏 reader，直接请求 reader 返回 409。账号有权访问且同版解析已失败时，`POST /api/jobs/{id}/retry` 返回 202。在行锁下递增 attempt 并登记 outbox，worker 重用现有 reader，按新 attempt 发布独立快照。成功后的再次重试返回 409。原始 PDF 仍按归属提供。摘要失败可继续阅读已发布的正文。[正式栈验收](report-evidence.md)
+
 ## 持久化和恢复
 
 1. Java 在同一 MySQL 事务中写入 `processing_task` 和 `processing_outbox`。上传同时登记所有者。临时目录原子改名之前，上传事件保存在未来的可投递时间。改名后释放事件。进程在中途退出时，后台从数据库恢复并完成改名。缺失的原件单独延后检查，其他文档可继续处理。

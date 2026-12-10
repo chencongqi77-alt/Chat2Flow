@@ -1,0 +1,1813 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Shanghai",
+  "implementationCommit": "5215dca5a7a1eeae2ad57f63fc93bc2250dc222e",
+  "baseline": "8c91ceef58d80fdcb1769bdb45d6a9618f3e5cca",
+  "frameworkTotals": {
+    "total": 376,
+    "passed": 375,
+    "skipped": 1,
+    "failed": 0
+  },
+  "suiteTotals": {
+    "Java": {
+      "total": 47,
+      "passed": 46,
+      "skipped": 1,
+      "failed": 0
+    },
+    "KESearch": {
+      "total": 228,
+      "passed": 228,
+      "skipped": 0,
+      "failed": 0
+    },
+    "PageIndex": {
+      "total": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0
+    },
+    "Playwright": {
+      "total": 93,
+      "passed": 93,
+      "skipped": 0,
+      "failed": 0
+    },
+    "scripts": {
+      "total": 6,
+      "passed": 6,
+      "skipped": 0,
+      "failed": 0
+    }
+  },
+  "cases": {
+    "Java": [
+      {
+        "case": "org.javacam.ModuleBoundariesTest / domainModulesOwnTheirMappersAndTheRootContainsOnlyTheEntrypoint",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.ModuleBoundariesTest / packageDependenciesAreAcyclic",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogDatabaseTest / repeatImportRemovesUnlistedPublicRowsAndKeepsExistingPrivateReading(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogDatabaseTest / upgradesExistingCataloguePathsAndLoadsPersistedEvidence",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogDatabaseTest / importedCatalogAgreesWithSourceAndMvcDoesNotLeakUnboundedResults",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogEntryTest / enforcesPdfAvailabilityEvenForAnEntryWithoutSourceMetadata",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogEntryTest / allowsVerifiedBibliographicRecordWithoutLocalFullText",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogEntryTest / separatesLocalDocumentPathFromVerifiedUpstreamResource",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogTest / invalidMvcParametersAreRejectedBeforeQuery",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.CatalogTest / directTagWinsWhenBothChildAndAncestorAreAssigned",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.PublicCatalogCacheTest / reusesPublishedResultAndInvalidatesOnlyOnCommit",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.SessionReadingTest / authenticatedNotesAreVersionedCsrfProtectedAndPrivate(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.catalog.SessionReadingTest / recentReadingIncludesOnlyTheAccountsUploadsAndOpenedCatalogJobs(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.chat.ChatStorageTest / messagesImagesSourcesAndModelContextBelongToOneAccountSurveyAndConversation(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.document.DocumentVersionTest / stableVersionDetectsReplacementAndSameLengthEditsWithRestoredTimestamp(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.document.DocumentVersionTest / stagedUploadPublishesImmutableVersionAndCleansUpOnlyStagedFiles(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.document.DocumentVersionTest / linklessProviderRetainsVersionAndReaderPath(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskCoordinatorTest / atomicRegistrationBoundedRetriesAndStaleResultProtection",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskCoordinatorTest / listReadsCommittedStatesOnceAndMatchesDetailAndPendingUploads(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / acceptsCatalogReceiptAndBoundSuccessor",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / numericDigestCannotBeCoercedIntoAValidString",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / changedSnapshotFailsVerification",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / malformedSuccessCannotBecomeCommittedFailure",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / changedOriginalFailsVerification",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / checksStructureOfSuccessorBeforeReadingFiles",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.processing.TaskPublicationVerifierTest / successorMustUseReceiptDigestEvenForCatalogInput",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.BibliographyTest / conflictingPublisherIdentitiesRemainSeparate",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.BibliographyTest / refreshesCachedReferencesAfterReplacingTheReader(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.BibliographyTest / findsAnExistingCatalogueJobWhenItsFilesBecomeReady(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.BibliographyTest / unverifiedSearchUrlsDoNotBecomeTargetsAndEveryEvidencePageIsRetained",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.BibliographyTest / bridgesReportedIdentifiersAcrossCopiesAndKeepsTheirOriginalEntries",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.BibliographyTest / rejectsChangesToThePdfOrOriginalBibliography",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.FigureLiveTest / selectedFigureReachesPersistentTerminalStateAndCachedResultsAreReused",
+        "result": "skipped",
+        "reason": "Environment variable [JAVACAM_LIVE_FIGURE] does not exist"
+      },
+      {
+        "case": "org.javacam.reading.FigureTest / requiresVerifiedEvidenceAndExistingEndpoints",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.PageEvidenceTest / favorsDefinitionsAndDoesNotInventASectionOnBoundaryPages",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.PageEvidenceTest / returnsPhysicalPagesAndOriginalTextInBothLanguages",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.PageEvidenceTest / stopWordsAndUnknownTermsDoNotBecomeAnswers",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.PageEvidenceTest / requiresSameVersionAndContiguousPhysicalPages",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.reading.ReferenceStoreTest / replacingSourceAfterPreparationPreservesPriorPublication(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / personalMapsAndPreviewsRemainPrivateAndSeparate(Path)",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / classifierSendsOnlyTheConfirmedPlanAndRejectsDifferentLabels",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / guideRequiresThreeDistinctReadableSections",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / semanticDirectoryRequiresEveryKnownPaperAndKeepsBibliography",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / csvKeepsQuotedMetadataAndCanGroupByYear",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / sourceTopicsDeduplicateIdenticalArxivPapersWithoutPdfLinks",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / publicCvSurveysImportsAndFindsArxivAbstract",
+        "result": "passed"
+      },
+      {
+        "case": "org.javacam.workbench.PersonalWorkbenchTest / requirementsAndMultipleAttachmentsAreStoredAndDeletedWithThePrivateWorkbench(Path)",
+        "result": "passed"
+      }
+    ],
+    "KESearch": [
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_each_local_completion_sees_only_its_own_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_edited_guide_requires_exact_pdf_and_calibrated_figure",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_figure_requires_positive_evidence_and_records_its_origin",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_linked_nodes_and_missing_map_sections_keep_the_printed_order",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_local_model_is_optional_and_cached_per_source",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_matching_printed_heading_excludes_unrelated_sections_attached_by_map",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_offline_scope_is_bound_to_the_document_and_has_no_invented_figure",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_panel.ArchitecturePanelTests.test_printed_subsection_uses_its_own_reader_blocks",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_cache_reuses_checked_result_and_refreshes_after_source_relocation",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_each_scope_receives_its_own_branch_or_paper_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_empty_scope_unready_map_and_unconfigured_model_do_not_request_generation",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_excerpt_does_not_end_with_an_unfinished_name_from_the_next_page",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_extra_passages_must_belong_to_the_selected_reference",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_format_retry_keeps_ordinary_parentheses_and_hides_internal_ordinals",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_miss_is_read_only_and_concurrent_calls_publish_one_paragraph",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_only_verified_chinese_paragraph_or_explicit_insufficiency_is_persisted",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_original_sentences_keep_separate_pages_of_a_split_paragraph",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_paper_note_needs_paper_support_and_exposes_the_exact_cited_phrase",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_retry_after_timeout_and_repair_of_damaged_cache",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_reading.ArchitectureReadingTest.test_unverifiable_or_incomplete_model_answers_are_retried",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_chapter_locators_and_ambiguous_titles",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_chinese_number_and_range_without_spaces",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_claim_requires_both_real_sources",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_cross_block_context_retains_both_locations_and_stops_at_boundaries",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_figure_observations_require_same_image_edition_and_parser",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_figure_reference_recovers_only_printed_body_citations",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_generic_generator_reuses_overview_and_invalidates_edition",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_immediate_previous_sentence_in_english_and_chinese",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_no_model_keeps_excerpts",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_parent_reads_its_printed_chapter_opening_even_if_figure_is_elsewhere",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_parts_distinguish_partial_generation_no_figure_and_missing_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_plans_bind_contrast_and_figure_to_their_sources",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_unnumbered_children_and_unsupported_quantities",
+        "result": "passed"
+      },
+      {
+        "case": "test_architecture_v1.NodeReadingTests.test_wrong_reference_scope_abstains",
+        "result": "passed"
+      },
+      {
+        "case": "test_automatic_links.AutomaticLinksTest.test_exhausted_job_only_queries_newly_usable_book_titles_once",
+        "result": "passed"
+      },
+      {
+        "case": "test_automatic_links.AutomaticLinksTest.test_offline_reuses_only_validated_public_sources_and_matches_across_ordinals",
+        "result": "passed"
+      },
+      {
+        "case": "test_automatic_links.AutomaticLinksTest.test_old_job_visit_deduplicates_lookup_and_recovers_bounded_backoff_on_restart",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_cached_supplement_reuses_existing_identity_and_skips_download",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_catalogue_and_managed_upload_schedule_maps_when_parsing_finishes",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_catalogue_download_revalidates_redirect_destination",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_concurrent_open_caches_one_reader_and_summary",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_download_failure_and_interrupted_parse_retry_same_job",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_http_opens_doi_and_polls_the_upstream_reader",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_invalid_cached_supplement_falls_back_to_its_catalogue_source",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_local_public_library_uses_no_network",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_migration_keeps_existing_reader_job_id",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_missing_relocated_pdf_falls_back_to_pinned_snapshot",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_publisher_pdf_and_metadata_only_records_use_the_same_catalogue",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_relocated_repository_path_quotes_names_and_rejects_invalid_pdf",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_retired_catalogue_cache_is_hidden_and_never_reprocessed",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_supplemental_arxiv_source_uses_the_same_persistent_reader",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_translate_reader_excerpt",
+        "result": "passed"
+      },
+      {
+        "case": "test_catalog_jobs.CatalogueTests.test_worker_restart_schedules_only_jobs_with_reader_artifacts",
+        "result": "passed"
+      },
+      {
+        "case": "test_chat_passages.ChatPassagesTest.test_late_excerpt_preserves_which_method_the_original_paragraph_describes",
+        "result": "passed"
+      },
+      {
+        "case": "test_chat_passages.ChatPassagesTest.test_linked_remedy_survives_when_problem_is_below_first_eight_results",
+        "result": "passed"
+      },
+      {
+        "case": "test_chat_passages.ChatPassagesTest.test_only_verified_rows_with_physical_block_and_visible_cells",
+        "result": "passed"
+      },
+      {
+        "case": "test_chat_passages.ChatPassagesTest.test_related_evidence_from_another_section_ranks_ahead_of_same_section_repeats",
+        "result": "passed"
+      },
+      {
+        "case": "test_chat_passages.ChatPassagesTest.test_retrieval_keeps_the_remedy_that_follows_a_matching_finding",
+        "result": "passed"
+      },
+      {
+        "case": "test_chat_passages.ChatPassagesTest.test_split_span_preserves_immediately_preceding_method_at_same_location",
+        "result": "passed"
+      },
+      {
+        "case": "test_demo_publication.DemoPublicationTest.test_no_key_restart_and_retry_use_the_same_published_views",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_jobs.EvolutionJobsTests.test_failed_batch_retries_in_background_and_never_exposes_partial_notes",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_all_mapped_papers_including_internal_and_undated_sources",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_cancelled_publication_keeps_checkpoint",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_duplicate_builds_wait_for_atomic_complete_publication",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_empty_eligible_set_and_invalid_ready_file",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_old_validated_checkpoints_and_partial_batches_resume_only_missing",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_provider_failure_is_not_cached_as_insufficient",
+        "result": "passed"
+      },
+      {
+        "case": "test_evolution_snapshot.EvolutionSnapshotTest.test_version_tracks_sources_years_recipe_but_not_incidental_timestamps",
+        "result": "passed"
+      },
+      {
+        "case": "test_exploration.ExplorationTest.test_author_rows_only_link_confirmed_citations_and_preserve_empty_figures",
+        "result": "passed"
+      },
+      {
+        "case": "test_ieee_references.IeeePrintedTitlesTest.test_numbered_quotes_correct_display_and_search_without_reassigning_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_milestone_notes.TreeEvidenceTests.test_figure_only_and_explicitly_insufficient_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_milestone_notes.TreeEvidenceTests.test_notes_are_bound_to_each_paper_and_reused_after_switching_topic",
+        "result": "passed"
+      },
+      {
+        "case": "test_milestone_notes.TreeEvidenceTests.test_origin_candidates_can_come_from_other_sections",
+        "result": "passed"
+      },
+      {
+        "case": "test_milestone_notes.TreeEvidenceTests.test_original_method_and_later_use_have_separate_quotes_and_locations",
+        "result": "passed"
+      },
+      {
+        "case": "test_milestone_notes.TreeEvidenceTests.test_reference_specific_clauses_and_reference_matched_abstract",
+        "result": "passed"
+      },
+      {
+        "case": "test_milestone_notes.TreeEvidenceTests.test_rejects_unusable_headlines_and_unverified_additional_attribution",
+        "result": "passed"
+      },
+      {
+        "case": "test_offline.AuthorYearLayoutTest.test_separates_hanging_entries_and_keeps_numbered_bibliographies_on_the_normal_path",
+        "result": "passed"
+      },
+      {
+        "case": "test_offline.LocalWorkbenchTest.test_text_pdf_to_native_reader_with_evidence_and_original_markdown",
+        "result": "passed"
+      },
+      {
+        "case": "test_offline.SurveyReplayTest.test_section_and_citation_point_back_to_physical_page",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_aliyun_summary_is_explicit_and_preserves_original_on_error",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_ambiguous_submission_does_not_resubmit",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_existing_summary_and_missing_deployment_do_not_make_requests",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_host_socket_can_receive_only_an_official_cdn_result_url",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_known_rejected_submission_may_be_retried",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_mineru_to_reader_and_reuse_receipt_without_llm",
+        "result": "passed"
+      },
+      {
+        "case": "test_online.ProvidersTest.test_transient_download_failure_retries_the_same_signed_get",
+        "result": "passed"
+      },
+      {
+        "case": "test_publisher_conference.PublisherConferenceTest.test_missing_year_requires_matching_authors_venue_and_a_unique_edition",
+        "result": "passed"
+      },
+      {
+        "case": "test_reader_outline.ReaderOutlineTest.test_model_unavailable_keeps_ambiguous_title_with_a_retry_cooldown",
+        "result": "passed"
+      },
+      {
+        "case": "test_reader_outline.ReaderOutlineTest.test_orphaned_metadata_has_navigable_frontmatter_without_renumbering_children",
+        "result": "passed"
+      },
+      {
+        "case": "test_reader_outline.ReaderOutlineTest.test_publisher_boilerplate_removed_before_model_without_renumbering",
+        "result": "passed"
+      },
+      {
+        "case": "test_reader_outline.ReaderOutlineTest.test_review_filters_only_candidates_and_preserves_bookmarks_and_children",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_chapter_brief_uses_only_mentioned_chapter_and_descendants",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_chat_key_is_scoped_to_reading_chat_and_preserves_global_fallback",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_local_bilingual_search_uses_only_quoted_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_local_lookup_never_calls_provider_or_pads_an_unmatched_query",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_pdf_selection_is_a_hint_and_only_indexed_passages_can_be_cited",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_pdf_selection_respects_scope_without_trusting_a_forged_page",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_prior_image_and_messages_reach_the_vision_model_in_order",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_unconfigured_brief_shows_only_scoped_originals_and_rejects_images",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_unknown_evidence_id_and_spoofed_image_are_rejected",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_chat.ReadingChatTest.test_worker_route_requires_token_current_version_and_a_real_chapter",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_citations.ReadingCitationsTest.test_cited_and_uncited_paragraphs_share_a_page",
+        "result": "passed"
+      },
+      {
+        "case": "test_reading_citations.ReadingCitationsTest.test_legacy_section_references_and_pdf_excerpt_without_block",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_identity_and_legacy_copies_preserve_quotes_and_explicit_links",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_missing_year_requires_unique_title_two_authors_and_exact_venue",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_pdf_ligature_and_line_wrap_preserve_author_and_year_checks",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_publisher_printed_preprint_and_doi_identify_one_work",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_publisher_requires_both_source_identity_and_individual_match",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_queued_recheck_persists_offline_matches",
+        "result": "passed"
+      },
+      {
+        "case": "test_reference_sources.ReferenceSourcesTest.test_unquoted_books_in_legacy_and_new_bibliographies",
+        "result": "passed"
+      },
+      {
+        "case": "test_research_evolution.ResearchEvolutionTest.test_invalid_model_assignments_keep_local_topics_and_cool_down",
+        "result": "passed"
+      },
+      {
+        "case": "test_research_evolution.ResearchEvolutionTest.test_offline_groups_include_only_cited_dated_works_with_their_actual_location",
+        "result": "passed"
+      },
+      {
+        "case": "test_research_evolution.ResearchEvolutionTest.test_public_labels_do_not_block_or_repeat_and_links_can_refresh_independently",
+        "result": "passed"
+      },
+      {
+        "case": "test_research_evolution.ResearchEvolutionTest.test_publication_year_requires_unambiguous_bibliographic_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_resource_links.PrintedResourceTest.test_article_mentions_and_broken_or_private_urls_are_not_sources",
+        "result": "passed"
+      },
+      {
+        "case": "test_resource_links.PrintedResourceTest.test_citation_of_a_named_software_repository",
+        "result": "passed"
+      },
+      {
+        "case": "test_resource_links.PrintedResourceTest.test_websites_and_dataset_urls_preserve_the_printed_destination",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_branches.LiteratureBranchesTest.test_note_repeating_its_own_heading_preserves_distinct_children_and_citations",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_branches.LiteratureBranchesTest.test_overflow_rolls_papers_up_to_the_grounded_parent",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_branches.LiteratureBranchesTest.test_prune_then_fold_keeps_the_original_paper_bridge_and_two_way_splits",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_branches.LiteratureBranchesTest.test_root_budget_favours_distinct_studies_and_keeps_source_order",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_branches.LiteratureBranchesTest.test_sparse_input_does_not_invent_siblings_or_papers",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_background_borrowing_and_task_examples_excluded_from_leaf",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_body_only_paper_bridges_subsection_to_primary_page",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_chapter_table_in_appendix_only_attributes_the_study_column",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_explicit_named_studies_under_chapter_when_their_own_subtopics_are_missing",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_merged_taxonomy_rows_assign_only_study_cells_to_local_subcategories",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_missing_numbered_sibling_credits_its_studies_to_the_printed_section",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_offline_memberships_keep_printed_order_and_per_leaf_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_reference_card_title_year_from_bibliography",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_rejects_mismatched_named_benchmark_and_generators_used_as_baselines",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_rejects_unknown_citation_placement_unsubstantiated_number_or_title",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_repair_reads_only_unsupported_paper_and_relocates_unique_verbatim_phrase",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_repeated_section_labels_only_receive_their_own_citation",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_rereads_only_changed_paper_and_keeps_verified_abstract_claim",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_review_note_repeating_its_own_printed_heading_keeps_named_examples",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_run_in_heading_keeps_grouped_author_year_references_and_separates_backbone",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_section_paper_and_explicit_examples_keep_their_own_citations",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_section_supplements_skip_exact_citations_already_on_descendants",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_expansion.SurveyExpansionTest.test_unavailable_paper_keeps_original_and_reports_no_external_claim",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.BoxedTaxonomyTest.test_printed_connectors_varying_depth_and_bibliography_match",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.BoxedTaxonomyTest.test_unconnected_or_multiply_parented_boxes_are_rejected",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.SectionFigureTest.test_mixed_pdf_uses_text_caption_and_rejects_an_in_prose_figure_reference",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.SectionFigureTest.test_raster_transcription_needs_an_independent_check_and_valid_parent_indices",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.SectionFigureTest.test_section_cells_resolve_references_and_preserve_unresolved_printed_examples",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.VectorFigureTest.test_only_a_single_vertical_title_left_of_the_tree_names_the_root",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_figure.VectorFigureTest.test_papers_follow_printed_rows_and_ambiguous_layouts_are_skipped",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_labels.SurveyLabelTests.test_abbreviated_survey_topic_preserves_authored_wording",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_labels.SurveyLabelTests.test_chinese_prose_can_touch_an_english_name_without_spaces",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_labels.SurveyLabelTests.test_original_casing_of_scientific_names_identifiers_and_math",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_labels.SurveyLabelTests.test_same_document_provides_unlisted_model_names_and_acronyms",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_labels.SurveyLabelTests.test_uppercase_headings_and_title_case_headings_share_a_style",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_agent_can_attach_to_verified_figure_and_omit_redundant_wrapper",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_author_families_resolve_pronouns_and_read_figure_panels_with_body_evidence",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_chinese_grouping_rejects_methods_absent_from_published_passages",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_compact_review_confirms_and_extends_only_the_supported_scope",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_empty_heading_and_unlocatable_quotes",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_fabricated_term_with_real_passage_and_circular_relationship_rejected",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_figure_deployment_receives_images_and_main_deployment_receives_text",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_full_read_then_repair_unknown_parent_and_reject_fabricated_quotes",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_long_batch_with_unlocatable_notes_is_reread",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_method_figure_supplements_unrelated_body_concepts",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_misquoted_section_id_can_be_recovered_only_from_unique_original_text",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_missing_subheading_inherits_chapter_but_an_omitted_appendix_example_is_not_a_root",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_model_cannot_claim_an_unprinted_topic_from_an_organization_chart",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_model_extends_text_outline_and_keeps_branches_missing_from_its_notes",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_note_repeating_its_parent_confirms_the_original_branch",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_overview_figure_agent_verifies_passages_and_preserves_printed_topology",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_partial_figure_keeps_homonymous_text_leaves_in_their_own_sections",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_partial_repair_keeps_only_closed_verified_branches",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_plain_prose_body_gives_taxonomy_and_exact_node_local_papers",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_shortened_paper_quote_requires_its_own_marker",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_span_ids_recover_exact_quotes_and_printed_paper_from_same_sentence",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_supported_definition_does_not_establish_an_unrelated_figure_edge",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map.SurveyMapTest.test_truncated_chunk_reread_in_halves_without_repeating_other_chunks",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_completed_map_stays_visible_during_retry_for_unavailable_sources",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_endpoint_and_vision_model_invalidate_reading_checkpoints",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_failure_hides_map_until_explicit_retry",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_first_agent_result_is_published_only_after_review_and_survives_restart",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_link_change_during_literature_review_restarts_before_publication",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_link_refresh_during_tree_reading_shares_the_running_job",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_model_review_failure_on_papers_preserves_tree_and_retries_literature_only",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_new_reference_url_reopens_papers_and_reuses_survey_tree",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_offline_final_map_refreshes_paper_metadata_on_the_saved_tree",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_resolving_a_printed_repository_does_not_repeat_the_survey_reading",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_retry_reuses_notes_for_the_same_model_and_source",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_stale_checkpoints_do_not_appear_while_processing",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_map_jobs.SurveyMapJobsTest.test_without_model_the_background_result_is_a_final_extractive_map",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.LocalDiagramScopeTest.test_figure_typo_requires_the_same_parent_and_printed_body_definition",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.LocalDiagramScopeTest.test_section_pointers_and_matching_headings_anchor_floating_diagram_subtrees",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_abbreviations_and_cross_chapter_proximity_cannot_supply_a_parent",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_chapter_evidence_prefers_its_explanation_of_the_subdivisions",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_chapter_excerpt_includes_late_classification_of_inline_headings",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_chinese_and_unnumbered_sections_use_the_authors_order",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_ieee_letters_stay_in_their_chapter_even_with_flat_reader_levels",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_local_figure_spanning_two_chapters_preserves_the_third_body_branch",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_organization_chart_recovers_numbered_run_in_headings_and_keeps_undrawn_sections",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_printed_contents_repairs_false_top_level_headings_between_verified_boundaries",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_sections_with_plain_prose_support_a_branch_through_an_empty_chapter",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_small_paper_keeps_all_documented_subsections_within_the_node_budget",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_outline.SurveyOutlineTest.test_unbookmarked_pdf_can_continue_a_list_across_synthetic_page_sections",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_acl_doi_keeps_original_abstract_and_actual_reference_id",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_alternate_verified_editions_are_tried_after_a_failed_primary",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_body_passages_keep_pdf_pages_and_omit_abstract_and_references",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_legacy_catalogues_use_the_readers_verified_alternate_editions",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_publisher_deposit_requires_matching_doi_and_title",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_unknown_hosts_search_links_and_resources_are_skipped",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_paper_sources.PaperSourceTest.test_unmatched_title_skipped_and_transient_failure_retried",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_prose.SurveyProseTest.test_chinese_active_and_passive_lists",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_prose.SurveyProseTest.test_classification_without_colon_or_count",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_prose.SurveyProseTest.test_counted_list_without_named_parent_remains_inferred",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_prose.SurveyProseTest.test_incomplete_lists_and_adjacent_prose_do_not_form_branches",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_prose.SurveyProseTest.test_numbered_definitions_keep_introduction_and_item_page",
+        "result": "passed"
+      },
+      {
+        "case": "test_survey_prose.SurveyProseTest.test_single_paragraph_passive_and_compound_numbered_names",
+        "result": "passed"
+      },
+      {
+        "case": "test_task_transport.DurableHandoffTest.test_acknowledged_handoff_is_resumable_and_replays_emit_one_terminal_event",
+        "result": "passed"
+      },
+      {
+        "case": "test_task_transport.DurableHandoffTest.test_interrupted_publication_reuses_complete_reader_and_rejects_changed_original",
+        "result": "passed"
+      },
+      {
+        "case": "test_task_transport.DurableHandoffTest.test_source_change_even_with_restored_size_and_mtime_requires_new_version",
+        "result": "passed"
+      },
+      {
+        "case": "test_task_transport.DurableHandoffTest.test_summary_is_claimed_once_and_model_failure_keeps_readable_input",
+        "result": "passed"
+      },
+      {
+        "case": "test_task_transport.DurableHandoffTest.test_validation_rejects_paths_unknown_fields_mixed_revisions_and_invalid_attempts",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_assigns_inside_confirmed_plan_without_redesigning_it",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_guide_paragraphs_must_end_with_a_complete_sentence",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_guide_rejects_corpus_counts_and_keeps_numeric_technical_terms",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_keeps_complete_classification_when_only_the_guide_fails",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_keeps_each_paper_once_across_batches_and_drops_empty_branches",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_proposes_distinct_directories_without_assigning_papers",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_rebuilds_guide_only_and_rejects_unknown_topics",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_reports_unavailable_model_and_rejects_duplicate_input",
+        "result": "passed"
+      },
+      {
+        "case": "test_workbench_classification.WorkbenchClassificationTest.test_retries_invalid_assignment_without_publishing_partial_map",
+        "result": "passed"
+      }
+    ],
+    "PageIndex": [
+      {
+        "case": "test_offline.FlashTest.test_raw_tree_with_physical_page_ranges",
+        "result": "passed"
+      },
+      {
+        "case": "test_offline.IndexContractTest.test_version_physical_ranges_and_page_text",
+        "result": "passed"
+      }
+    ],
+    "Playwright": [
+      {
+        "case": "architecture-panel.spec.ts / 按当前节点显示论文原图，切换节点后不会保留上一张图",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-panel.spec.ts / 逐条核对解读证据，切换图表只保留当前图的讲解",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-panel.spec.ts / 同一节点的已生成、生成中、原文对照与无图状态分别显示",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 两种视图共享当前焦点的一段架构解读与原文，加载和重试期间不展示旧文字",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 缺少已核验的中文解读时只提供真实出处，仍可打开 PDF 原页",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 全篇准备完毕才发布演进，阅读不同分支、年份和来源时直接使用同一份结果",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 失败的全篇准备只在主动重试后发布，证据不足的文献保留原文入口",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 未完成的发布不能打开，切换到新版分类前也不展示旧版节点",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 演进图逐层展开，切换同级后可定位同年各项成果的 PDF 原页",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 导图例文可在演进中定位，旧版未归类书签返回全篇，引文可在 PDF 中核对",
+        "result": "passed"
+      },
+      {
+        "case": "architecture-reading.spec.ts / 深层演进图在同一画布上保留综述根、历史分支和同级节点，可沿连线返回",
+        "result": "passed"
+      },
+      {
+        "case": "atlas.spec.ts / 拖动主题后，连线即时更新、位置跨刷新保留，也可恢复自动布局",
+        "result": "passed"
+      },
+      {
+        "case": "atlas.spec.ts / 从 SurveyLibrary 主题树展开分支并按实际归属查看收录论文",
+        "result": "passed"
+      },
+      {
+        "case": "atlas.spec.ts / 已有分享链接仍能定位目录中的论文",
+        "result": "passed"
+      },
+      {
+        "case": "atlas.spec.ts / 旧智能体分支分享链接按论文的实际归类恢复位置",
+        "result": "passed"
+      },
+      {
+        "case": "atlas.spec.ts / 手机主题图谱 › 单指拖动节点会重绘连线，在空白处滑动会平移画布",
+        "result": "passed"
+      },
+      {
+        "case": "atlas.spec.ts / 手机主题图谱 › 触屏可选择图谱主题、关闭详情及进入个人中心",
+        "result": "passed"
+      },
+      {
+        "case": "citation-ranking.spec.ts / 同一组页签随馆藏、领域和子主题切换，引用数对应可打开的综述",
+        "result": "passed"
+      },
+      {
+        "case": "citation-ranking.spec.ts / 文献标题打开外部来源，篇数独立展开综述",
+        "result": "passed"
+      },
+      {
+        "case": "evolution-tree.spec.ts / 概念首提年份只采用无争议的明确原文表述",
+        "result": "passed"
+      },
+      {
+        "case": "evolution-tree.spec.ts / 分支保留共同引用、直属论文与年份不详的工作，区分作者确认的里程碑",
+        "result": "passed"
+      },
+      {
+        "case": "evolution-tree.spec.ts / 只用可从导图根节点到达的文献计算起点、年份和计数",
+        "result": "passed"
+      },
+      {
+        "case": "evolution-tree.spec.ts / 同年首次展示的文献覆盖多个分类，共同归属的论文只出现一次",
+        "result": "passed"
+      },
+      {
+        "case": "example-readings.spec.ts / 新账号从综述记录打开三篇缓存读本的原文、架构解读和研究演进",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 旧目录地址保留入口，合并后可以用标签筛选原分支论文",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 2026 年综述按来源证据显示 arXiv 与已核验的出版方",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 第二批会议综述使用原始出版记录和精读入口",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 第二批仅有题录的论文链接到原文来源",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 从真实地图进入专题时间轴，按年份浏览并在阅读后返回原论文",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 专题简介按整个专题统计年度发表量，分页与窄屏均能查看",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 后退打断气泡过渡后仍可进入其他主题",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 拖动气泡只移动节点，释放后回弹，再短按可进入领域",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 鼠标接近气泡边缘时气泡让位，移开后回弹",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 真实馆藏数决定气泡面积，悬停放大时相邻气泡让位",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 减少动态效果时气泡保持静止，焦点联动真实馆藏并支持键盘进入",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 领域图拖动更新连线，展开完整文献并在阅读后返回原分支",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 领域与子主题的右栏均列出全部综述，滚到底不移动画布或目录",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 桌面侧栏独立收展，保留阅读位置、键盘焦点和已展开的目录",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 已缩放的领域树在桌面侧栏收展时保留节点的屏幕位置和尺寸",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 桌面左右拖柄分别调节栏宽，中央随动且切换页面后保留",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 桌面目录切换主题，重复点击当前标题或独立点击箭头收展子项",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 全馆搜索定位主题和跨分类论文，可翻页、回退并打开引用",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 馆藏请求失败可重试、未知路径可返回地图",
+        "result": "passed"
+      },
+      {
+        "case": "explore.spec.ts / 手机可用键盘从气泡进入主题并收展目录",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / PDF 原文、目录与翻页始终显示当前作者章节的引用",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 综述导图从分类图展开到正文概念和文献，并返回引文所在页",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 综述导图工具缩放、平移并适应当前分支",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 真实综述的根、分类和文献可独立拖动，折叠后保留位置并可重置",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 综述导图仅显示后台处理状态，失败后可重试并读取最终导图",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 最右文献栏保留图示例文及正文引用，选中文献可从架构解读返回原页",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 退役视图的旧书签打开指定页，保留可用的分享地址",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 研究演进从真实综述的一级主题逐层定位论文并返回原文",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 手机研究演进可重读失败请求、点开主题与年份并查看解读",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 手机从语义节点的文献依据回到 PDF",
+        "result": "passed"
+      },
+      {
+        "case": "knowledge-reading.spec.ts / 去掉页首伪标题后，篇首仍能查看其物理页引文并进入原引言",
+        "result": "passed"
+      },
+      {
+        "case": "paper-reading.spec.ts / 清理缓存后，带馆藏编号的旧书签可以重新打开论文",
+        "result": "passed"
+      },
+      {
+        "case": "paper-reading.spec.ts / 任务查询暂时失败时，旧书签保留原任务并提示重连",
+        "result": "passed"
+      },
+      {
+        "case": "paper-reading.spec.ts / 单篇精读箭头打开同篇任务，失败可重试，解析完成可查看引用",
+        "result": "passed"
+      },
+      {
+        "case": "paper-reading.spec.ts / 手机精读入口 › 阅读辅助将引用、笔记和 AI 对话放在同一行",
+        "result": "passed"
+      },
+      {
+        "case": "paper-reading.spec.ts / 手机精读入口 › 点击右侧箭头遇到错误时显示原因，可返回同一主题和论文",
+        "result": "passed"
+      },
+      {
+        "case": "paper-reading.spec.ts / 状态暂时离线后重新连接保留已打开的 PDF 与聊天草稿",
+        "result": "passed"
+      },
+      {
+        "case": "personal-workbench.spec.ts / 待确认工作台资料仅属于创建者，暂不显示目录且不进入 PDF 任务或平台馆藏",
+        "result": "passed"
+      },
+      {
+        "case": "personal-workbench.spec.ts / 确认两级目录后生成带主题色的工作台地图、目录和综述预览",
+        "result": "passed"
+      },
+      {
+        "case": "platform-access.spec.ts / 访客从各入口只看到全屏登录，登录前不请求业务数据",
+        "result": "passed"
+      },
+      {
+        "case": "platform-access.spec.ts / 在综述深链接注册，跨标签退出后仍可在原页登录继续阅读",
+        "result": "passed"
+      },
+      {
+        "case": "platform-access.spec.ts / 单入口阅读器复用当前 PDF，离开后释放并保留浏览器返回位置",
+        "result": "passed"
+      },
+      {
+        "case": "questions.spec.ts / 登录读者可通过按页问答接口取得真实摘录和物理页码",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 默认标题区分问题、技能、选文、章节和图片",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 桌面列表与会话内改名，返回、收起和刷新均保留",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 手机列表与会话内改名，返回、收起和刷新均保留",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 空白、超长和保存失败均保留编辑状态，可用原输入重试",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 回看当前综述的历史会话，新对话发送和追问后可重新打开",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 用 @ 或添加菜单选择章节，移除或发送图片与章节",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 简述保留草稿与章节，提交后显示排队、处理和带页码的原文",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 手机端可直接提交全文简述且下一轮恢复普通提问",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 手机长对话可滚动，底部输入框保持可见",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 快捷技能保留输入和章节，发送一次后恢复普通对话",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 桌面直接从 PDF 划词打开对话，保留草稿并携带真实页码",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / 手机直接从 PDF 划词打开对话，保留草稿并携带真实页码",
+        "result": "passed"
+      },
+      {
+        "case": "reader-chat.spec.ts / Markdown 安全渲染，保存失败后重试不重复追加，笔记能回到原文",
+        "result": "passed"
+      },
+      {
+        "case": "reader.spec.ts / Spring SQL and services, rendered section graph and PDF physical pages",
+        "result": "passed"
+      },
+      {
+        "case": "reading-consistency.spec.ts / 两个窗口竞争首版时保留冲突草稿，刷新后可导出并重新载入",
+        "result": "passed"
+      },
+      {
+        "case": "reading-consistency.spec.ts / 架构区域摘录导出后可导回同版 PDF 并重新定位",
+        "result": "passed"
+      },
+      {
+        "case": "reading-consistency.spec.ts / 旧标签漏收账号通知时，点击导图重试会复核当前账号且不发送写入",
+        "result": "passed"
+      },
+      {
+        "case": "reading-notes.spec.ts / 文字和区域摘录同步颜色，个人中心可下载和追加笔记",
+        "result": "passed"
+      },
+      {
+        "case": "references.spec.ts / 真实出版社书目按组与游标翻页、检索、查看标识",
+        "result": "passed"
+      },
+      {
+        "case": "references.spec.ts / 隔离的八百条引用压力用例保持节点预算及页间响应",
+        "result": "passed"
+      },
+      {
+        "case": "references.spec.ts / 只有已入库的真实反向引用才开启 Cited By",
+        "result": "passed"
+      },
+      {
+        "case": "survey-card-layout.spec.ts / 导图在桌面和手机上限制长标题的显示行数，文献与概念全名可用键盘查看",
+        "result": "passed"
+      },
+      {
+        "case": "workbench.spec.ts / PDF 阅读器在页边使用普通指针",
+        "result": "passed"
+      },
+      {
+        "case": "workbench.spec.ts / 旧正文书签在同篇 PDF 打开指定页，保留来源与返回入口",
+        "result": "passed"
+      },
+      {
+        "case": "workbench.spec.ts / 任务记录共用 PDF 阅读器，调节两侧分隔线保留当前物理页和栏宽",
+        "result": "passed"
+      },
+      {
+        "case": "workbench.spec.ts / 手机打开任务后从文章目录定位 PDF，再切换阅读辅助",
+        "result": "passed"
+      }
+    ],
+    "scripts": [
+      {
+        "case": "test_import_surveys_2026.Batch2ImportTest.test_duplicate_preserves_existing_id_and_conflicts_require_review",
+        "result": "passed"
+      },
+      {
+        "case": "test_import_surveys_2026.Batch2ImportTest.test_publisher_only_record_does_not_invent_a_public_date_or_pdf",
+        "result": "passed"
+      },
+      {
+        "case": "test_import_surveys_2026.Batch2ImportTest.test_reads_only_formal_entries_and_keeps_branch_order",
+        "result": "passed"
+      },
+      {
+        "case": "test_restore_evidence.RestoreEvidenceTest.test_lost_or_duplicate_links_are_detected",
+        "result": "passed"
+      },
+      {
+        "case": "test_restore_evidence.RestoreEvidenceTest.test_stale_body_is_detected",
+        "result": "passed"
+      },
+      {
+        "case": "test_restore_evidence.RestoreEvidenceTest.test_wrong_edition_is_detected",
+        "result": "passed"
+      }
+    ]
+  },
+  "sourceLogs": {
+    "Java": "surefire-final/TEST-*.xml",
+    "KESearch": "verified-dev.log",
+    "PageIndex": "verified-dev.log",
+    "Playwright": "verified-browser.xml",
+    "scripts": "5215dca-scripts.log"
+  },
+  "productionAcceptanceRuns": {
+    "production": {
+      "spaDeepLinks": [
+        "/explore",
+        "/account",
+        "/workbenches/123",
+        "/reader/cd51f237d1dd5692ac87d11be4a5f2ce",
+        "/reader.html?job=cd51f237d1dd5692ac87d11be4a5f2ce"
+      ],
+      "guestJobs": 401,
+      "staticMisses": 404,
+      "demoResources": 5,
+      "database": "up",
+      "kesearch": "up",
+      "redisHitsObserved": true,
+      "redisStoppedFallback": true,
+      "scrapeTargets": {
+        "java": "up",
+        "kesearch": "up",
+        "rabbitmq": "up"
+      },
+      "grafanaPanels": 16
+    },
+    "delivery": {
+      "fixture": "one blank local PDF page, no online key",
+      "concurrency": 1,
+      "pollSeconds": 0.2,
+      "endToEndSeconds": [
+        0.3320586789996014,
+        0.29935965100048634,
+        0.2869387690006988,
+        0.2845861910000167,
+        0.3073644209998747
+      ],
+      "successes": 5,
+      "brokerPauseAndJavaKill": "recovered",
+      "privateRequestsDenied": 10,
+      "ownerReloginPdfIdentical": true,
+      "workerKilledDuringParse": "recovered",
+      "validatedWireEnvelopes": 6,
+      "replayedCommands": 2,
+      "lateProgress": "ignored",
+      "invalidPath": "dead-lettered",
+      "publicationRetry": {
+        "failedAttempt": 1,
+        "errorCode": "STALE_INPUT",
+        "readerBeforeRetry": 409,
+        "retry": 202,
+        "succeededAttempt": 2,
+        "readerAfterRetry": 200,
+        "readerBytesPreserved": true,
+        "originalBytesPreserved": true,
+        "completedRetry": 409
+      }
+    },
+    "seed": {
+      "step": "seed",
+      "page": 2,
+      "privateReadingRecord": "verified"
+    },
+    "restored": {
+      "step": "check",
+      "page": 2,
+      "notebookRevision": 2,
+      "staleWrite": 409,
+      "linksRestored": true,
+      "isolated": true,
+      "originalBytesPreserved": true,
+      "notebookBodyPreserved": true,
+      "privateReadingRecord": "verified"
+    }
+  },
+  "baselineRetry": {
+    "sql": "STALE_INPUT",
+    "detail": [
+      "failed",
+      false
+    ],
+    "list": [
+      "failed",
+      false
+    ],
+    "reader": 200,
+    "retry": 409,
+    "attempt": 1
+  },
+  "formalRoutes": {
+    "encodedAsset": 200,
+    "matchesCanonicalBytes": true,
+    "noncanonicalList": 400,
+    "encodedRoute": 400,
+    "duplicateParameter": 400,
+    "invalidParameter": 400,
+    "publicCatalogue": 200
+  },
+  "listScaleExperiment": [
+    {
+      "syntheticJobs": 100,
+      "demoJobs": 3,
+      "visible": 53,
+      "responseBytes": 12608,
+      "ownershipRowsPerRequest": 50,
+      "originalsFileChecks": 53,
+      "samples": 20,
+      "p95Ms": 51.78
+    },
+    {
+      "syntheticJobs": 1000,
+      "demoJobs": 3,
+      "visible": 503,
+      "responseBytes": 114758,
+      "ownershipRowsPerRequest": 500,
+      "originalsFileChecks": 503,
+      "samples": 20,
+      "p95Ms": 92.84
+    },
+    {
+      "syntheticJobs": 5000,
+      "demoJobs": 3,
+      "visible": 2503,
+      "responseBytes": 568758,
+      "ownershipRowsPerRequest": 2500,
+      "originalsFileChecks": 2503,
+      "samples": 20,
+      "p95Ms": 282.16
+    }
+  ],
+  "restoredBrowser": {
+    "accountMatchesSeed": true,
+    "job": "cd51f237d1dd5692ac87d11be4a5f2ce",
+    "documentVersion": "ad38b7f8da0b222137e2410ea6b8aba5db3d43c6b046f4f5b6df7b92a15646fd",
+    "page": 2,
+    "revision": 2,
+    "entry": "http://127.0.0.1:35173/reader/cd51f237d1dd5692ac87d11be4a5f2ce?page=2&section=section-001&tab=pdf",
+    "title": "Integrating Graphs, Large Language Models, and Agents: Reasoning and Retrieval · Chat2Flow",
+    "viewport": [
+      1360,
+      900
+    ],
+    "rendererErrors": [],
+    "consoleWarningsAndErrors": []
+  },
+  "restoredScreenshotSHA256": "f4f8f08295ba2579239a10921d02c4d5fcaebe77d8f9434765fe2979837aa347",
+  "coldBackupSHA256": {
+    "kesearch.tgz": "14cfa41fc80dd979cb92be480b418607ffbe89fba66d7baf0d363c8f04667d5d",
+    "mysql-data.tgz": "741f4a2e14e17f52b402bb1a0821d360a0964457eb8d00b1047e39d83404e505",
+    "pageindex.tgz": "441255fadd925d1f20e93f6ecf9a72cb2047d31086b388a335b87e602099f1c9",
+    "rabbit-data.tgz": "234827d11b1608801ff11aa9033cf3f053504a1de7b59b6fb88dd2be84e23b95"
+  },
+  "earlierBrowserRuns": [
+    {
+      "stage": "基线默认工作区",
+      "source": "playwright.xml",
+      "summary": {
+        "total": 90,
+        "passed": 80,
+        "skipped": 10,
+        "failed": 0
+      },
+      "exceptions": [
+        {
+          "case": "knowledge-reading.spec.ts / PDF 原文、目录与翻页始终显示当前作者章节的引用",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的基础模型综述及其阅读产物。"
+        },
+        {
+          "case": "knowledge-reading.spec.ts / 研究演进从真实综述的一级主题逐层定位论文并返回原文",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的基础模型综述及其阅读产物。"
+        },
+        {
+          "case": "knowledge-reading.spec.ts / 手机研究演进可重读失败请求、点开主题与年份并查看解读",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的基础模型综述及其阅读产物。"
+        },
+        {
+          "case": "questions.spec.ts / 登录读者可通过按页问答接口取得真实摘录和物理页码",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的 RAG 读本及其原始 PDF。"
+        },
+        {
+          "case": "references.spec.ts / 真实出版社书目按组与游标翻页、检索、查看标识",
+          "result": "skipped",
+          "reason": "初始工作区尚未缓存该 DOI 的出版社书目。"
+        },
+        {
+          "case": "references.spec.ts / 只有已入库的真实反向引用才开启 Cited By",
+          "result": "skipped",
+          "reason": "初始工作区尚未缓存该 DOI 的出版社书目。"
+        },
+        {
+          "case": "workbench.spec.ts / PDF 阅读器在页边使用普通指针",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的 RAG 读本及其原始 PDF。"
+        },
+        {
+          "case": "workbench.spec.ts / 旧正文书签在同篇 PDF 打开指定页，保留来源与返回入口",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的 RAG 读本及其原始 PDF。"
+        },
+        {
+          "case": "workbench.spec.ts / 任务记录共用 PDF 阅读器，调节两侧分隔线保留当前物理页和栏宽",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的 RAG 读本及其原始 PDF。"
+        },
+        {
+          "case": "workbench.spec.ts / 手机打开任务后从文章目录定位 PDF，再切换阅读辅助",
+          "result": "skipped",
+          "reason": "初始工作区缺少已解析的 RAG 读本及其原始 PDF。"
+        }
+      ]
+    },
+    {
+      "stage": "补齐公开读本，修复同页跨节之前",
+      "source": "final-browser.xml",
+      "summary": {
+        "total": 93,
+        "passed": 92,
+        "skipped": 0,
+        "failed": 1
+      },
+      "exceptions": [
+        {
+          "case": "knowledge-reading.spec.ts / PDF 原文、目录与翻页始终显示当前作者章节的引用",
+          "result": "failed"
+        }
+      ]
+    },
+    {
+      "stage": "最终实现首次全量运行",
+      "source": "5215dca-browser.xml",
+      "summary": {
+        "total": 93,
+        "passed": 92,
+        "skipped": 0,
+        "failed": 1
+      },
+      "exceptions": [
+        {
+          "case": "explore.spec.ts / 领域与子主题的右栏均列出全部综述，滚到底不移动画布或目录",
+          "result": "failed"
+        }
+      ]
+    }
+  ]
+}

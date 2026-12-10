@@ -14,7 +14,7 @@ COMPOSE_PROFILES=pageindex,monitoring ./scripts/prod.sh up
 ./scripts/prod.sh status
 ```
 
-[架构与模块边界](docs/architecture.md) · [任务协议](docs/task-protocol.md) · [部署、备份与恢复](docs/deployment.md) · [性能对照](docs/performance-report.md) · [逐项验收](docs/refactoring-report.md)
+[架构与模块边界](docs/architecture.md) · [任务协议](docs/task-protocol.md) · [部署、备份与恢复](docs/deployment.md) · [性能对照](docs/performance-report.md) · [最终验收与第六章结果表](docs/report-evidence.md) · [历史重构验收](docs/refactoring-report.md)
 
 ## 快速开始
 
@@ -117,7 +117,7 @@ git checkout main
 
 ### 保存、下载和导入
 
-编辑后会自动保存到当前账号，右下角显示「已保存」后即可离开。从「个人中心」→「我的笔记」按最近更新时间打开笔记。若看到「版本冲突」，先在当前编辑器导出备份，再刷新查看另一窗口的修改。
+编辑后会自动保存到当前账号，右下角显示「已保存」后即可离开。从「个人中心」→「我的笔记」按最近更新时间打开笔记。若看到「版本冲突」，先在当前编辑器导出备份，再点击「版本冲突」并确认载入另一窗口的修改。仅刷新会保留本标签页的同版草稿。
 
 阅读器右上角的下载按钮和笔记卡片的「…」菜单都提供两种导出方式。
 
