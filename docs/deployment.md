@@ -61,6 +61,8 @@ COMPOSE_PROFILES=pageindex,monitoring ./scripts/prod.sh up
 使用独立项目名、运行目录、配置文件和端口。故障测试会暂停指定项目的 Redis/RabbitMQ 并终止 Java/worker，测试账号和上传文件写入该隔离环境。
 
 ```bash
+# 在上文的轻量检出完成后禁用 Git 传输，验证构建只使用本仓库的业务源码。
+export GIT_ALLOW_PROTOCOL=''
 export COMPOSE_PROJECT_NAME=chat2flow-accept
 export JAVACAM_RUNTIME_DIR=/tmp/chat2flow-accept-data
 export JAVACAM_CONFIG_FILE=/tmp/chat2flow-accept.env
@@ -77,3 +79,9 @@ python3 -m venv /tmp/chat2flow-test-tools
 正式链路的双账号检查包含列表隐藏、十个私有资源请求和原账号重登后的 PDF 比对。回执实验只改动此次脚本刚创建的合成任务。冷备份前运行 `scripts/test-upgrade.py seed`，私密账号状态保存在项目外。空卷恢复完成后运行 `check --output restored.json`，核对页码、正文、双链、修订号和旧修订冲突。
 
 输出的状态、时间和计数可写入 `--output` 指定的 JSON。GitHub Actions 在独立生产作业中以深度 1 稀疏检出三篇演示原件，禁用后续 Git 传输，执行上述生产构建、健康检查和冷恢复验收。已执行的本机验收及未覆盖项分别列在验收报告。[最终验收报告](report-evidence.md)
+
+### 源码自包含验收记录
+
+本机对实现提交 `82d8182` 作了深度 1 的全新轻量克隆，检出三篇演示 PDF，随后禁用 Git 传输。Web、Java、KESearch 和 PageIndex 四个应用镜像通过 `docker compose build --no-cache` 重建。这里禁用的是 Docker 指令层缓存，基础镜像及语言包缓存仍可复用。
+
+同一检出从空业务卷执行生产启动，启用 PageIndex 与监控的 9 个服务均健康。正式入口核对了 1,194 条题录、前 20 项引用及演示读本的 15 个资源。三份演示 PDF 的 PageIndex 完整索引与原镜像逐份比对，包含 175 页和 203 个章节条目，摘要值全部相同。任务中断后成功重投，冷备份恢复到另一组空卷后，原件、阅读页码、笔记版本与双链均通过检查。[生产验收](../scripts/test-production.py) · [任务投递验收](../scripts/test-task-delivery.py) · [恢复验收](../scripts/test-upgrade.py)
