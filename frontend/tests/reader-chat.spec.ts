@@ -409,7 +409,10 @@ for(const mobile of [false,true])test((mobile?'手机':'桌面')+'直接从 PDF 
   await input.fill('为什么这样分类？')
   await panel.getByRole('button',{name:'移除选文'}).click()
   await page.getByRole('tab',{name:'引用',exact:true}).click()
-  if(mobile)await page.getByRole('button',{name:'阅读区',exact:true}).click()
+  if(mobile){
+    await expect(page.locator('.note-lens')).toHaveCount(0)
+    await page.getByRole('button',{name:'阅读区',exact:true}).click()
+  }
   await selectSurveyText(page,[52,408],[185,443])
   await ask.click()
   await expect(input).toHaveValue('为什么这样分类？')

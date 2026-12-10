@@ -19,6 +19,8 @@ type Props={host:PdfHost;active:boolean;clips:Clip[];visible:boolean;crop:boolea
 function viewport(host:PdfHost){
   const {width,height}=host.viewer.forDocument(host.id).get('stage').getViewportSize()
   const parent=host.surface.getBoundingClientRect()
+  // A hidden mobile reading pane has no layout, even if the PDF stage retains its last size.
+  if(!parent.width||!parent.height||!width||!height)return null
   // Locate the visible lens, including when EmbedPDF opens its thumbnail sidebar.
   const root=host.surface.querySelector('embedpdf-viewer')?.shadowRoot
   const canvas=root?.querySelector('canvas')
@@ -79,7 +81,7 @@ export default function PdfMarks({host,active,clips,highlights,highlight,manage,
     refresh()
     return ()=>{alive=false;off1();off2();off3();observer.disconnect();cancelAnimationFrame(raf);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key)}
   },[active,host,viewer,id,stage,surface,stopCrop,error])
-  if(!active)return null
+  if(!active||!frame)return null
   const project=(part:Part)=>part.boxes.map(b=>stage.pageRectToViewport(part.page-1,b)).filter((v):v is NonNullable<typeof v>=>!!v)
   const clamp=(n:number,max:number)=>Math.max(0,Math.min(max,n))
   function point(e:ReactPointer){

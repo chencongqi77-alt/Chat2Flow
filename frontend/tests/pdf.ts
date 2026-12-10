@@ -46,22 +46,26 @@ export async function mockParsedSurvey(page: Page, id: string, title: string) {
 // Coordinates in the second page of the bundled graph/LLM survey, independent of zoom.
 export async function selectSurveyText(page:Page, from:[number, number], to:[number, number]) {
   const lens=page.locator('.note-lens')
-  // The viewer can report page 2 before the text under the pointer is selectable.
-  await expect.poll(()=>lens.evaluate(()=>{
-    const {viewer}=document.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
-    const id=viewer.documents.getActive()!.id, target=viewer.documents.getPage(1,id)
-    const scope=viewer.forDocument(id)
-    return !!target && !scope.get('stage').isMoving() && (scope.get('selection') as SelectionHostCapability).isLoaded(target.ref)
-  })).toBe(true)
-  const points = await lens.evaluate((el, coords) => {
-    const {viewer} = document.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
-    const stage = viewer.forDocument(viewer.documents.getActive()!.id).get('stage')
-    const rect = el.getBoundingClientRect()
-    return coords.map(([x,y]) => {
-      const point = stage.pageToViewport(1,{x,y})!
-      return {x:rect.left+point.x,y:rect.top+point.y}
-    })
-  }, [from,to])
+  let points: {x:number; y:number}[] = []
+  await expect.poll(async () => {
+    points = await lens.evaluate((el, coords) => {
+      const host = el.parentElement!.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
+      const id = host.viewer.documents.getActive()!.id
+      const target = host.viewer.documents.getPage(1,id)
+      const scope = host.viewer.forDocument(id), stage = scope.get('stage')
+      if (!target || stage.isMoving() || !(scope.get('selection') as SelectionHostCapability).isLoaded(target.ref)) return []
+      const rect = el.getBoundingClientRect()
+      const surface = el.querySelector('.note-crop') ?? host
+      // Resuming the mobile reader can make text ready before its viewport is visible.
+      return coords.flatMap(([x,y]) => {
+        const point = stage.pageToViewport(1,{x,y})
+        if (!point) return []
+        const screen = {x:rect.left+point.x, y:rect.top+point.y}
+        return surface.contains(document.elementFromPoint(screen.x,screen.y)) ? [screen] : []
+      })
+    }, [from,to])
+    return points.length
+  }).toBe(2)
   await page.mouse.move(points[0].x,points[0].y)
   await page.mouse.down()
   await page.mouse.move(points[1].x,points[1].y,{steps:12})
