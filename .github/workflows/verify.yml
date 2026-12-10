@@ -111,6 +111,15 @@ jobs:
           scripts/prod.sh restore "$RUNNER_TEMP/chat2flow-backup"
           scripts/prod.sh up --pull never
           python3 "$repo/scripts/test-upgrade.py" check --base http://127.0.0.2:32000 --state "$RUNNER_TEMP/check-account" --output "$repo/reports/restored.json"
+          fixture=$(docker run --rm -d --network "${COMPOSE_PROJECT_NAME}_internal" --network-alias fixture-model \
+            -v "$repo/scripts/test-provider-http.py:/fixture.py:ro" chat2flow-ci-kesearch:local python /fixture.py --serve)
+          trap 'docker stop "$fixture" >/dev/null' EXIT
+          export ALIYUN_BASE_URL=http://fixture-model:9100/v1 ALIYUN_API_KEY=local-fixture CHAT_ALIYUN_API_KEY=local-fixture
+          export ALIYUN_MODEL=fixture-chat ALIYUN_FIGURE_MODEL=fixture-vision ALIYUN_TRANSLATION_MODEL=fixture-translation
+          scripts/prod.sh up --pull never
+          python3 "$repo/scripts/test-provider-http.py" --base http://127.0.0.2:32000 > "$repo/reports/model-http.json"
+          docker stop "$fixture" >/dev/null
+          trap - EXIT
           scripts/prod.sh down
       - uses: actions/upload-artifact@v4
         if: always()

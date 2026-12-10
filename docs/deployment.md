@@ -53,7 +53,22 @@ cd chat2flow
 ./scripts/prod.sh up
 ```
 
-已检出源码也可在 .env 选 DEPLOY_MODE=images，设置 CHAT2FLOW_IMAGE_PREFIX 与 CHAT2FLOW_VERSION。镜像名为 <前缀>-backend、-web、-kesearch、-pageindex。项目私有镜像源可单独设置 MYSQL_IMAGE、REDIS_IMAGE、RABBITMQ_IMAGE、PROMETHEUS_IMAGE、GRAFANA_IMAGE，建议保留摘要。内网服务器可使用已同步的私有仓库。离线传输时在联网的同架构机器预拉相同标签、启用相同 profiles，再用 save-images / load-images 传送。仅以 digest 寻址的镜像在部分 Engine 上导入后会丢失仓库摘要，因此完全离线交付应给这些镜像添加项目私有版本标签并设置上述五项，先用 `up --pull never` 验收。镜像包不含用户数据。
+已检出源码也可在 .env 选 DEPLOY_MODE=images，设置 CHAT2FLOW_IMAGE_PREFIX 与 CHAT2FLOW_VERSION。镜像名为 `<前缀>-backend`、`<前缀>-web`、`<前缀>-kesearch`、`<前缀>-pageindex`。项目私有镜像源可单独设置 MYSQL_IMAGE、REDIS_IMAGE、RABBITMQ_IMAGE、PROMETHEUS_IMAGE、GRAFANA_IMAGE，建议保留摘要。内网服务器可使用已同步的私有仓库。离线传输时在联网的同架构机器预拉相同标签、启用相同 profiles，再用 save-images / load-images 传送。仅以 digest 寻址的镜像在部分 Engine 上导入后会丢失仓库摘要，因此完全离线交付应给这些镜像添加项目私有版本标签并设置上述五项，先用 `up --pull never` 验收。镜像包不含用户数据。
+
+本次本机交付的离线包已将应用与基础镜像引用写入模板。将部署包、镜像包和 SHA256SUMS 放在同一目录，然后执行以下命令。配置中只包含版本与镜像名称，所有账户凭据在目标机初始化。
+
+```bash
+sha256sum -c SHA256SUMS
+tar xzf chat2flow-deploy.tar.gz
+cd chat2flow
+./scripts/prod.sh init
+# 编辑 .env，设置服务器实际监听地址及浏览器 Origin
+./scripts/prod.sh doctor
+./scripts/prod.sh load-images ../chat2flow-images-linux-amd64.tar
+LOW_RESOURCE=1 COMPOSE_PROFILES=pageindex ./scripts/prod.sh up --pull never
+```
+
+构建自己的内网包时，可先导出上述五个以 _IMAGE 结尾的项目镜像引用，然后执行 `scripts/package-deployment.sh 前缀 版本 新归档路径`。模板只嵌入明确列出的镜像名称。
 
 ## 命令、配置与资源
 

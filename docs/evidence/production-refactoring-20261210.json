@@ -1,0 +1,225 @@
+{
+  "date": "2026-12-10",
+  "sourceCommit": "7f245293b6683b4d44bc2d85ce1647298663a8cd",
+  "sourceCheckout": {
+    "depth": 1,
+    "filter": "blob:none",
+    "checkedOutPdfs": 3,
+    "gitTransportsAfterCheckout": [],
+    "builtServices": [
+      "backend",
+      "web",
+      "kesearch",
+      "pageindex"
+    ],
+    "buildMode": "serial with BuildKit cache"
+  },
+  "publicHttp": {
+    "spaDeepLinks": [
+      "/explore",
+      "/account",
+      "/workbenches/123",
+      "/reader/cd51f237d1dd5692ac87d11be4a5f2ce",
+      "/reader.html?job=cd51f237d1dd5692ac87d11be4a5f2ce"
+    ],
+    "guestJobs": 401,
+    "untrustedHost": 403,
+    "untrustedOrigin": 403,
+    "missingCsrf": 403,
+    "staticMisses": 404,
+    "cataloguePapers": 1194,
+    "topCitations": 20,
+    "demoReaders": 3,
+    "demoResources": 15,
+    "database": "up",
+    "kesearch": "up",
+    "dailyTaskLimit": 429,
+    "redisHitsObserved": true,
+    "redisStoppedFallback": true,
+    "scrapeTargets": {
+      "java": "up",
+      "kesearch": "up",
+      "rabbitmq": "up"
+    },
+    "grafanaPanels": 16
+  },
+  "taskDelivery": {
+    "fixture": "one blank local PDF page, no online key",
+    "concurrency": 1,
+    "pollSeconds": 0.2,
+    "endToEndSeconds": [
+      0.3438058149999961,
+      0.3389416869999877,
+      0.3021865489999982,
+      0.29530819599995084,
+      0.3206396909999967
+    ],
+    "successes": 5,
+    "brokerPauseAndJavaKill": "recovered",
+    "privateRequestsDenied": 10,
+    "ownerReloginPdfIdentical": true,
+    "workerKilledDuringParse": "recovered",
+    "validatedWireEnvelopes": 6,
+    "replayedCommands": 2,
+    "lateProgress": "ignored",
+    "invalidPath": "dead-lettered",
+    "publicationRetry": {
+      "failedAttempt": 1,
+      "errorCode": "STALE_INPUT",
+      "readerBeforeRetry": 409,
+      "retry": 202,
+      "succeededAttempt": 2,
+      "readerAfterRetry": 200,
+      "readerBytesPreserved": true,
+      "originalBytesPreserved": true,
+      "completedRetry": 409
+    }
+  },
+  "onDemandPdf": {
+    "id": "2404.00938",
+    "size": 69973,
+    "sha256": "e586202091504873695daf6432a2be992db8ad0f264e27ac6c80399cbbbff78c",
+    "job": "9df2f9d2268e550da2d81f6f74981c64",
+    "sourceMissing": true,
+    "cached": true
+  },
+  "offlineRestoredPdf": "69973 9df2f9d2268e550da2d81f6f74981c64",
+  "legacyMigration": {
+    "history": [
+      "0\tBASELINE\t1",
+      "1\tSQL\t1",
+      "2\tSQL\t1",
+      "3\tSQL\t1",
+      "4\tSQL\t1",
+      "5\tSQL\t1",
+      "6\tSQL\t1",
+      "7\tSQL\t1",
+      "8\tSQL\t1",
+      "10\tSQL\t1",
+      "11\tJDBC\t1"
+    ],
+    "restored": {
+      "step": "check",
+      "page": 2,
+      "notebookRevision": 2,
+      "staleWrite": 409,
+      "linksRestored": true,
+      "isolated": true,
+      "originalBytesPreserved": true,
+      "notebookBodyPreserved": true,
+      "privateReadingRecord": "verified"
+    }
+  },
+  "delivery": {
+    "initialIsolatedEngine": "linux Alpine Linux v3.25 (containerized) 29.10.1 0 0",
+    "outerNetwork": "none",
+    "profiles": [
+      "pageindex",
+      "monitoring",
+      "mineru-fallback"
+    ],
+    "pullPolicy": "never",
+    "restored": {
+      "step": "check",
+      "page": 2,
+      "notebookRevision": 2,
+      "staleWrite": 409,
+      "linksRestored": true,
+      "isolated": true,
+      "originalBytesPreserved": true,
+      "notebookBodyPreserved": true,
+      "privateReadingRecord": "verified"
+    }
+  },
+  "tls": "trusted TLS certificate (test CA), secure session cookie, register 201, login 204, authenticated session verified",
+  "untrustedTlsOrigin": 403,
+  "workerWithoutToken": 403,
+  "loginBurst": {
+    "requests": 25,
+    "csrfRejected": 21,
+    "rateLimited": 4
+  },
+  "simulatedProviders": {
+    "translation": "ready",
+    "chat": "ready",
+    "citedPage": 1,
+    "figure": "fig-15",
+    "figurePage": 2,
+    "cachedFigure": true
+  },
+  "usageSample": [
+    {
+      "container": "c2f-qa-p88lyijo-web-1",
+      "memory": "16.76MiB / 128MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-backend-1",
+      "memory": "261.8MiB / 640MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-kesearch-1",
+      "memory": "70.31MiB / 768MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-rabbitmq-1",
+      "memory": "97.66MiB / 384MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-prometheus-1",
+      "memory": "29.81MiB / 512MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-grafana-1",
+      "memory": "98.84MiB / 512MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-redis-1",
+      "memory": "6.031MiB / 192MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-mysql-1",
+      "memory": "301.6MiB / 576MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-mineru-result-1",
+      "memory": "17.34MiB / 96MiB"
+    },
+    {
+      "container": "c2f-qa-p88lyijo-pageindex-1",
+      "memory": "64.62MiB / 768MiB"
+    }
+  ],
+  "developmentRabbit": {
+    "fixture": "one blank local PDF page, no online key",
+    "concurrency": 1,
+    "pollSeconds": 0.2,
+    "endToEndSeconds": [
+      0.409755308000058
+    ],
+    "successes": 1
+  },
+  "regression": {
+    "javaOffline": {
+      "tests": 47,
+      "skipped": 2,
+      "failures": 0
+    },
+    "javaOptionalPublicGithubImport": "passed",
+    "javaPaidVision": "not run with paid credentials",
+    "workerOffline": 232,
+    "pageIndexOffline": 2,
+    "dealSurveyDefault": {
+      "tests": 64,
+      "skipped": 4,
+      "failures": 0
+    },
+    "dealSurveyWithPinnedFullExtras": 64,
+    "scripts": 8,
+    "playwright": 93
+  },
+  "ci": {
+    "actionlint": "1.7.12",
+    "remoteWorkflowRun": false,
+    "publishedToGhcr": false
+  }
+}
