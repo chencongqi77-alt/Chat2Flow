@@ -15,6 +15,14 @@ export LOW_RESOURCE=1 COMPOSE_PROFILES=pageindex
 curl --noproxy '*' -fsS http://127.0.0.1:32000/api/status
 ```
 
+### Maven 下载与 CI 缓存
+
+`backend/maven` 先启动固定版本的 Wrapper 并校验新下载的发行包。发行包遇到限流、网关或连接故障时，最多再试两次，分别等待 2 秒和 4 秒。默认备用源是 Google 托管的 Maven Central 镜像。设置 `MVNW_REPOURL` 可指定发行包来源。
+
+Wrapper 启动后，`backend/.mvn/settings.xml` 将 Central 的父 POM、项目依赖和构建插件指向 Google 镜像。使用自有仓库或代理时，可在 `backend/` 执行 `./maven -s /path/to/settings.xml ...`。项目的 Maven Resolver 配置对单次 HTTP 408、429、502、503、504 传输最多重试三次，默认分别等待 2、4、6 秒。服务端给出 `Retry-After` 时采用该值，超过 30 秒则报错。持续限流可从日志中的仓库 URL 和 HTTP 状态码定位。缺失制品或无效 POM 会保留解析错误，编译及测试错误会保留对应插件的原始失败信息。
+
+PR 的新提交触发一次完整验收并取消该 PR 过时的运行。`main` 的推送、`v*` 标签和手动运行也执行验收。开发验收按运行平台、JDK、Wrapper、镜像配置和 POM 缓存 `~/.m2/repository` 与 `~/.m2/wrapper/dists`。生产作业在独立 runner 上执行深度 1 稀疏检出，将已恢复的依赖注入 Compose 使用的 BuildKit 缓存挂载，再从源码编译。缓存缺失时按同一配置下载。缓存中不含应用 JAR、编译输出或业务源码。
+
 新配置默认 Web 监听 127.0.0.1:32000。旧配置缺少 WEB_PORT 时沿用其 FRONTEND_PORT。在旧 .env 设置 WEB_PORT=32000 后重启即可切换到新端口。向局域网或公网提供 HTTP 时，在 .env 设置以下值，将示例 IP 换成实际服务器地址，再执行 up。防火墙和安全组应只允许所需入口。
 
 ```dotenv

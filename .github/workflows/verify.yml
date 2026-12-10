@@ -1,5 +1,13 @@
 name: Chat2Flow offline acceptance
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -29,13 +37,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: backend/pom.xml
-      - name: Cache the pinned Maven Wrapper distribution
+      - name: Cache Maven artifacts and the pinned Wrapper distribution
         uses: actions/cache@v4
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+        with: &maven-cache
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ hashFiles('backend/.mvn/**') }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ hashFiles('backend/.mvn/**') }}-
+      - name: Verify Resolver backoff and hard failures against a local HTTP fixture
+        run: python3 scripts/ci/test-maven-transport.py
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
@@ -67,10 +79,22 @@ jobs:
             data/runtime/dev/dev/playwright/**/*-mobile.png
           retention-days: 7
   production:
+    needs: acceptance
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
       - *checkout
+      - &restore-maven
+        name: Restore the Maven dependencies used in acceptance
+        uses: actions/cache/restore@v4
+        with: *maven-cache
+      - &seed-buildkit
+        name: Seed the BuildKit cache mount for the Compose build
+        run: |
+          mkdir -p ~/.m2/repository ~/.m2/wrapper/dists
+          docker buildx build --builder default --no-cache --target ci-maven-cache \
+            --output type=cacheonly -f backend/Dockerfile ~/.m2
       - name: Build and deploy from the shallow checkout with Git transports disabled
         env:
           GIT_ALLOW_PROTOCOL: ""
@@ -137,6 +161,8 @@ jobs:
       packages: write
     steps:
       - *checkout
+      - *restore-maven
+      - *seed-buildkit
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
