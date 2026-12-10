@@ -144,6 +144,23 @@ class CatalogueTests(TestCase):
         self.assertEqual(list(self.root.iterdir()), [])
         self.assertEqual([str(url) for url in seen], [PUBLIC_PDF_ROOT + "Test%20100%25.pdf"])
 
+    def test_mirror_retries_and_checks_manifest_before_publishing(self):
+        target = self.root / "source.pdf"
+        url = "https://mirror.example.test/data/paper.pdf"
+        body = b"%PDF-reviewed edition"
+        digest = sha256(body).hexdigest()
+        attempts = iter([httpx.Response(503), httpx.Response(200,content=b"%PDF-wrong"), httpx.Response(200,content=body)])
+        def serve(request):
+            self.assertEqual(str(request.url), url)
+            return next(attempts)
+        with patch.dict(os.environ,CATALOG_PDF_BASE_URL="https://mirror.example.test/data"), patch("catalog_jobs.sleep"), \
+                httpx.Client(transport=httpx.MockTransport(serve)) as client, patch("catalog_jobs.httpx.stream",side_effect=client.stream):
+            with self.assertRaisesRegex(CatalogError,"SHA-256"):
+                download_paper(url,target,lambda *args:None,digest)
+            self.assertEqual(list(self.root.iterdir()), [])
+            download_paper(url,target,lambda *args:None,digest)
+            self.assertEqual(target.read_bytes(), body)
+
     def test_local_public_library_uses_no_network(self):
         self.catalogue_papers.mkdir()
         source = self.catalogue_papers / "Available.pdf"

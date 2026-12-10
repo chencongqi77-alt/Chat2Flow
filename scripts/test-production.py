@@ -7,9 +7,10 @@ import secrets
 import subprocess
 import time
 from urllib.error import HTTPError
+from urllib.request import Request
 from zipfile import ZipFile
 
-from verification_session import session, sign_in
+from verification_session import post_headers, session, sign_in
 
 
 def fetch(client, url):
@@ -83,14 +84,18 @@ def main():
         assert fetch(guest, base + path)[0] == 404, path
     assert fetch(guest, base + "/api/jobs")[0] == 401
     assert fetch(guest, base + "/api/no-such-path")[1] != "text/html"
-    sign_in(reader, base, "smoke_" + secrets.token_hex(8), secrets.token_urlsafe(24), register=True)
+    username = "smoke_" + secrets.token_hex(8)
+    sign_in(reader, base, username, secrets.token_urlsafe(24), register=True)
+    assert fetch(reader, Request(base + "/api/session", headers={"Host": "unlisted.example"}))[0] == 403
+    assert fetch(reader, Request(base + "/api/session", headers={"Origin": "https://unlisted.example"}))[0] == 403
+    assert fetch(reader, Request(base + "/api/papers/read", data=b"{}", headers={"Origin":base}))[0] == 403
     status = json.loads(fetch(reader, base + "/api/status")[2])
     assert all(status[s]["status"] == "up" for s in ("database", "kesearch"))
     values = [fetch(reader, base + "/api/taxonomy") for _ in range(3)]
     assert all(item == values[0] for item in values) and values[0][0:2] == (200, "application/json")
     assert json.loads(values[0][2])
     public_data = verify_public_data(reader, base, json.loads(values[0][2]))
-    report = {"spaDeepLinks": routes, "guestJobs": 401, "staticMisses": 404, **public_data,
+    report = {"spaDeepLinks": routes, "guestJobs": 401, "untrustedHost":403, "untrustedOrigin":403, "missingCsrf":403, "staticMisses": 404, **public_data,
               "database": status["database"]["status"], "kesearch": status["kesearch"]["status"]}
     if args.fault_project:
         def container(service):
@@ -101,6 +106,17 @@ def main():
                 raise RuntimeError("Expected one test container for " + service)
             return ids[0]
         redis, java = container("redis"), container("backend")
+        # Seed only this newly registered fixture to one request below its configured daily budget.
+        limit = int(subprocess.check_output(["docker","exec",java,"printenv","USER_DAILY_TASKS"],text=True))
+        assert limit > 0
+        seed = f"INSERT INTO request_budget VALUES(UTC_DATE(),'{username}','tasks',{limit-1})"
+        subprocess.run(["docker","exec",container("mysql"),"sh","-ec",
+            'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "$1"', "mysql", seed],check=True)
+        opening = Request(base + "/api/papers/read", data=b'{"paper_id":"2604.15951"}',
+                          headers=post_headers(reader,base,"application/json"))
+        assert fetch(reader, opening)[0] in (200,202)
+        assert fetch(reader, opening)[0] == 429
+        report["dailyTaskLimit"] = 429
         keys = subprocess.check_output(["docker", "exec", redis, "redis-cli", "--scan", "--pattern",
                                         "chat2flow:catalog:*:taxonomy"], text=True).splitlines()
         assert keys, "Taxonomy was never stored in Redis"

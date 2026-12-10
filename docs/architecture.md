@@ -14,6 +14,9 @@ flowchart LR
   J -->|有权访问的文件| F[(共享工作区)]
   P -->|快照和执行日志| F
   J -->|可选| I[PageIndex]
+  J -->|只读题录| C[(同版馆藏与 SHA-256 清单)]
+  P -->|核验原件| C
+  P -->|可选 Unix socket| D[MinerU 下载容器]
   G[Grafana] --> T[Prometheus]
   T -.-> J
   T -.-> P
@@ -31,7 +34,7 @@ flowchart LR
 | `chat` | 会话、轮次、图片、引用、历史游标、租约和条件完成。各账号按文档隔离。 |
 | `workbench` | 用户清单、附件、候选分类方案、用户选择及独立整理 worker。 |
 | `processing` | 上传编排、授权后的内部文档读取、RabbitMQ 命令和结果、超时与待投递恢复。 |
-| `config`、`common` | Spring Security、请求来源、审计、健康检查、索引升级和有限范围的 JSON 错误约定。 |
+| `config`、`common` | Spring Security、请求来源、审计、健康检查、额度管理和有限范围的 JSON 错误约定。 |
 
 Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、跨模块 Mapper、根包启动类和基础边界。MyBatis 继续使用注解 SQL。原有数据表沿用原名。新增任务记录和投递记录，以及经 EXPLAIN / ANALYZE 验证的索引。[后端源码](../backend/src/main/java/org/javacam) · [边界测试](../backend/src/test/java/org/javacam/ModuleBoundariesTest.java)
 
@@ -45,7 +48,7 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用仓库内 Deal_survey 的计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch)
 
-KESearch 的 Docker 构建从 `Deal_survey/` 安装 Python 包及其 Web 资源。Vite 和前端镜像都从同一目录读取阅读器 CSS。PageIndex 容器从 `vendor/pageindex/` 安装 Flash 离线索引模块和解析词表，Java 继续按文档版本请求物理页码索引。两个服务各自的 `requirements.lock` 固定 Python 依赖。馆藏索引与 PDF 独立放在 `data/SurveyLibrary/`，支持按路径稀疏检出。[业务源码](../Deal_survey) · [Flash 源码与许可](../vendor/pageindex)
+KESearch 的 Docker 构建从 `services/kesearch/Deal_survey/` 安装 Python 包及其 Web 资源。Vite 和前端镜像从 frontend 自身的 reading 目录读取阅读器 CSS。PageIndex 容器从 `vendor/pageindex/` 安装 Flash 离线索引模块和解析词表，Java 继续按文档版本请求物理页码索引。两个服务各自的 `requirements.lock` 固定 Python 依赖。馆藏索引与 PDF 独立放在 `data/SurveyLibrary/`，支持按路径稀疏检出。[业务源码](../services/kesearch/Deal_survey) · [Flash 源码与许可](../vendor/pageindex)
 
 ## 浏览器
 
@@ -116,3 +119,12 @@ Spring Boot、Security、MyBatis、MySQL、React、FastAPI、Docker Compose、RE
 **原图的边界。** 只有能确认位置的标签才支持图内联动。对于已校准的 PDF 版本，可以沿用 `reading-guides/` 中的显示名称、裁剪范围和导航。示意稿中的叙述不参与生成。打开面板不会自动上传图像。已有图像解析结果只有与当前文档、模型、原图、图注及页码匹配时，才单独展示模型识别的关系。
 
 维护入口包括[面板与图表匹配](../services/kesearch/architecture_panel.py)、[证据选择与中文生成](../services/kesearch/architecture_v1.py)、[前端面板](../frontend/src/reading/ArchitecturePanel.tsx)和[取证回归测试](../services/kesearch/test_architecture_v1.py)。
+
+
+## 运行与存储边界
+
+浏览器访问 Web 的 32000 端口，也可以经过 TLS 代理。Nginx 按来源 IP 限速。Java 在 Spring Security 之前核对 Host 和 Origin，通过会话和 CSRF 校验后再验证文档所有者。认证身份由 Java 随内部请求传递，Python 用内部令牌认证调用方。后台解析以工作区中的账号标记归集新上传的模型用量，旧任务及公共后台任务使用全局额度。
+
+Java 和 Python 以同一宿主 UID/GID 访问工作区。Java 登记文件所有者，先封存上传再恢复投递。Python 原子发布 reader、导图和解释快照。MySQL 保存业务状态、任务 outbox、账号预算及 Flyway 历史。SQLite 保存消息 inbox/outbox 和提供商调用额度。Redis 缓存公共派生数据。两个服务以只读方式挂载同一份题录和分类目录。PageIndex 有独立工作目录，备用下载容器仅访问 Unix socket 目录。[任务契约](task-protocol.md) · [数据迁移和运维](deployment.md)
+
+综述导图中的原文、段落、物理页证据由 `survey_evidence.py` 建索引。React 阅读器分别管理笔记写入回执、演进图连线测量与页面选择状态。已有阅读 URL、文献 ID、MySQL 表名和消息协议 v1 均沿用原格式。

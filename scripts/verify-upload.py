@@ -140,7 +140,7 @@ def main():
     parser.add_argument("--jar", type=Path, default=ROOT/"backend/target/java-cam.jar")
     parser.add_argument("--questions",action="store_true",help="Also exercise authenticated PageIndex questions and reuse with PageIndex stopped")
     args = parser.parse_args()
-    source = survey_pdf(ROOT / "data" / "kesearch" / "workspace" / RAG_SURVEY_ID / "source.pdf")
+    source = survey_pdf(Path(os.environ.get("JAVACAM_RUNTIME_DIR", ROOT / "data/runtime/dev")) / "kesearch" / "workspace" / RAG_SURVEY_ID / "source.pdf")
     containers = []
     env = {**os.environ,"MYSQL_DATABASE":"upload_test","MYSQL_USER":"upload_tester",
            "MYSQL_PASSWORD":secrets.token_hex(24),"MYSQL_ROOT_PASSWORD":secrets.token_hex(24),
@@ -151,10 +151,10 @@ def main():
         data = root/"data"
         data.mkdir()
         jar = shutil.copyfile(args.jar,root/"server.jar")
-        images = command("docker","compose","--profile","pageindex","config","--images").splitlines()
-        worker_image = next(image for image in images if image.endswith("-kesearch"))
-        mysql_image = next(image for image in images
-                           if image.startswith("mysql:"))
+        def service_image(name):
+            return command("docker", "compose", "--profile", "pageindex", "config", "--images", name, env=env)
+        worker_image = service_image("kesearch")
+        mysql_image = service_image("mysql")
         process = None
         log = root/"java.log"
         try:
@@ -170,7 +170,7 @@ def main():
             containers.append(worker)
             pageindex = None
             if args.questions:
-                index_image = next(image for image in images if image.endswith("-pageindex"))
+                index_image = service_image("pageindex")
                 pageindex = command("docker","run","-d","-p","127.0.0.1::8000","-e","JAVACAM_WORKER_TOKEN",index_image,env=env)
                 containers.append(pageindex)
                 env["PAGEINDEX_PORT"] = port(pageindex,"8000")

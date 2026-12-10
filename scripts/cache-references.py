@@ -13,6 +13,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME = Path(os.environ.get("JAVACAM_RUNTIME_DIR", ROOT / "data/runtime/dev"))
 
 
 def retrieve(paper_id, directory, refresh=False):
@@ -65,7 +66,7 @@ if __name__ == "__main__":
     ids = list(dict.fromkeys(args.paper_id))
     if any(p not in papers or not p.startswith("doi:") for p in ids):
         parser.error("Each input must be a DOI in this catalogue")
-    directory = ROOT / "data/kesearch/bibliographies"
+    directory = RUNTIME / "kesearch/bibliographies"
     directory.mkdir(parents=True, exist_ok=True)
     failed = False
     for paper_id in ids:

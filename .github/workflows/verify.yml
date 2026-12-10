@@ -109,7 +109,7 @@ jobs:
           cd "$RUNNER_TEMP/chat2flow"
           export DEPLOY_MODE=images
           scripts/prod.sh restore "$RUNNER_TEMP/chat2flow-backup"
-          scripts/prod.sh up
+          scripts/prod.sh up --pull never
           python3 "$repo/scripts/test-upgrade.py" check --base http://127.0.0.2:32000 --state "$RUNNER_TEMP/check-account" --output "$repo/reports/restored.json"
           scripts/prod.sh down
       - uses: actions/upload-artifact@v4

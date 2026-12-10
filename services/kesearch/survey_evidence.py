@@ -250,3 +250,11 @@ def _overview_caption(text):
         r"\s+(?:of|for)\s+(?:this|our|the present)\s+(?:survey|paper|review|article)\b(?![’']s)|"
         r"(?:本综述|全文|本文)(?:的|所用的)?(?:总体|整体)?(?:分类(?!器|算法|模型|任务|方法)|框架|结构)",
         _clean(text), re.I))
+
+
+def _distinct_heading(matches):
+    # Review notes can repeat their own printed parent. Publication folds that
+    # duplicate; it must not make the chapter ambiguous while placing citations.
+    labels = {n["id"]: _key(n["label"]) for n in matches}
+    candidates = [n for n in matches if labels.get(n["parentId"]) != labels[n["id"]]]
+    return candidates[0] if len(candidates) == 1 else None

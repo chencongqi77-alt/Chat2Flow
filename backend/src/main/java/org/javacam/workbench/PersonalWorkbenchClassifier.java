@@ -73,9 +73,9 @@ class PersonalWorkbenchClassifier {
         this.plansEndpoint = URI.create(worker + "/internal/personal-workbenches/plans");
     }
 
-    Organized organize(String title, String description, String instructions,
+    Organized organize(String username, String title, String description, String instructions,
                        List<PersonalWorkbenchMap.Paper> papers, Map<String, List<String>> sourceTopics, Proposal choice) {
-        var result = send(endpoint, new SelectedRequest(title, description, instructions, entries(papers, sourceTopics),
+        var result = send(username, endpoint, new SelectedRequest(title, description, instructions, entries(papers, sourceTopics),
                 new Plan(choice.groups())), Duration.ofSeconds(390));
         if (result == null || !result.isObject() || result.size() < 2 || result.size() > 3) throw invalidPlan();
         var directory = apply(title, papers, json.createObjectNode().set("groups", result.path("groups")));
@@ -86,9 +86,9 @@ class PersonalWorkbenchClassifier {
         return new Organized(directory, readGuide(result.path("guide")), null);
     }
 
-    List<Proposal> propose(String title, String description, String instructions, List<PersonalWorkbenchMap.Paper> papers,
+    List<Proposal> propose(String username, String title, String description, String instructions, List<PersonalWorkbenchMap.Paper> papers,
                            Map<String, List<String>> sourceTopics) {
-        return readProposals(send(plansEndpoint, new Request(title, description, instructions, entries(papers, sourceTopics)),
+        return readProposals(send(username, plansEndpoint, new Request(title, description, instructions, entries(papers, sourceTopics)),
                 Duration.ofSeconds(125)));
     }
 
@@ -148,7 +148,7 @@ class PersonalWorkbenchClassifier {
         return text;
     }
 
-    Guide guide(String title, String description, String instructions, List<PersonalWorkbenchMap.Topic> topics,
+    Guide guide(String username, String title, String description, String instructions, List<PersonalWorkbenchMap.Topic> topics,
                 List<PersonalWorkbenchMap.Paper> papers, Map<String, List<String>> sourceTopics) {
         var membership = new HashMap<String,List<String>>();
         for (var paper : papers) {
@@ -156,7 +156,7 @@ class PersonalWorkbenchClassifier {
         }
         var groups = topics.stream().map(topic -> new Group(topic.nameZh(), topic.children().stream()
                 .map(child -> new Child(child.nameZh(), membership.getOrDefault(child.id(), List.of()))).toList())).toList();
-        var reply = send(guideEndpoint, new GuideRequest(title, description, instructions, entries(papers, sourceTopics), groups),
+        var reply = send(username, guideEndpoint, new GuideRequest(title, description, instructions, entries(papers, sourceTopics), groups),
                 Duration.ofSeconds(65));
         if (reply == null || !reply.isObject() || reply.size() != 1) throw invalidGuide();
         return readGuide(reply.path("guide"));
@@ -168,9 +168,9 @@ class PersonalWorkbenchClassifier {
                 sourceTopics.getOrDefault(paper.id(), List.of()))).toList();
     }
 
-    private JsonNode send(URI address, Object payload, Duration timeout) {
+    private JsonNode send(String username, URI address, Object payload, Duration timeout) {
         try {
-            var request = WorkerAccess.authorize(HttpRequest.newBuilder(address)).timeout(timeout)
+            var request = WorkerAccess.authorize(HttpRequest.newBuilder(address), username).timeout(timeout)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(payload))).build();
             var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());

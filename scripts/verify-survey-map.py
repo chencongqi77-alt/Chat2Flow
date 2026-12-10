@@ -7,12 +7,14 @@ Select a parsed paper with --paper 2302.09419.
 import argparse
 from collections import defaultdict
 import json
+import os
 from pathlib import Path
 import re
 import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME = Path(os.environ.get("JAVACAM_RUNTIME_DIR", ROOT / "data/runtime/dev"))
 FIGURE_PAPER = "2311.05232"
 MITIGATION_PAPER = "2401.01313"
 FOUNDATION_PAPER = "2302.09419"
@@ -430,7 +432,7 @@ def verify(folder, paper, figure, checkpoint=None, published=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, default=ROOT / "data/kesearch/workspace",
+    parser.add_argument("--workspace", type=Path, default=RUNTIME / "kesearch/workspace",
                         help="Chat2Flow 本地解析任务目录")
     parser.add_argument("--paper", choices=(*PAPERS, *OPTIONAL_PAPERS), action="append",
                         help="只复验指定论文，可多次指定")

@@ -1,6 +1,7 @@
 """Organize private workbench paper metadata into a two-level taxonomy."""
 
 from collections import Counter
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.client import HTTPException
 import json
@@ -424,7 +425,7 @@ def _assign(model, brief, plan, records, deadline):
         return _assign_batch(model, brief, plan, batches[0], allowed, deadline)
     pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="workbench-classify")
     try:
-        futures = [pool.submit(_assign_batch, model, brief, plan, batch, allowed, deadline) for batch in batches]
+        futures = [pool.submit(copy_context().run, _assign_batch, model, brief, plan, batch, allowed, deadline) for batch in batches]
         assignments = {}
         for future in as_completed(futures, timeout=max(0, deadline - monotonic())):
             assignments.update(future.result())

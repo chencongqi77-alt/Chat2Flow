@@ -10,7 +10,7 @@ trap 'rm -rf -- "$stage"' EXIT
 dest="$stage/chat2flow"
 mkdir -p "$dest"
 files=(compose.yaml compose.production.yaml compose.images.yaml compose.small.yaml .env.example deploy
-       docs/deployment.md docs/upstream.md vendor/pageindex/LICENSE
+       docs/{deployment,upstream,refactoring-report,architecture,task-protocol}.md docs/architecture.drawio vendor/pageindex/{LICENSE,README.md}
        scripts/{config.py,doctor.py,env.sh,prod.sh,local-process.sh,volume-snapshot.sh,install-demo-readings.py}
        data/SurveyLibrary/{README.md,index.json,taxonomy.json,manifest.tsv,demo-readings}
        data/SurveyLibrary/papers/{2311.05232v2,2601.17717v3,2604.15951v2}.pdf)

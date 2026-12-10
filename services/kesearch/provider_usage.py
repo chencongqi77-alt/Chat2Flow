@@ -1,7 +1,7 @@
 """Count provider submissions across worker threads and restarts, by UTC day."""
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
-from threading import Lock
+from threading import Condition
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -10,27 +10,28 @@ import sqlite3
 
 account = ContextVar("provider_account", default="")
 _active = {}
-_lock = Lock()
+_slots = Condition()
 
 
 @contextmanager
-def user_slot():
+def user_slot(timeout=30):
     user = account.get()
     if not user:
         yield
         return
-    with _lock:
-        count = _active.get(user, 0)
-        if count >= int(os.getenv("USER_MODEL_CONCURRENCY", "2")):
+    limit = int(os.getenv("USER_MODEL_CONCURRENCY", "2"))
+    with _slots:
+        if not _slots.wait_for(lambda: _active.get(user, 0) < limit, timeout=timeout):
             raise BudgetExceeded("当前账号的模型请求正在处理中")
-        _active[user] = count + 1
+        _active[user] = _active.get(user, 0) + 1
     try:
         yield
     finally:
-        with _lock:
+        with _slots:
             _active[user] -= 1
             if not _active[user]:
                 del _active[user]
+            _slots.notify_all()
 
 
 class BudgetExceeded(ValueError):

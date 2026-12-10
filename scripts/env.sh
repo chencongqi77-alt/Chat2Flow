@@ -10,10 +10,11 @@ init_env() {
   local action=${1:-up} mode=${CHAT2FLOW_MODE:-dev} settings legacy_config create=0
   local legacy_root="$PROJECT_DIR/data" legacy=0
   case "$action" in init|up|restore) create=1 ;; esac
-  legacy_config="$legacy_root/dev/local-config"
+  legacy_config="${JAVACAM_RUNTIME_DIR:-$legacy_root}/dev/local-config"
+  if [[ -f $legacy_config || ( -f .env && ! -e .env.dev && -f "$legacy_root/dev/worker-token" ) ]]; then legacy=1; fi
   if [[ -z ${JAVACAM_CONFIG_FILE:-} ]]; then
     JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env"
-    if [[ $mode == dev && ( -e .env.dev || ! -e $legacy_config ) ]]; then
+    if [[ $mode == dev && ( -e .env.dev || $legacy == 0 ) ]]; then
       JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env.dev"
     elif [[ ! -e .env && -e $legacy_config ]]; then
       JAVACAM_CONFIG_FILE="$legacy_config"
@@ -27,9 +28,7 @@ init_env() {
   fi
   settings=$(python3 scripts/config.py read "$JAVACAM_CONFIG_FILE") || return 1
   eval "$settings"
-  if [[ -z ${COMPOSE_PROJECT_NAME:-} && -f $legacy_config ]] &&
-       docker volume inspect java-cam_mysql-data >/dev/null 2>&1; then legacy=1; fi
-  if (( legacy )); then
+  if (( legacy )) && [[ -z ${COMPOSE_PROJECT_NAME:-} ]] && docker volume inspect java-cam_mysql-data >/dev/null 2>&1; then
     PROJECT_NAME=java-cam
     : "${JAVACAM_RUNTIME_DIR:=$legacy_root}"
   else
@@ -40,7 +39,7 @@ init_env() {
   RUN_DIR="$JAVACAM_RUNTIME_DIR/dev"
   export JAVACAM_RUNTIME_DIR COMPOSE_PROJECT_NAME="$PROJECT_NAME"
   if (( create )); then
-    mkdir -p "$RUN_DIR" "$JAVACAM_RUNTIME_DIR"/{documents,kesearch,pageindex}
+    (umask 077; mkdir -p "$RUN_DIR" "$JAVACAM_RUNTIME_DIR"/{documents,kesearch,pageindex})
   fi
   local item variable file
   for item in 'JAVACAM_WORKER_TOKEN:worker-token' 'RABBITMQ_PASSWORD:rabbit-password' 'GRAFANA_PASSWORD:grafana-password' 'MYSQL_PASSWORD:mysql-password' 'MYSQL_ROOT_PASSWORD:mysql-root-password'; do

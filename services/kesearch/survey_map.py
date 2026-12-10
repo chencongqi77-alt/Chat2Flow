@@ -15,19 +15,13 @@ from survey_evidence import (
 import base64
 from collections import Counter, defaultdict
 from hashlib import sha256
-from itertools import pairwise
 import json
 import re
 
-from deal_survey.citations import (MATH_OR_CODE, NUMERIC, REF_HEADING, YEAR_TOKEN,
-                                  _author_calls, _author_info, _key as author_key, _number_values)
+from deal_survey.citations import REF_HEADING
 from deal_survey.mineru_pdf import _write_json
-from deal_survey.reader import reference_catalogue
 from deal_survey.server import RequestError
 import aliyun
-from exploration import document_manifest
-from reference_metadata import printed_number
-from resource_links import resource_reference_ids
 from survey_figure import (ORGANIZATION, boxed_figure_tree, caption_key, organization_sections, read_figure_root,
                            read_figure_tree, section_figure_tree, text_captions, transcribed_figure_tree)
 

@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from verification_session import session, sign_in
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME = Path(os.environ.get("JAVACAM_RUNTIME_DIR", ROOT / "data/runtime/dev"))
 WINDOW = 12
 
 
@@ -102,7 +103,7 @@ def verify(api, params, source_count, reported, pages=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:" + os.getenv("BACKEND_PORT", "8080"))
-    parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/kesearch/bibliographies")
+    parser.add_argument("--cache-dir", type=Path, default=RUNTIME / "kesearch/bibliographies")
     parser.add_argument("--job", action="append", default=[], help="Also verify a real local reading job")
     parser.add_argument("--min-surveys", type=int, default=10)
     parser.add_argument("--username", default=os.getenv("KESEARCH_TEST_USERNAME"),
@@ -129,7 +130,7 @@ def main():
         print(json.dumps(result, ensure_ascii=False), flush=True)
     for job in args.job:
         check(len(job) == 32 and all(char in "0123456789abcdef" for char in job), "invalid job ID")
-        folder = ROOT / "data/kesearch/workspace" / job
+        folder = RUNTIME / "kesearch/workspace" / job
         paper_id = json.loads((folder / "job.json").read_text()).get("paper_id")
         check(paper_id, "job is not from SurveyLibrary")
         reader = json.loads((folder / "reader.json").read_text(encoding="utf-8"))

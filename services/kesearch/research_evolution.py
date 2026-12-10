@@ -1,5 +1,6 @@
 """Build a dated, evidence-linked view of the works cited by one survey."""
 from collections import Counter, defaultdict
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from hashlib import sha256
@@ -204,7 +205,7 @@ def research_evolution(folder, public_catalogue=False):
                 if cache not in pending and len(pending) < 4:
                     cache.parent.mkdir(exist_ok=True)
                     pending.add(cache)
-                    pool.submit(_generate, cache, version, groups, model)
+                    pool.submit(copy_context().run, _generate, cache, version, groups, model)
                 status = "labeling"
     proposed = {gid: lane["label"] for lane in lanes or [] for gid in lane["groups"]}
     # A valid model response can still merge unrelated topics, e.g. a dataset

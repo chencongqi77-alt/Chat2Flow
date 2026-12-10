@@ -22,6 +22,8 @@ def main():
     version = tuple(map(int,re.findall(r"\d+", docker("compose","version","--short"))[:3]))
     passed = check(version >= (2,24,4), "Docker Compose >= 2.24.4")
     passed &= check(bool(docker("version","--format","{{.Server.Version}}")), "Docker Engine")
+    if not check(runtime.is_dir(), "Runtime directory exists"):
+        return 1
     free = shutil.disk_usage(runtime).free >> 20
     memory = int(docker("info","--format","{{.MemTotal}}")) >> 20
     print(f"Engine memory {memory} MiB, runtime disk free {free} MiB")
@@ -48,9 +50,13 @@ def main():
             passed &= check(True, service + " port")
         except OSError:
             passed &= check(False, service + " port")
-    for name in ("MODEL_CONCURRENCY","MODEL_DAILY_CALLS","MINERU_DAILY_DOCUMENTS","USER_DAILY_TASKS","USER_DAILY_MODEL_REQUESTS","USER_DAILY_UPLOAD_MIB"):
+    for name in ("USER_MODEL_CONCURRENCY","USER_DAILY_MODEL_CALLS","GLOBAL_DAILY_TASKS","USER_PENDING_UPLOADS","MODEL_CONCURRENCY","MODEL_DAILY_CALLS","MINERU_DAILY_DOCUMENTS","USER_DAILY_TASKS","USER_DAILY_MODEL_REQUESTS","USER_DAILY_UPLOAD_MIB"):
         n=os.getenv(name)
-        passed &= check(n is None or (n.isdecimal() and (name!="MODEL_CONCURRENCY" or int(n)>0)),name)
+        passed &= check(n is None or (n.isdecimal() and (name not in ("MODEL_CONCURRENCY","USER_MODEL_CONCURRENCY") or int(n)>0)),name)
+    if mirror := os.getenv("CATALOG_PDF_BASE_URL"):
+        target = urlsplit(mirror)
+        passed &= check(target.scheme == "https" and target.hostname and not (
+            target.username or target.password or target.query or target.fragment), "HTTPS catalogue mirror")
     if os.getenv("JAVACAM_ONLINE_PROCESSING") == "1":
         passed &= check(bool(os.getenv("KET_MINERU_API_TOKEN")), "MinerU token configured")
     return 0 if passed else 1
