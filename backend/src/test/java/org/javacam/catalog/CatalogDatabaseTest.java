@@ -135,7 +135,9 @@ class CatalogDatabaseTest {
             context.getBean(CatalogImport.class).afterSingletonsInstantiated();
             assertEquals(importedAt,sql.queryForObject("SELECT imported_at FROM catalog_import WHERE id=1",String.class));
             long lastAudit = sql.queryForObject("SELECT COALESCE(MAX(id),0) FROM operation_audit",Long.class);
-            mvc.perform(post("/api/papers/read").header("Host","invalid"))
+            MockMvcBuilders.webAppContextSetup((WebApplicationContext)context)
+                    .addFilters(context.getBean(org.javacam.config.RequestOrigins.class)).build()
+                    .perform(post("/api/papers/read").header("Host","invalid"))
                .andExpect(status().isForbidden());
             assertTrue(sql.queryForObject("SELECT COUNT(*) FROM operation_audit WHERE id>? AND route='/api/papers/read' AND status=403",
                                           Integer.class,lastAudit)>0);

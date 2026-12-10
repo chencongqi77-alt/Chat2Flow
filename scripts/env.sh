@@ -1,68 +1,62 @@
-# Shared by the Bash development and test commands.
+# Bootstrap only. Application settings are interpreted by Compose, never sourced as shell.
 PROJECT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$PROJECT_DIR"
-JAVACAM_RUNTIME_DIR=$(realpath -m "${JAVACAM_RUNTIME_DIR:-$PROJECT_DIR/data}")
-export JAVACAM_RUNTIME_DIR
-RUN_DIR="$JAVACAM_RUNTIME_DIR/dev"
-PROJECT_NAME=${COMPOSE_PROJECT_NAME:-java-cam}
 
 compose() {
   docker compose --project-name "$PROJECT_NAME" --file "$PROJECT_DIR/compose.yaml" --env-file "$JAVACAM_CONFIG_FILE" "$@"
 }
 
 init_env() {
-  mkdir -p "$RUN_DIR" "$JAVACAM_RUNTIME_DIR"/{documents,kesearch,pageindex}
+  local action=${1:-up} mode=${CHAT2FLOW_MODE:-dev} settings legacy_config create=0
+  local legacy_root="$PROJECT_DIR/data" legacy=0
+  case "$action" in init|up|restore) create=1 ;; esac
+  legacy_config="$legacy_root/dev/local-config"
   if [[ -z ${JAVACAM_CONFIG_FILE:-} ]]; then
-    JAVACAM_CONFIG_FILE="$RUN_DIR/local-config"
-    if [[ -e .env || ${1:-} == init ]]; then JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env"; fi
+    JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env"
+    if [[ $mode == dev && ( -e .env.dev || ! -e $legacy_config ) ]]; then
+      JAVACAM_CONFIG_FILE="$PROJECT_DIR/.env.dev"
+    elif [[ ! -e .env && -e $legacy_config ]]; then
+      JAVACAM_CONFIG_FILE="$legacy_config"
+    fi
   fi
-  if [[ ! -e $JAVACAM_CONFIG_FILE ]]; then
-    python3 - "$JAVACAM_CONFIG_FILE" "$RUN_DIR/local-config" <<'PY'
-import os
-import secrets
-import sys
-from pathlib import Path
-from tempfile import NamedTemporaryFile
-
-target, local = map(Path, sys.argv[1:])
-
-def publish(path, text):
-    # Publish a complete mode-0600 file and preserve concurrent creators.
-    with NamedTemporaryFile(mode="w", dir=path.parent) as tmp:
-        tmp.write(text)
-        tmp.flush()
-        try:
-            os.link(tmp.name, path)
-        except FileExistsError:
-            pass
-
-if not local.exists():
-    text = Path(".env.example").read_text()
-    for key in ("MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD"):
-        text = text.replace(f"{key}=\n", f"{key}={secrets.token_hex(24)}\n")
-    publish(local, text)
-if target != local:
-    publish(target, local.read_text())
-PY
+  JAVACAM_CONFIG_FILE=$(realpath -m "$JAVACAM_CONFIG_FILE")
+  export JAVACAM_CONFIG_FILE
+  if [[ ! -f $JAVACAM_CONFIG_FILE ]]; then
+    (( create )) || { echo 'Configuration missing. Run init first.' >&2; return 1; }
+    python3 scripts/config.py init "$JAVACAM_CONFIG_FILE" "${JAVACAM_RUNTIME_DIR:-$legacy_root}/dev/local-config"
   fi
-  # Keep the local Java-to-worker credential stable across container restarts.
-  python3 - "$RUN_DIR/worker-token" <<'PYTOKEN'
-import os, secrets, sys, tempfile
-path = sys.argv[1]
-if not os.path.exists(path):
-    with tempfile.NamedTemporaryFile(mode="w", dir=os.path.dirname(path)) as tmp:
-        tmp.write(secrets.token_hex(32))
-        tmp.flush()
-        try:
-            os.link(tmp.name, path)
-        except FileExistsError:
-            pass
-PYTOKEN
-  JAVACAM_WORKER_TOKEN=$(cat "$RUN_DIR/worker-token")
-  export JAVACAM_WORKER_TOKEN
-  source "$JAVACAM_CONFIG_FILE"
-  : "${MYSQL_PASSWORD:?Missing MySQL password}" "${MYSQL_ROOT_PASSWORD:?Missing MySQL root password}"
-  export MYSQL_DATABASE MYSQL_USER MYSQL_PORT KESEARCH_PORT PAGEINDEX_PORT BACKEND_PORT FRONTEND_PORT
+  settings=$(python3 scripts/config.py read "$JAVACAM_CONFIG_FILE") || return 1
+  eval "$settings"
+  if [[ -z ${COMPOSE_PROJECT_NAME:-} && -f $legacy_config ]] &&
+       docker volume inspect java-cam_mysql-data >/dev/null 2>&1; then legacy=1; fi
+  if (( legacy )); then
+    PROJECT_NAME=java-cam
+    : "${JAVACAM_RUNTIME_DIR:=$legacy_root}"
+  else
+    PROJECT_NAME=${COMPOSE_PROJECT_NAME:-chat2flow-$mode}
+    : "${JAVACAM_RUNTIME_DIR:=$PROJECT_DIR/data/runtime/$mode}"
+  fi
+  JAVACAM_RUNTIME_DIR=$(realpath -m "$JAVACAM_RUNTIME_DIR")
+  RUN_DIR="$JAVACAM_RUNTIME_DIR/dev"
+  export JAVACAM_RUNTIME_DIR COMPOSE_PROJECT_NAME="$PROJECT_NAME"
+  if (( create )); then
+    mkdir -p "$RUN_DIR" "$JAVACAM_RUNTIME_DIR"/{documents,kesearch,pageindex}
+  fi
+  local item variable file
+  for item in 'JAVACAM_WORKER_TOKEN:worker-token' 'RABBITMQ_PASSWORD:rabbit-password' 'GRAFANA_PASSWORD:grafana-password' 'MYSQL_PASSWORD:mysql-password' 'MYSQL_ROOT_PASSWORD:mysql-root-password'; do
+    variable=${item%:*}
+    file="$RUN_DIR/${item#*:}"
+    if [[ -z ${!variable:-} ]]; then
+      if (( create )); then python3 scripts/config.py credential "$file"; fi
+      [[ -s $file ]] || { echo "Missing $variable. Run init with the matching runtime directory." >&2; return 1; }
+      printf -v "$variable" '%s' "$(cat "$file")"
+    fi
+    export "$variable"
+  done
+  export MYSQL_DATABASE="${MYSQL_DATABASE:-java_cam}" MYSQL_USER="${MYSQL_USER:-java_cam}"
+  export MYSQL_PORT="${MYSQL_PORT:-3307}" KESEARCH_PORT="${KESEARCH_PORT:-8101}" PAGEINDEX_PORT="${PAGEINDEX_PORT:-8102}"
+  export FRONTEND_PORT="${FRONTEND_PORT:-5173}" BACKEND_PORT="${BACKEND_PORT:-8080}"
+  export WEB_PORT="${WEB_PORT:-$FRONTEND_PORT}" WEB_BIND="${WEB_BIND:-127.0.0.1}"
   export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
   export NO_PROXY="127.0.0.1,localhost,${NO_PROXY:-}" no_proxy="127.0.0.1,localhost,${no_proxy:-}"
 }

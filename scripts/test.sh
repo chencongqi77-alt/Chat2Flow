@@ -13,7 +13,7 @@ redis_port=$(docker port "$redis_id" 6379/tcp)
 
 # Run the in-tree package's own tests against the worker's locked dependencies.
 worker_image=$(compose config --images kesearch)
-docker run --rm --network none -v "$PROJECT_DIR/Deal_survey:/src:ro" "$worker_image" \
+docker run --rm --network none -v "$PROJECT_DIR/services/kesearch/Deal_survey:/src:ro" "$worker_image" \
   python -m unittest discover -v -s /src/test -t /src
 
 for service in kesearch pageindex; do

@@ -3,7 +3,6 @@ FROM node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31b
 WORKDIR /src/frontend
 COPY package*.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --prefer-offline --no-audit --no-fund
-COPY --from=reader_web /style.css /src/Deal_survey/src/deal_survey/web/
 COPY . .
 RUN npm run build && test -f dist/index.html && test "$(find dist -name '*.html' | wc -l)" -eq 1
 

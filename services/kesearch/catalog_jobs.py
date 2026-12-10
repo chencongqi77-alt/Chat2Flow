@@ -4,15 +4,17 @@ from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
+import csv
 import json
 import logging
 import os
 from pathlib import Path
 from queue import Empty
 import re
+import shutil
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from threading import Timer, current_thread
-from time import time
+from time import sleep, time
 from urllib.parse import quote, urljoin, urlsplit
 from uuid import NAMESPACE_URL, uuid5
 
@@ -30,7 +32,7 @@ from reference_sources import apply_reference_sources, catalogue_sources, publis
 CATALOG_COMMIT = "87fe6e5646bf29fa301292d56972a667773ad41a"
 # Keep the original URL as the UUID namespace for existing reader jobs and bookmarks.
 CATALOG_NAMESPACE = f"https://raw.githubusercontent.com/chencongqi77-alt/KESearch/{CATALOG_COMMIT}/SurveyLibrary/papers/"
-PUBLIC_PDF_ROOT = "https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/main/data/SurveyLibrary/papers/"
+PUBLIC_PDF_ROOT = "https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/095e45c998ad60a7b8f2e5a106678a18f397dd6e/data/SurveyLibrary/papers/"
 PINNED_PDF_ROOT = f"https://raw.githubusercontent.com/chencongqi77-alt/Chat2Flow/{CATALOG_COMMIT}/SurveyLibrary/papers/"
 CATALOG_DIRECTORY = Path("/survey-library")
 CATALOG_PDF_DIRECTORY = CATALOG_DIRECTORY / "papers"
@@ -57,7 +59,9 @@ def configured_parser():
 
 def allowed_pdf_url(value):
     url = urlsplit(value)
-    return (url.scheme == "https" and url.netloc in CATALOG_PDF_HOSTS
+    mirror = urlsplit(os.getenv("CATALOG_PDF_BASE_URL", ""))
+    return (url.scheme == "https" and (url.netloc in CATALOG_PDF_HOSTS or
+            (mirror.scheme == "https" and url.netloc == mirror.netloc and not mirror.username))
             and url.path.startswith("/") and not url.fragment)
 
 
@@ -68,6 +72,11 @@ def pdf_filename(filename):
 
 def load_papers(index_path=INDEX_PATH):
     records = json.loads(index_path.read_text(encoding="utf-8"))
+    manifest = None
+    manifest_file = index_path.with_name("manifest.tsv")
+    if manifest_file.is_file() or index_path == INDEX_PATH:
+        with manifest_file.open(encoding="utf-8", newline="") as source:
+            manifest = {row["id"]: row for row in csv.DictReader(source, delimiter="\t")}
     papers = {}
     for record in records:
         paper_id, path = record["id"], record["pdf"]
@@ -84,6 +93,11 @@ def load_papers(index_path=INDEX_PATH):
                 raise ValueError(f"馆藏论文的 PDF 来源无效 {paper_id}")
         papers[paper_id] = {"filename": filename, "title": record["title"],
                             "pdf_url": pdf_url, "source_only": source_only}
+        if manifest is not None and not source_only:
+            row = manifest.get(paper_id, {})
+            if row.get("path") != path or not re.fullmatch(r"[0-9a-f]{64}", row.get("sha256","")):
+                raise ValueError(f"无效的馆藏校验清单 {paper_id}")
+            papers[paper_id]["digest"] = row["sha256"]
     return papers
 
 
@@ -149,7 +163,7 @@ def paper_stream(source):
             return
 
 
-def publish_pdf(stream, target: Path, progress):
+def publish_pdf(stream, target: Path, progress, digest=None):
     """Publish only a complete PDF, whether the source is local or remote."""
     path = None
     try:
@@ -158,17 +172,21 @@ def publish_pdf(stream, target: Path, progress):
                 raise CatalogError("馆藏 PDF 超过 200 MiB，无法整篇解析。")
             with NamedTemporaryFile(dir=target.parent, prefix=".pdf-", delete=False) as out:
                 path = Path(out.name)
+                checksum = sha256()
                 size, reported = 0, 0
                 for chunk in chunks:
                     size += len(chunk)
                     if size > MAX_PDF_BYTES:
                         raise CatalogError("馆藏 PDF 超过 200 MiB，无法整篇解析。")
+                    checksum.update(chunk)
                     out.write(chunk)
                     if expected and size * 10 // expected > reported:
                         reported = min(size * 10 // expected, 10)
                         progress("download", f"正在获取馆藏 PDF（{reported * 10}%）")
                 if expected and size != expected:
                     raise CatalogError("馆藏 PDF 下载中断，请重试。")
+                if digest and checksum.hexdigest() != digest:
+                    raise CatalogError("馆藏原件与发布清单的 SHA-256 不符。")
                 out.seek(0)
                 if out.read(5) != b"%PDF-":
                     raise CatalogError("馆藏文件缺少有效的 PDF 文件头。")
@@ -180,19 +198,27 @@ def publish_pdf(stream, target: Path, progress):
             path.unlink(missing_ok=True)
 
 
-def download_paper(source, target: Path, progress):
-    try:
-        publish_pdf(paper_stream(source), target, progress)
-    except httpx.HTTPError:
-        provider = urlsplit(source).hostname if source.startswith("https://") else "SurveyLibrary"
-        raise CatalogError(f"无法从 {provider} 下载这篇 PDF，请检查联网后重试。") from None
+def download_paper(source, target: Path, progress, digest=None):
+    for attempt in range(3):
+        try:
+            publish_pdf(paper_stream(source), target, progress, digest)
+            return
+        except httpx.HTTPError as error:
+            transient = isinstance(error, httpx.TransportError) or (
+                isinstance(error, httpx.HTTPStatusError) and
+                (error.response.status_code == 429 or error.response.status_code >= 500))
+            if transient and attempt < 2:
+                sleep(2 ** attempt)
+                continue
+            provider = urlsplit(source).hostname or "SurveyLibrary"
+            raise CatalogError(f"无法从 {provider} 下载这篇 PDF，请检查联网后重试。") from None
 
 
-def copy_local_catalogue_pdf(filename, target, progress):
+def copy_local_catalogue_pdf(filename, target, progress, digest=None):
     try:
         source = local_catalogue_pdf(filename)
         if source is not None:
-            publish_pdf(local_pdf_stream(source), target, progress)
+            publish_pdf(local_pdf_stream(source), target, progress, digest)
             return True
     except (OSError, CatalogError):
         # The snapshot is optional. A broken local PDF must not block the vetted upstream source.
@@ -497,9 +523,27 @@ class WorkbenchStore(JobStore):
                 raise CatalogError("这篇论文的馆藏版本与服务中的索引不一致。")
             progress("download", "正在获取馆藏 PDF")
             target = folder / "source.pdf"
+            reserve = int(os.getenv("STORAGE_RESERVE_MIB", "0")) * 1048576
+            if reserve and shutil.disk_usage(folder).free < reserve + MAX_PDF_BYTES:
+                raise CatalogError("工作区可用磁盘空间不足。")
             source = record.get("pdf_url")
-            if not source or not copy_local_catalogue_pdf(record["filename"], target, progress):
-                self.download(source or record["filename"], target, progress)
+            digest = record.get("digest")
+            filename = record["filename"]
+            if not copy_local_catalogue_pdf(filename, target, progress, digest):
+                if digest:
+                    mirror = os.getenv("CATALOG_PDF_BASE_URL") or PUBLIC_PDF_ROOT
+                    urls = [mirror.rstrip("/") + "/" + quote(filename, safe="")]
+                    if source:
+                        urls.append(source)
+                    for i, url in enumerate(urls):
+                        try:
+                            self.download(url, target, progress, digest)
+                            break
+                        except CatalogError:
+                            if i + 1 == len(urls):
+                                raise
+                else:
+                    self.download(source or filename, target, progress)
         if parser == "mineru":
             title = process_online(folder, progress)
         else:

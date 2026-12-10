@@ -41,7 +41,7 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 生产的解析、导图、演进及中文摘要由 Java 在业务事务中登记任务。RabbitMQ 发布确认后标记投递成功。Python 先提交卷上的 SQLite inbox 再确认 Rabbit 消息。每类计算有独立执行槽，结果事件进入本地持久 outbox。Java 对返回的文档、版本、attempt、状态和产物进行复核。模型调用共用每进程并发限制。单 Java 实例和单个 Python 工作区所有者是当前部署配置。聊天、个人工作台继续使用各自已有的业务租约。短时翻译、图表、页问答和原件读取保留原 REST 契约。[消息状态、重试和恢复](task-protocol.md) · [机器契约](../contracts/document-task-v1.schema.json)
 
-馆藏引用快照只包含公开被引文献、可用外链和在架综述的去重引用关系。后端按指纹在同一事务中更新 MySQL 引用表，查询时按当前馆藏分类聚合。知识地图首页、领域和专题共用一个页签组件。[引用表结构](../backend/src/main/resources/schema-citation-ranking.sql) · [馆藏页签](../frontend/src/explore/CitationTabs.tsx)
+馆藏引用快照只包含公开被引文献、可用外链和在架综述的去重引用关系。后端按指纹在同一事务中更新 MySQL 引用表，查询时按当前馆藏分类聚合。知识地图首页、领域和专题共用一个页签组件。[引用表结构](../backend/src/main/resources/db/migration/V2__citation_ranking.sql) · [馆藏页签](../frontend/src/explore/CitationTabs.tsx)
 
 上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用仓库内 Deal_survey 的计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch)
 
@@ -66,7 +66,7 @@ KESearch 的 Docker 构建从 `Deal_survey/` 安装 Python 包及其 Web 资源�
 
 NotebookController 从 HTTP 请求取得当前账号并返回响应。NotebookService 校验正文、链接、PDF 版次和修订号，以唯一键首次创建，或按客户端修订号条件更新。并发冲突返回 409。[控制器](../backend/src/main/java/org/javacam/reading/NotebookController.java) · [笔记服务](../backend/src/main/java/org/javacam/reading/NotebookService.java)
 
-[NotebookMapper](../backend/src/main/java/org/javacam/reading/NotebookMapper.java) 读写 MySQL 的 `reading_notebook` 表。启动时通过[账号表初始化脚本](../backend/src/main/resources/schema-users.sql)建表。主键由账号、阅读任务 ID 和原文 SHA-256 组成，正文 JSON、标题、出站链接、修订号与更新时间一起保存。
+[NotebookMapper](../backend/src/main/java/org/javacam/reading/NotebookMapper.java) 读写 MySQL 的 `reading_notebook` 表。启动时通过[账号表初始化脚本](../backend/src/main/resources/db/migration/V8__users.sql)建表。主键由账号、阅读任务 ID 和原文 SHA-256 组成，正文 JSON、标题、出站链接、修订号与更新时间一起保存。
 
 | 请求 | 行为 |
 | --- | --- |

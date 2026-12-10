@@ -15,7 +15,7 @@ def session_info(client, base):
 
 
 def post_headers(client, base, content_type):
-    return {"X-CSRF-TOKEN": session_info(client, base)["csrf"], "Content-Type": content_type}
+    return {"Origin": base.rstrip("/"), "X-CSRF-TOKEN": session_info(client, base)["csrf"], "Content-Type": content_type}
 
 
 def sign_in(client, base, username, password, *, register=False):

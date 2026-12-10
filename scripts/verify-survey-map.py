@@ -438,7 +438,7 @@ def main():
     args = parser.parse_args()
     jobs = locate(args.workspace.resolve(), args.paper or PAPERS)
     sys.dont_write_bytecode = True
-    sys.path[:0] = [str(ROOT / "services/kesearch"), str(ROOT / "Deal_survey/src")]
+    sys.path[:0] = [str(ROOT / "services/kesearch"), str(ROOT / "services/kesearch/Deal_survey/src")]
     papers = args.paper or [paper for paper in (*PAPERS, *OPTIONAL_PAPERS) if paper in jobs]
     for paper in papers:
         job = jobs[paper]

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
+from provider_usage import account
 from deal_survey.prepare import prepare
 from deal_survey.server import RequestError
 from fastapi import FastAPI, Request
@@ -80,7 +81,11 @@ async def internal_worker(request, call_next):
     if request.url.path != "/health" and (not token or not compare_digest(
             request.headers.get("x-javacam-worker", "").encode(), token.encode())):
         return JSONResponse({"error": "请通过 Chat2Flow 工作台访问"}, status_code=403)
-    return await measure_requests(request, call_next)
+    actor = account.set(request.headers.get("x-chat2flow-account", "") if request.url.path != "/health" else "")
+    try:
+        return await measure_requests(request, call_next)
+    finally:
+        account.reset(actor)
 
 
 @app.post("/internal/uploads/{job_id}")

@@ -1,4 +1,4 @@
-name: java-cam
+name: chat2flow-dev
 
 x-python-service: &python-service
   networks: [internal, host-access]
@@ -14,7 +14,7 @@ x-python-service: &python-service
 
 services:
   mysql:
-    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    image: ${MYSQL_IMAGE:-mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00}
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-java_cam}
       MYSQL_USER: ${MYSQL_USER:-java_cam}
@@ -31,6 +31,23 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+  rabbitmq:
+    image: ${RABBITMQ_IMAGE:-rabbitmq:4.2.1-management-alpine@sha256:f1f1ec0bb9b5cb55335a433c00e2f4804bdf90f513e53260ce47b82d2165de24}
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: chat2flow
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-}
+    profiles: [broker]
+    ports: ["127.0.0.1:${RABBITMQ_DEV_PORT:-5673}:5672"]
+    networks: [internal, host-access]
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
   kesearch:
     <<: *python-service
     networks: [internal, reading-egress]
@@ -39,6 +56,18 @@ services:
       JAVACAM_WORKER_TOKEN: ${JAVACAM_WORKER_TOKEN:-}
       JAVACAM_ONLINE_PROCESSING: ${JAVACAM_ONLINE_PROCESSING:-0}
       KET_MINERU_API_TOKEN: ${KET_MINERU_API_TOKEN:-}
+      JAVACAM_TASK_TRANSPORT: ${DEV_TASK_TRANSPORT:-local}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: chat2flow
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-}
+      ALIYUN_REPORT_MODEL: ${ALIYUN_REPORT_MODEL:-}
+      MODEL_CONCURRENCY: ${MODEL_CONCURRENCY:-4}
+      USER_DAILY_MODEL_CALLS: ${USER_DAILY_MODEL_CALLS:-500}
+      USER_MODEL_CONCURRENCY: ${USER_MODEL_CONCURRENCY:-2}
+      MODEL_DAILY_CALLS: ${MODEL_DAILY_CALLS:-5000}
+      MINERU_DAILY_DOCUMENTS: ${MINERU_DAILY_DOCUMENTS:-100}
+      STORAGE_RESERVE_MIB: ${STORAGE_RESERVE_MIB:-1024}
+      CATALOG_PDF_BASE_URL: ${CATALOG_PDF_BASE_URL:-}
       KET_MINERU_MODEL: ${KET_MINERU_MODEL:-vlm}
       JAVACAM_MINERU_RESULT_SOCKET: /data/.runtime/mineru-result.sock
       ALIYUN_BASE_URL: ${ALIYUN_BASE_URL:-}
@@ -51,13 +80,28 @@ services:
       ALIYUN_FIGURE_MODEL: ${ALIYUN_FIGURE_MODEL-qwen3.5-flash}
     build:
       context: ./services/kesearch
-      additional_contexts:
-        deal_survey: ./Deal_survey
     ports:
       - "127.0.0.1:${KESEARCH_PORT:-8101}:8000"
     volumes:
       - ${JAVACAM_RUNTIME_DIR:-./data}/kesearch:/data
       - ./data/SurveyLibrary:/survey-library:ro
+  mineru-result:
+    image: ${CHAT2FLOW_IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME:-chat2flow-dev}}-kesearch:${CHAT2FLOW_VERSION:-local}
+    profiles: [mineru-fallback]
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    command: [python, /app/mineru_result.py]
+    environment: {DATA_DIR: /data}
+    volumes: ["${JAVACAM_RUNTIME_DIR:-./data}/kesearch/.runtime:/data/.runtime"]
+    networks: [reading-egress]
+    restart: unless-stopped
+    mem_limit: 96m
+    logging:
+      options: {max-size: "5m", max-file: "2"}
+    healthcheck:
+      test: [CMD, python, /app/mineru_result.py, --check]
+      interval: 10s
+      timeout: 3s
+      retries: 5
   pageindex:
     <<: *python-service
     profiles: [pageindex]
@@ -86,3 +130,4 @@ networks:
       com.docker.network.bridge.enable_ip_masquerade: "false"
 volumes:
   mysql-data:
+  rabbit-data:

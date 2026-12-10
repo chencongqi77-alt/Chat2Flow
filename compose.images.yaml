@@ -1,0 +1,9 @@
+services:
+  backend:
+    build: !reset null
+  web:
+    build: !reset null
+  kesearch:
+    build: !reset null
+  pageindex:
+    build: !reset null

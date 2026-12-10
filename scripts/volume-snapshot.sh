@@ -6,7 +6,7 @@ action=$1
 dest=$(realpath -m "$2")
 project=$3
 runtime=$(realpath "$4")
-helper=redis:8.2.3-alpine@sha256:08ad0b1d280850169a790dba1393ff7a90aef951fc19632cf4d3ce4f78e679ba
+helper=${REDIS_IMAGE:-redis:8.2.3-alpine@sha256:08ad0b1d280850169a790dba1393ff7a90aef951fc19632cf4d3ce4f78e679ba}
 if [[ -n $(docker ps -q --filter "label=com.docker.compose.project=$project") ]]; then
   echo 'Stop this Compose project and its local development processes before snapshot/restore.' >&2
   exit 1

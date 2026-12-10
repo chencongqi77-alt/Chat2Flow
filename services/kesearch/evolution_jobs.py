@@ -1,4 +1,5 @@
 """Background preparation and publication of a complete evolution view."""
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -78,7 +79,7 @@ class EvolutionSnapshotJobs:
                 if synchronous:
                     run_here = True
                 else:
-                    self.pool.submit(self._run, folder, survey, marker)
+                    self.pool.submit(copy_context().run, self._run, folder, survey, marker)
             progress = self.running.get(job) or record.get("progress")
             result = {"status": "building", "stage": "notes", **match}
             if progress:

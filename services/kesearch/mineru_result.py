@@ -1,4 +1,4 @@
-"""Fetch a completed MinerU result for Chat2Flow through the host when Docker Desktop cannot reach its CDN."""
+"""Fetch a completed MinerU result for Chat2Flow over the private fallback socket."""
 import argparse
 from contextlib import closing
 import fcntl
@@ -78,7 +78,7 @@ class ResultRequest(socketserver.StreamRequestHandler):
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--check", action="store_true")
-    os.chdir(Path(os.environ.get("JAVACAM_RUNTIME_DIR", Path(__file__).resolve().parents[1] / "data")) / "kesearch")
+    os.chdir(os.environ.get("DATA_DIR", "/data"))
     if args.parse_args().check:
         with closing(socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)) as probe:
             probe.settimeout(1)

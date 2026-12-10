@@ -1,0 +1,23 @@
+services:
+  backend:
+    mem_limit: 640m
+    cpus: 1.0
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=55 -XX:ActiveProcessorCount=2"
+  kesearch:
+    mem_limit: 768m
+    cpus: 1.0
+    environment: {MODEL_CONCURRENCY: "1"}
+  mysql:
+    mem_limit: 576m
+    cpus: 1.0
+    command: [--innodb-buffer-pool-size=96M, --max-connections=45, --performance-schema=OFF]
+  rabbitmq:
+    mem_limit: 384m
+    cpus: 0.75
+    environment: {RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"}
+  pageindex:
+    mem_limit: 768m
+    cpus: 1.0
+  prometheus:
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.size=256MB]

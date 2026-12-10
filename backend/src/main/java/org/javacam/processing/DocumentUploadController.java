@@ -3,7 +3,6 @@ package org.javacam.processing;
 import java.io.IOException;
 import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
-import org.javacam.config.LocalRequest;
 import org.javacam.document.JobAccess;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
@@ -15,16 +14,13 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 class DocumentUploadController {
     private final ManagedUpload uploads;
-    private final int frontendPort;
 
-    DocumentUploadController(ManagedUpload uploads, @Value("${FRONTEND_PORT:5173}") int frontendPort) {
+    DocumentUploadController(ManagedUpload uploads) {
         this.uploads = uploads;
-        this.frontendPort = frontendPort;
     }
 
     @PostMapping("/api/jobs")
     ResponseEntity<?> create(HttpServletRequest request) throws IOException {
-        if (!LocalRequest.localAccess(request, frontendPort)) return error(403, "请从本地阅读台访问");
         long length = request.getContentLengthLong();
         if (length < 5 || length > ManagedUpload.MAX_PDF_BYTES)
             return error(length < 0 ? 411 : length < 5 ? 400 : 413, "请选择 200 MiB 以内的有效 PDF");

@@ -1,6 +1,7 @@
 import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {PanelLeftClose, PanelLeftOpen, Scan, Columns2, Columns3, Eye, EyeOff} from 'lucide-react'
-import type {NoteEntry,NoteProgress,PdfHost} from './notes/notebook'
+import type {NoteEntry,PdfHost} from './notes/notebook'
+import {useNoteDelivery} from './notes/useNoteDelivery'
 import type {PdfSelection} from '../chat/readingPrompts'
 import {bindPaneSplitters} from '../paneSplitters'
 import type {ReadingResponse} from './ArchitectureReading'
@@ -46,23 +47,7 @@ export default function Knowledge({job}:{job:Job}) {
   const [previewNode,setPreviewNode]=useState<string|null>(null)
   const [guideNames,setGuideNames]=useState<Record<string,string>>({})
   const [chatQuote,setChatQuote]=useState<PdfSelection|null>(null)
-  const [noteEntry,setNoteEntry]=useState<NoteEntry|null>(null)
-  const [noteProgress,setNoteProgress]=useState<NoteProgress>({})
-  function reflectSavedAnswers(keys:string[]){
-    setNoteProgress(prev=>{
-      const saved=Object.keys(prev).filter(k=>k.startsWith('chat-')&&prev[k]==='saved')
-      if(keys.length===saved.length&&keys.every(k=>prev[k]==='saved'))return prev
-      const next={...prev}
-      for(const key of saved)delete next[key]
-      for(const key of keys)if(key.startsWith('chat-'))next[key]='saved'
-      return next
-    })
-  }
-  const entryConsumed=useCallback((entry:NoteEntry,ok:boolean)=>{
-    setNoteProgress(values=>({...values,[entry.key]:ok?'saved':'failed'}))
-    setNoteEntry(current=>current===entry?null:current)
-  },[])
-  useEffect(()=>{if(!noteEntry)return;const t=setTimeout(()=>entryConsumed(noteEntry,false),30000);return ()=>clearTimeout(t)},[noteEntry,entryConsumed])
+  const {noteEntry,noteProgress,reflectSavedAnswers,entryConsumed,queueNote}=useNoteDelivery()
   const [tab,setTab]=useState<Tab>(readTab)
   const [pdfVisited,setPdfVisited]=useState(tab==='pdf')
   const [{page,sectionId},setPosition]=useState(()=>({
@@ -236,10 +221,7 @@ export default function Knowledge({job}:{job:Job}) {
     if(url.href!==location.href) history.replaceState(history.state,'',url)
   },[page,activeSection,sections,tab,architectureView,graphSectionId,conceptId,mapPaper,map,focusId,readingFocus,assistance])
   function appendNote(entry:NoteEntry) {
-    if(noteEntry)return
-    setNoteEntry(entry)
-    setNoteProgress(v=>({...v,[entry.key]:'saving'}))
-    setPdfVisited(true)
+    if (queueNote(entry)) setPdfVisited(true)
   }
   function viewAnswer(key:string) {
     if(architectureView)goToPdf(page,sectionId)

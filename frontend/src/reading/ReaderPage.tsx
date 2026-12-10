@@ -1,6 +1,6 @@
 import {lazy, Suspense, useEffect, useRef, useState, type ReactNode} from 'react'
 import {BookOpen, Check, CircleAlert, FileText, Library, Upload} from 'lucide-react'
-import readerStyle from '/web/style.css?inline'
+import readerStyle from './reader-base.css?inline'
 import {fetchWithSession,responseJson} from '../api'
 import {platformUser} from '../account/session'
 import {urlFor,useLocation} from '../explore/data'

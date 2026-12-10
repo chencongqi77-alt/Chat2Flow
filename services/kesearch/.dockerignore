@@ -1,0 +1,10 @@
+__pycache__
+**/__pycache__
+**/*.pyc
+Deal_survey/test
+Deal_survey/.env*
+Deal_survey/.venv
+Deal_survey/workspace
+Deal_survey/build
+Deal_survey/dist
+Deal_survey/src/*.egg-info

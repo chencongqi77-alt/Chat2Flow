@@ -19,3 +19,4 @@ __pycache__/
 /research-export-*.zip
 /reports/
 .pytest_cache/
+/.env.dev

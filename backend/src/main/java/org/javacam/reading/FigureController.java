@@ -1,6 +1,5 @@
 package org.javacam.reading;
 
-import org.javacam.config.LocalRequest;
 
 import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,17 +15,13 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 class FigureController {
     private final FigureService figures;
-    private final int frontendPort;
 
-    FigureController(FigureService figures, @Value("${FRONTEND_PORT:5173}") int frontendPort) {
+    FigureController(FigureService figures) {
         this.figures = figures;
-        this.frontendPort = frontendPort;
     }
 
     @RequestMapping(path="/api/jobs/{doc}/figures/{figure}/analysis", method={RequestMethod.GET, RequestMethod.POST})
     ResponseEntity<?> analysis(@PathVariable String doc, @PathVariable String figure, HttpServletRequest request) {
-        if (!LocalRequest.localAccess(request, frontendPort))
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "请从本地阅读台访问"));
         try {
             var result = figures.state(doc, figure, request.getMethod().equals("POST"));
             return ResponseEntity.status(result.status().equals("queued") || result.status().equals("running") ? 202 : 200)

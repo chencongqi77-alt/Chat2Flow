@@ -4,8 +4,8 @@ WORKDIR /app
 COPY requirements.lock .
 RUN --mount=type=cache,target=/root/.cache/pip python -m pip install --only-binary=:all: -r requirements.lock
 # Install the package and its reader assets from the Chat2Flow source tree.
-COPY --from=deal_survey /pyproject.toml /README.md /tmp/deal_survey/
-COPY --from=deal_survey /src /tmp/deal_survey/src
+COPY Deal_survey/pyproject.toml Deal_survey/README.md /tmp/deal_survey/
+COPY Deal_survey/src /tmp/deal_survey/src
 RUN --network=none python -m pip install --no-index --no-build-isolation --no-deps /tmp/deal_survey && rm -rf /tmp/deal_survey && python -m pip check
 COPY *.py ./
 COPY reading-guides/ ./reading-guides/

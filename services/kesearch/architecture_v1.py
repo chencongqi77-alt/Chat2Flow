@@ -240,7 +240,7 @@ def infer(config,prompt,single=False):
         body={"model":model,"temperature":0.1,"max_tokens":300,"response_format":{"type":"json_schema","json_schema":{"name":"reading","strict":True,"schema":schema}},
               "messages":[{"role":"system","content":system},{"role":"user","content":prompt}]}
         req=Request(url+"/chat/completions",json.dumps(body).encode(),headers={"Content-Type":"application/json"})
-        with build_opener(ProxyHandler({})).open(req,timeout=25) as stream: choice=json.loads(stream.read(65536))["choices"][0]
+        with aliyun.model_slot(), build_opener(ProxyHandler({})).open(req,timeout=25) as stream: choice=json.loads(stream.read(65536))["choices"][0]
     else:choice=aliyun.chat_choice(model,system,prompt,max_tokens=330,timeout=23,json_object=True)
     raw=json.loads(choice["message"]["content"]) if choice.get("finish_reason")=="stop" else {}
     if single and isinstance(raw,dict):raw["依据"]=[1]

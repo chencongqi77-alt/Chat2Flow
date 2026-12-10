@@ -118,6 +118,9 @@ public class CatalogSource {
     }
 
     private static byte[] resource(String filename) throws IOException {
+        String directory = System.getenv("CHAT2FLOW_CATALOG_DIR");
+        if (directory != null && !directory.isBlank())
+            return java.nio.file.Files.readAllBytes(java.nio.file.Path.of(directory, filename));
         return new ClassPathResource("catalog/" + filename).getContentAsByteArray();
     }
 }

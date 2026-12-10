@@ -1,3 +1,10 @@
+x-production: &production
+  restart: unless-stopped
+  stop_grace_period: 45s
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
 x-task-env: &task-env
   JAVACAM_TASK_TRANSPORT: rabbit
   RABBITMQ_HOST: rabbitmq
@@ -7,9 +14,14 @@ x-task-env: &task-env
 
 services:
   mysql:
+    <<: *production
+    mem_limit: 1g
     networks: !override [internal]
     ports: !reset []
   kesearch:
+    <<: *production
+    image: ${CHAT2FLOW_IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME:-chat2flow-prod}}-kesearch:${CHAT2FLOW_VERSION:-local}
+    mem_limit: 2g
     ports: !reset []
     environment:
       <<: *task-env
@@ -19,25 +31,21 @@ services:
     depends_on:
       rabbitmq: {condition: service_healthy}
   pageindex:
+    <<: *production
+    image: ${CHAT2FLOW_IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME:-chat2flow-prod}}-pageindex:${CHAT2FLOW_VERSION:-local}
+    mem_limit: 1g
     ports: !reset []
     networks: !override [internal]
   rabbitmq:
-    image: rabbitmq:4.2.1-management-alpine@sha256:f1f1ec0bb9b5cb55335a433c00e2f4804bdf90f513e53260ce47b82d2165de24
-    hostname: rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: chat2flow
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Run scripts/prod.sh init}
-    networks: [internal]
-    volumes:
-      - rabbit-data:/var/lib/rabbitmq
-      - ./deploy/rabbitmq-plugins:/etc/rabbitmq/enabled_plugins:ro
-    healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_port_connectivity"]
-      interval: 10s
-      timeout: 8s
-      retries: 12
+    <<: *production
+    mem_limit: 640m
+    profiles: !reset []
+    networks: !override [internal]
+    ports: !reset []
   redis:
-    image: redis:8.2.3-alpine@sha256:08ad0b1d280850169a790dba1393ff7a90aef951fc19632cf4d3ce4f78e679ba
+    <<: *production
+    mem_limit: 192m
+    image: ${REDIS_IMAGE:-redis:8.2.3-alpine@sha256:08ad0b1d280850169a790dba1393ff7a90aef951fc19632cf4d3ce4f78e679ba}
     command: [redis-server, --appendonly, "yes", --maxmemory, 64mb, --maxmemory-policy, allkeys-lru]
     volumes: [redis-data:/data]
     networks: [internal]
@@ -47,6 +55,9 @@ services:
       timeout: 3s
       retries: 12
   backend:
+    <<: *production
+    image: ${CHAT2FLOW_IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME:-chat2flow-prod}}-backend:${CHAT2FLOW_VERSION:-local}
+    mem_limit: 1g
     build:
       context: ./backend
       additional_contexts:
@@ -56,7 +67,17 @@ services:
       <<: *task-env
       SERVER_ADDRESS: 0.0.0.0
       BACKEND_PORT: 8080
-      FRONTEND_PORT: ${FRONTEND_PORT:-5173}
+      FRONTEND_PORT: ${WEB_PORT:-32000}
+      CHAT2FLOW_CATALOG_DIR: /survey-library
+      CHAT2FLOW_PUBLIC_ORIGINS: ${CHAT2FLOW_PUBLIC_ORIGINS:-}
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      CHAT2FLOW_ADMISSION: "true"
+      USER_DAILY_MODEL_REQUESTS: ${USER_DAILY_MODEL_REQUESTS:-250}
+      GLOBAL_DAILY_TASKS: ${GLOBAL_DAILY_TASKS:-3000}
+      USER_PENDING_UPLOADS: ${USER_PENDING_UPLOADS:-8}
+      USER_DAILY_TASKS: ${USER_DAILY_TASKS:-100}
+      USER_DAILY_UPLOAD_MIB: ${USER_DAILY_UPLOAD_MIB:-512}
+      STORAGE_RESERVE_MIB: ${STORAGE_RESERVE_MIB:-1024}
       MANAGEMENT_PORT: 9090
       MANAGEMENT_ADDRESS: 0.0.0.0
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-java_cam}?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectTimeout=2000&socketTimeout=3000&connectionTimeZone=%2B00:00&forceConnectionTimeZoneToSession=true
@@ -69,7 +90,9 @@ services:
       JAVACAM_DATA_DIR: /data
       JAVACAM_WORKER_TOKEN: ${JAVACAM_WORKER_TOKEN:?Run scripts/prod.sh init}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
-    volumes: ["${JAVACAM_RUNTIME_DIR:-./data}/kesearch:/data"]
+    volumes:
+      - ${JAVACAM_RUNTIME_DIR:-./data}/kesearch:/data
+      - ./data/SurveyLibrary:/survey-library:ro
     networks: [internal, reading-egress]
     depends_on:
       mysql: {condition: service_healthy}
@@ -81,11 +104,12 @@ services:
       retries: 18
       start_period: 15s
   web:
+    <<: *production
+    image: ${CHAT2FLOW_IMAGE_PREFIX:-${COMPOSE_PROJECT_NAME:-chat2flow-prod}}-web:${CHAT2FLOW_VERSION:-local}
+    mem_limit: 128m
     build:
       context: ./frontend
-      additional_contexts:
-        reader_web: ./Deal_survey/src/deal_survey/web
-    ports: ["127.0.0.1:${FRONTEND_PORT:-5173}:8080"]
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-32000}:8080"]
     networks: [internal, host-access]
     depends_on:
       backend: {condition: service_healthy}
@@ -95,7 +119,9 @@ services:
       timeout: 6s
       retries: 9
   prometheus:
-    image: prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    <<: *production
+    mem_limit: 512m
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.5.0@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996}
     profiles: [monitoring]
     healthcheck:
       test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:9090/-/ready]
@@ -107,7 +133,9 @@ services:
       - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
   grafana:
-    image: grafana/grafana:12.3.1@sha256:2175aaa91c96733d86d31cf270d5310b278654b03f5718c59de12a865380a31f
+    <<: *production
+    mem_limit: 512m
+    image: ${GRAFANA_IMAGE:-grafana/grafana:12.3.1@sha256:2175aaa91c96733d86d31cf270d5310b278654b03f5718c59de12a865380a31f}
     profiles: [monitoring]
     healthcheck:
       test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:3000/api/health]
@@ -124,7 +152,6 @@ services:
       - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
 volumes:
-  rabbit-data:
   redis-data:
   prometheus-data:
   grafana-data:

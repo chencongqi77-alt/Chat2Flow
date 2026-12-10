@@ -12,6 +12,10 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class JobRegistry {
     private final JobMapper jobs;
+    @org.springframework.beans.factory.annotation.Value("${USER_PENDING_UPLOADS:8}")
+    private int pendingLimit;
+    @org.springframework.beans.factory.annotation.Value("${CHAT2FLOW_ADMISSION:false}")
+    private boolean limitUploads;
 
     private final LibraryFiles files;
     private final ObjectMapper json;
@@ -25,6 +29,13 @@ public class JobRegistry {
     public record Pending(String id, String version) {}
 
     public void registerUpload(String id, String owner, String name, String version) {
+        if (limitUploads && owner != null && owner.startsWith("user:")) {
+            // ManagedUpload registers the owner and outbox command in one transaction.
+            jobs.lockUploadOwner(owner.substring(5));
+            if (jobs.pendingForOwner(owner) >= pendingLimit)
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "请等待当前上传解析完成");
+        }
         jobs.createUpload(id, owner, name, version);
     }
 

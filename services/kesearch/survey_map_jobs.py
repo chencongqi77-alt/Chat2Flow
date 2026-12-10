@@ -1,4 +1,5 @@
 """Cache the survey classification independently from its leaf bibliographies."""
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from hashlib import sha256
@@ -194,7 +195,7 @@ class SurveyMapJobs:
             self.failures.pop(folder, None)
             self.running.add(folder)
             if not synchronous:
-                self.pool.submit(self._generate, folder, key)
+                self.pool.submit(copy_context().run, self._generate, folder, key)
                 return
         self._generate(folder, key)
 

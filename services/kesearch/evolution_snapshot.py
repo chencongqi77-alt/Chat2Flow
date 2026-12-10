@@ -1,5 +1,6 @@
 """Prepare a complete, versioned set of source-checked explanations before it is served."""
 from collections import defaultdict
+from contextvars import copy_context
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from copy import deepcopy
@@ -154,7 +155,7 @@ def _run_round(folder, inputs, pending, batch_size, cancelled, accept):
                     exhausted = True
                     break
                 batch = {rid: inputs.records[rid] for rid in ids}
-                task = pool.submit(generate_items, folder, batch, inputs.model, inputs.endpoint)
+                task = pool.submit(copy_context().run, generate_items, folder, batch, inputs.model, inputs.endpoint)
                 running[task] = ids
             if provider_down:
                 for ids in queue:

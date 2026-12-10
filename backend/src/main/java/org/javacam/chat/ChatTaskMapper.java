@@ -8,7 +8,7 @@ import static org.javacam.chat.ChatMapper.TURN;
 
 @Mapper
 interface ChatTaskMapper {
-    record Task(long seq, long chat, String job, String version) {}
+    record Task(long seq, long chat, String job, String version, String username) {}
 
     @Select("SELECT " + TURN + " FROM survey_chat_turn WHERE seq=#{seq}")
     Turn bySequence(long seq);
@@ -21,7 +21,7 @@ interface ChatTaskMapper {
 
     // The lease outlasts the worker HTTP deadline. Only the holder may publish a reply.
     String ELIGIBLE = "(status='queued' OR (status='running' AND leased_at < NOW() - INTERVAL 9 MINUTE))";
-    @Select("SELECT t.seq,t.chat_seq,c.job_id,c.document_version FROM survey_chat_turn t JOIN survey_chat c ON c.seq=t.chat_seq " +
+    @Select("SELECT t.seq,t.chat_seq,c.job_id,c.document_version,c.username FROM survey_chat_turn t JOIN survey_chat c ON c.seq=t.chat_seq " +
             "WHERE " + ELIGIBLE + " ORDER BY t.seq LIMIT 1")
     Task next();
 

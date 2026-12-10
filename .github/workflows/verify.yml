@@ -63,8 +63,8 @@ jobs:
           path: |
             reports/playwright.xml
             backend/target/surefire-reports/TEST-*.xml
-            data/dev/playwright/**/*-desktop.png
-            data/dev/playwright/**/*-mobile.png
+            data/runtime/dev/dev/playwright/**/*-desktop.png
+            data/runtime/dev/dev/playwright/**/*-mobile.png
           retention-days: 7
   production:
     runs-on: ubuntu-24.04
@@ -75,9 +75,14 @@ jobs:
         env:
           GIT_ALLOW_PROTOCOL: ""
           COMPOSE_PROJECT_NAME: chat2flow-ci
-          JAVACAM_RUNTIME_DIR: ${{ runner.temp }}/chat2flow
+          JAVACAM_RUNTIME_DIR: ${{ runner.temp }}/chat2flow-runtime
           JAVACAM_CONFIG_FILE: ${{ runner.temp }}/chat2flow.env
-          COMPOSE_PROFILES: pageindex,monitoring
+          COMPOSE_PROFILES: pageindex,monitoring,mineru-fallback
+          CHAT2FLOW_IMAGE_PREFIX: chat2flow-ci
+          WEB_PORT: '32000'
+          WEB_BIND: 0.0.0.0
+          CHAT2FLOW_PUBLIC_ORIGINS: http://127.0.0.2:32000
+          LOW_RESOURCE: '1'
         run: |
           test "$(git rev-parse --is-shallow-repository)" = true
           test ! -e reference
@@ -85,20 +90,27 @@ jobs:
           python3 -m venv /tmp/chat2flow-test-tools
           /tmp/chat2flow-test-tools/bin/pip install jsonschema==4.25.1
           scripts/prod.sh init
+          scripts/prod.sh doctor
+          scripts/prod.sh build
           scripts/prod.sh up
           mkdir -p reports
-          python3 scripts/test-production.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --monitoring --output reports/production.json
-          /tmp/chat2flow-test-tools/bin/python scripts/test-task-delivery.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --output reports/task-delivery.json
-          python3 scripts/test-upgrade.py seed --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account" --output reports/seed.json
+          python3 scripts/test-production.py --base http://127.0.0.2:32000 --fault-project "$COMPOSE_PROJECT_NAME" --monitoring --output reports/production.json
+          /tmp/chat2flow-test-tools/bin/python scripts/test-task-delivery.py --base http://127.0.0.2:32000 --fault-project "$COMPOSE_PROJECT_NAME" --output reports/task-delivery.json
+          python3 scripts/test-upgrade.py seed --base http://127.0.0.2:32000 --state "$RUNNER_TEMP/check-account" --output reports/seed.json
           scripts/prod.sh down
           scripts/prod.sh backup "$RUNNER_TEMP/chat2flow-backup"
           initial_runtime="$JAVACAM_RUNTIME_DIR"
           export COMPOSE_PROJECT_NAME=chat2flow-ci-restored JAVACAM_RUNTIME_DIR="$RUNNER_TEMP/chat2flow-restored"
           mkdir -p "$JAVACAM_RUNTIME_DIR/dev"
           cp "$initial_runtime/dev/"{worker-token,rabbit-password,grafana-password} "$JAVACAM_RUNTIME_DIR/dev/"
+          scripts/package-deployment.sh chat2flow-ci local "$RUNNER_TEMP/deploy.tar.gz"
+          tar xzf "$RUNNER_TEMP/deploy.tar.gz" -C "$RUNNER_TEMP"
+          repo=$PWD
+          cd "$RUNNER_TEMP/chat2flow"
+          export DEPLOY_MODE=images
           scripts/prod.sh restore "$RUNNER_TEMP/chat2flow-backup"
           scripts/prod.sh up
-          python3 scripts/test-upgrade.py check --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account" --output reports/restored.json
+          python3 "$repo/scripts/test-upgrade.py" check --base http://127.0.0.2:32000 --state "$RUNNER_TEMP/check-account" --output "$repo/reports/restored.json"
           scripts/prod.sh down
       - uses: actions/upload-artifact@v4
         if: always()
@@ -106,3 +118,39 @@ jobs:
           name: production-results
           path: reports/*.json
           retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [acceptance, production]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - *checkout
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested Linux production images and deployment files
+        env:
+          COMPOSE_PROFILES: pageindex
+          GIT_ALLOW_PROTOCOL: ""
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export CHAT2FLOW_IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}" CHAT2FLOW_VERSION="$GITHUB_REF_NAME"
+          scripts/prod.sh init
+          scripts/prod.sh build
+          scripts/prod.sh compose push backend web kesearch pageindex
+          for service in backend web kesearch pageindex; do
+            image="$CHAT2FLOW_IMAGE_PREFIX-$service"
+            docker tag "$image:$CHAT2FLOW_VERSION" "$image:sha-$GITHUB_SHA"
+            docker push "$image:sha-$GITHUB_SHA"
+          done
+          scripts/package-deployment.sh "$CHAT2FLOW_IMAGE_PREFIX" "$CHAT2FLOW_VERSION" chat2flow-deploy.tar.gz
+          sha256sum chat2flow-deploy.tar.gz > SHA256SUMS
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" chat2flow-deploy.tar.gz SHA256SUMS --clobber

@@ -1,5 +1,6 @@
 """Complete the reference column of a survey taxonomy and read evidence for individual studies."""
 from collections import Counter, defaultdict
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -17,8 +18,8 @@ from reference_sources import resolved_reference_catalogue
 from reference_metadata import printed_number, publication_year, unique_printed_numbers
 from survey_branches import literature_branches
 from survey_figure import _author_index, _printed_reference
-from survey_map import (INLINE, Sources, _ask, _indexed_passages, _key,
-                        _section_label, _terms, _valid_label)
+from survey_evidence import Sources, _terms
+from survey_map import INLINE, _ask, _indexed_passages, _key, _section_label, _valid_label
 from survey_paper_sources import paper_link_signature, read_paper_sources
 
 
@@ -762,7 +763,7 @@ def expand_survey_map(folder, survey_map, model=None, *, ask=None, read_sources=
     batches = [pending[i:i+BATCH_SIZE] for i in range(0, len(pending), BATCH_SIZE)]
     failed = False
     with ThreadPoolExecutor(max_workers=3, thread_name_prefix="read-cited-paper") as pool:
-        tasks = [(batch, pool.submit(_read_batch, batch, placements, prepared, model, ask or _ask)) for batch in batches]
+        tasks = [(batch, pool.submit(copy_context().run, _read_batch, batch, placements, prepared, model, ask or _ask)) for batch in batches]
         for batch, task in tasks:
             try:
                 accepted = task.result()
