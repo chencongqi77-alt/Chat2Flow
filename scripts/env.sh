@@ -28,7 +28,7 @@ init_env() {
   fi
   settings=$(python3 scripts/config.py read "$JAVACAM_CONFIG_FILE") || return 1
   eval "$settings"
-  if (( legacy )) && [[ -z ${COMPOSE_PROJECT_NAME:-} ]] && docker volume inspect java-cam_mysql-data >/dev/null 2>&1; then
+  if (( legacy )) && [[ ${COMPOSE_PROJECT_NAME:-java-cam} == java-cam ]] && docker volume inspect java-cam_mysql-data >/dev/null 2>&1; then
     PROJECT_NAME=java-cam
     : "${JAVACAM_RUNTIME_DIR:=$legacy_root}"
   else
@@ -42,7 +42,13 @@ init_env() {
     (umask 077; mkdir -p "$RUN_DIR" "$JAVACAM_RUNTIME_DIR"/{documents,kesearch,pageindex})
   fi
   local item variable file
-  for item in 'JAVACAM_WORKER_TOKEN:worker-token' 'RABBITMQ_PASSWORD:rabbit-password' 'GRAFANA_PASSWORD:grafana-password' 'MYSQL_PASSWORD:mysql-password' 'MYSQL_ROOT_PASSWORD:mysql-root-password'; do
+  local credentials=(JAVACAM_WORKER_TOKEN:worker-token MYSQL_PASSWORD:mysql-password MYSQL_ROOT_PASSWORD:mysql-root-password)
+  if [[ $mode == prod ]]; then
+    credentials+=(RABBITMQ_PASSWORD:rabbit-password GRAFANA_PASSWORD:grafana-password)
+  elif [[ ${DEV_TASK_TRANSPORT:-local} == rabbit || ",${COMPOSE_PROFILES:-}," == *,broker,* ]]; then
+    credentials+=(RABBITMQ_PASSWORD:rabbit-password)
+  fi
+  for item in "${credentials[@]}"; do
     variable=${item%:*}
     file="$RUN_DIR/${item#*:}"
     if [[ -z ${!variable:-} ]]; then

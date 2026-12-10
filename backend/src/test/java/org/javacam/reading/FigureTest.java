@@ -11,7 +11,7 @@ class FigureTest {
         var source = json.readTree("""
             {"page":4,"blockIndex":12,"evidence":[{"id":"image","page":4}]}
             """);
-        var task = new FigureMapper.Task(1,"document","version","fig-12","parser","running","","","");
+        var task = new FigureMapper.Task(1,"document","version","fig-12","parser","running","","","",null);
         var reply = json.readTree("""
             {"documentId":"document","documentVersion":"version","figureId":"fig-12","parserVersion":"parser",
              "page":4,"blockIndex":12,"evidence":[{"id":"image","page":4}],

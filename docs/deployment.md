@@ -15,7 +15,7 @@ export LOW_RESOURCE=1 COMPOSE_PROFILES=pageindex
 curl --noproxy '*' -fsS http://127.0.0.1:32000/api/status
 ```
 
-默认 Web 监听 127.0.0.1:32000。向局域网或公网提供 HTTP 时，在 .env 设置以下值，将示例 IP 换成实际服务器地址，再执行 up。防火墙和安全组应只允许所需入口。
+新配置默认 Web 监听 127.0.0.1:32000。旧配置缺少 WEB_PORT 时沿用其 FRONTEND_PORT。在旧 .env 设置 WEB_PORT=32000 后重启即可切换到新端口。向局域网或公网提供 HTTP 时，在 .env 设置以下值，将示例 IP 换成实际服务器地址，再执行 up。防火墙和安全组应只允许所需入口。
 
 ```dotenv
 WEB_BIND=0.0.0.0

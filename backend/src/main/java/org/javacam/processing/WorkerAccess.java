@@ -13,9 +13,13 @@ public final class WorkerAccess {
 
     public static HttpClient client() { return client; }
 
-    public static HttpRequest.Builder authorize(HttpRequest.Builder request) {
+    public static String currentAccount() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        return authorize(request, auth != null && auth.isAuthenticated() ? auth.getName() : null);
+        return auth != null && auth.isAuthenticated() ? auth.getName() : null;
+    }
+
+    public static HttpRequest.Builder authorize(HttpRequest.Builder request) {
+        return authorize(request, currentAccount());
     }
 
     static String accountKey(String user) {

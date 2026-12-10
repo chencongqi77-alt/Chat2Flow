@@ -214,7 +214,7 @@
       "failures": 0
     },
     "dealSurveyWithPinnedFullExtras": 64,
-    "scripts": 8,
+    "scripts": 9,
     "playwright": 93
   },
   "ci": {

@@ -109,7 +109,8 @@ def main():
         # Seed only this newly registered fixture to one request below its configured daily budget.
         limit = int(subprocess.check_output(["docker","exec",java,"printenv","USER_DAILY_TASKS"],text=True))
         assert limit > 0
-        seed = f"INSERT INTO request_budget VALUES(UTC_DATE(),'{username}','tasks',{limit-1})"
+        seed = (f"INSERT INTO request_budget VALUES(UTC_DATE(),'{username.upper()}','tasks',{limit}),"
+                f"(UTC_DATE(),'{username}','tasks',{limit-1})")
         subprocess.run(["docker","exec",container("mysql"),"sh","-ec",
             'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "$1"', "mysql", seed],check=True)
         opening = Request(base + "/api/papers/read", data=b'{"paper_id":"2604.15951"}',
