@@ -1,0 +1,10 @@
+#!/bin/sh
+# Resolve the checksum-pinned Wrapper distribution before running build goals.
+# Only bootstrap may be retried. Compiler and test failures propagate directly.
+set -eu
+cd "$(dirname "$0")"
+if [ -z "${MVNW_REPOURL:-}" ] && ! ./mvnw --version >/dev/null; then
+    export MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2
+    echo "Maven Wrapper bootstrap failed at Central; trying the Central mirror." >&2
+fi
+exec ./mvnw "$@"

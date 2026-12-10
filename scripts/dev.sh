@@ -75,7 +75,7 @@ for port in sys.argv[1:]:
         except OSError as exc:
             sys.exit(f"Local port {port} is unavailable: {exc}")
 PY
-    (cd backend && ./mvnw -q -B package)
+    (cd backend && ./maven -q -B package)
     (
       cd frontend
       deps_hash=$(sha256sum package-lock.json package.json | sha256sum)

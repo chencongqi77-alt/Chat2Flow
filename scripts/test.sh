@@ -9,7 +9,7 @@ redis_id=$(docker run -d --rm -p 127.0.0.1::6379 redis:8.2.3-alpine@sha256:08ad0
 trap 'docker stop "$redis_id" >/dev/null' EXIT
 redis_port=$(docker port "$redis_id" 6379/tcp)
 (cd backend && MYSQL_PASSWORD="$MYSQL_PASSWORD" JAVACAM_DB_TEST=1 JAVACAM_REDIS_TEST=1 \
-  SPRING_DATA_REDIS_PORT="${redis_port##*:}" ./mvnw -q -B test)
+  SPRING_DATA_REDIS_PORT="${redis_port##*:}" ./maven -q -B test)
 
 for service in kesearch pageindex; do
   image=$(compose --profile pageindex config --images "$service")

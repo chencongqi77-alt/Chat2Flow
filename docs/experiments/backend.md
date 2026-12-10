@@ -68,7 +68,7 @@ python3 scripts/benchmark-sql-indexes.py --db-container "$BASE_DB" --database "$
   --out /tmp/chat2flow-indexes.json
 ```
 
-测试隔离的数据库实例支持 `JAVACAM_DB_TEST=1 JAVACAM_REDIS_TEST=1 ./mvnw test`（在 backend 目录执行）。Redis 测试同时读取 Spring 的 Redis 连接配置。GitHub 导入在线测试单独由 `JAVACAM_GITHUB_TEST=1` 启用；付费图表测试另需明确指定任务和图表。
+测试隔离的数据库实例支持 `JAVACAM_DB_TEST=1 JAVACAM_REDIS_TEST=1 ./maven test`（在 backend 目录执行）。Redis 测试同时读取 Spring 的 Redis 连接配置。GitHub 导入在线测试单独由 `JAVACAM_GITHUB_TEST=1` 启用；付费图表测试另需明确指定任务和图表。
 
 ## 升级与回滚
 
