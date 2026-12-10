@@ -1,27 +1,11 @@
 # 部署与数据恢复
 
-## 本次交付的本机实例
+## 从 Git 检出启动
 
-应用在 [127.0.0.1:15177](http://127.0.0.1:15177/) 提供服务，监控在 [127.0.0.1:13007](http://127.0.0.1:13007/)。项目 `chat2flow-production` 使用单独的数据库、离线配置和三篇预装演示读本，首次访问可直接注册。原开发实例保留自己的账号和阅读记录。Grafana 登录名为 `admin`，首次密码保存在本实例的 `data/production/dev/grafana-password`。[交付时的健康与演示数据](experiments/local-deployment.json)
-
-从仓库根目录在同一终端执行以下命令管理此实例。
-
-```bash
-export COMPOSE_PROJECT_NAME=chat2flow-production
-export JAVACAM_RUNTIME_DIR="$PWD/data/production"
-export JAVACAM_CONFIG_FILE="$JAVACAM_RUNTIME_DIR/dev/config.env"
-export COMPOSE_PROFILES=pageindex,monitoring
-./scripts/prod.sh status
-# 需要停机时执行 ./scripts/prod.sh down，重新启动执行 ./scripts/prod.sh up
-```
-
-## 从轻量检出启动
-
-沿用 README 的 sparse-checkout 清单，包括全部题录、分类、校验清单以及三篇演示 PDF 和对应压缩包。正式部署需要支持 `!override` 和额外构建上下文的 Docker Compose 2.24.4+、BuildKit、Bash、Git、Python 3、flock。JDK 21 和 Node 24 在构建容器内。镜像由 Dockerfile、依赖锁和 digest 固定。开发模式的 Java/Vite 在宿主机运行。[轻量检出](../README.md#快速开始) · [上游固定提交](upstream.md)
+完整克隆包含公共馆藏原件。轻量检出沿用 README 的清单，包含全部题录、引用快照、校验清单及三篇演示 PDF 和对应读本。正式部署需要支持 `!override` 和额外构建上下文的 Docker Compose 2.24.4+、BuildKit、Bash、Git、Python 3、flock。JDK 21 和 Node 24 在构建容器内。镜像由 Dockerfile、依赖锁和 digest 固定。开发模式的 Java/Vite 在宿主机运行。[轻量检出](../README.md#快速开始) · [上游固定提交](upstream.md)
 
 ```bash
 ./scripts/prod.sh init
-./scripts/fetch-python-refs.sh
 COMPOSE_PROFILES=pageindex,monitoring ./scripts/prod.sh up
 ./scripts/prod.sh status
 curl --noproxy '*' -fsS http://127.0.0.1:5173/api/status
@@ -92,4 +76,4 @@ python3 -m venv /tmp/chat2flow-test-tools
 
 正式链路的双账号检查包含列表隐藏、十个私有资源请求和原账号重登后的 PDF 比对。回执实验只改动此次脚本刚创建的合成任务。冷备份前运行 `scripts/test-upgrade.py seed`，私密账号状态保存在项目外。空卷恢复完成后运行 `check --output restored.json`，核对页码、正文、双链、修订号和旧修订冲突。
 
-输出的状态、时间和计数可写入 `--output` 指定的 JSON。远程 GitHub Actions 在 push/PR 或手动触发时执行相同的离线链路。已执行的本机验收及未覆盖项分别列在验收报告。[最终验收报告](report-evidence.md) · [历史重构记录](refactoring-report.md)
+输出的状态、时间和计数可写入 `--output` 指定的 JSON。远程 GitHub Actions 在 push/PR 或手动触发时执行相同的离线链路。已执行的本机验收及未覆盖项分别列在验收报告。[最终验收报告](report-evidence.md)

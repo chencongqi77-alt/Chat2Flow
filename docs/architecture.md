@@ -43,11 +43,11 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 馆藏引用快照只包含公开被引文献、可用外链和在架综述的去重引用关系。后端按指纹在同一事务中更新 MySQL 引用表，查询时按当前馆藏分类聚合。知识地图首页、领域和专题共用一个页签组件。[引用表结构](../backend/src/main/resources/schema-citation-ranking.sql) · [馆藏页签](../frontend/src/explore/CitationTabs.tsx)
 
-上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用固定上游计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch) · [文档与 SQL 实验](experiments/backend.md)
+上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用固定上游计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch)
 
 ## 浏览器
 
-生产只生成一个 HTML。React 管理进入、离开、登录、URL、视图和请求生命周期，按需加载知识地图、阅读器和旧专题树。同一篇的视图共享 PDF 实例，切换文档或退出阅读器后释放。聊天初次获取最近一页，轮询当前状态，终态按游标合并新消息。联调 fixture 继续在 Vite 中运行。浏览器、Java 与 Python 对私有数据分别执行会话清理、资源授权和内部凭证检查。[前端实现和实测](experiments/frontend.md)
+生产只生成一个 HTML。React 管理进入、离开、登录、URL、视图和请求生命周期，按需加载知识地图、阅读器和旧专题树。同一篇的视图共享 PDF 实例，切换文档或退出阅读器后释放。聊天初次获取最近一页，轮询当前状态，终态按游标合并新消息。联调 fixture 继续在 Vite 中运行。浏览器、Java 与 Python 对私有数据分别执行会话清理、资源授权和内部凭证检查。[前端实现](../frontend/src) · [浏览器验收](report-evidence.md)
 
 ## 阅读器 AI 对话
 
@@ -95,23 +95,6 @@ Spring Boot、Security、MyBatis、MySQL、React、FastAPI、Docker Compose、RE
 
 在「综述导图」或「研究演进」中选择一个节点，右栏会解释它在论文中的位置。有两个分支各自的证据时，可以对照它们的区别。点击「核对依据」可展开原句，用页码回到 PDF。点击「加入笔记」可保留当前解读和出处。
 
-#### 接手前后，同一个节点有什么变化
-
-对照对象是《Attacks, Defenses and Evaluations for LLM Conversation Safety: A Survey》中的 *Expression-level methods*。左边是接手时保留的截图，右边是当前版本重新打开同一节点的本地实测。接手时的代码基线为 `a232b94`。
-
-| 接手时的右栏 | 当前版的右栏 |
-| --- | --- |
-| [![接手时，选中节点后右侧显示服务尚未配置](experiments/architecture-reading-baseline.png)](experiments/architecture-reading-baseline.png) | [![当前版，同一节点右侧出现原图、比较和逐条依据](experiments/architecture-reading-current.png)](experiments/architecture-reading-current.png) |
-
-| 读者想做什么 | 接手时已有的能力 | 当前版的变化 |
-| --- | --- | --- |
-| 看懂当前节点 | 接口已接收所选节点、父级及相邻节点信息。生成成功时，右栏显示一段摘要。旧截图记录的是当时的「当前服务尚未配置架构解读」状态。 | 同一节点显示为「表达层面的方法」，可沿章节路径回看它的位置。导读下方可核对第 4 页原文。 |
-| 把节点放回论文原图 | 可以从来源列表跳回 PDF，右栏当时没有并列展示原图和解读。 | 直接显示第 2 页图 2 的局部，可放大或查看原页。本例高亮的是所属分类 §2.1.2。细分方法的解释还要看正文。 |
-| 理解相邻节点的区别 | 摘要可利用相邻节点的名称，读者需要自行在来源列表中核对差异。 | 「这两个节点如何区分」分别取两个分支的材料。每段比较都可以展开依据。本例的比较指向第 4、5 页。 |
-| 把读到的内容留下来 | PDF 阅读器已有笔记功能。 | 右栏可将这次解读、页码和所选图表的出处加入已有笔记。有原页坐标时会带上区域摘录。后续沿用[笔记保存与 Obsidian 导出](pdf-reader.md)。 |
-
-这组截图用于比较使用方式。两次运行的模型配置不同，不能用旧截图中的空状态衡量摘要质量。下面的第二组对照使用同一篇论文、同一对节点和同一本地模型，检验取证方式对解读内容的影响。
-
 #### 从上传到看到解读
 
 | 何时 | 程序和模型各做什么 | 读者得到什么 |
@@ -126,22 +109,8 @@ Spring Boot、Security、MyBatis、MySQL、React、FastAPI、Docker Compose、RE
 
 右栏分别标注**导读、节点区别、原图说明**的状态。「已生成」仅表示这一项有通过依据校验的中文解读。「生成中」表示该项已随本次请求提交，结果会在请求结束时返回。「可看原文」或「原文对照」表示有材料可核对，中文解读尚不完整。「缺对照依据」表示没有两边各自的原句，「无对应图表」表示当前节点未匹配到图表。代表论文不做两个节点的比较。切到备用图只展示该图，不沿用首图的解读。
 
-**配置与缓存。** 本地实测采用 Qwen2.5 1.5B。工作进程可通过 `ARCHITECTURE_LOCAL_URL`（以 `/v1` 结尾）和 `ARCHITECTURE_LOCAL_MODEL` 连接支持 JSON Schema 的本地服务。没有设置本地地址时沿用已有的云端模型配置。解读缓存在任务的 `reading/architecture/v1/`。文档、解析结果、导图版本、生成规则、模型配置或依据改变后，相应结果会重新计算。
+**配置与缓存。** 工作进程可通过 `ARCHITECTURE_LOCAL_URL`（以 `/v1` 结尾）和 `ARCHITECTURE_LOCAL_MODEL` 连接支持 JSON Schema 的本地服务。没有设置本地地址时沿用已有的云端模型配置。解读缓存在任务的 `reading/architecture/v1/`。文档、解析结果、导图版本、生成规则、模型配置或依据改变后，相应结果会重新计算。
 
 **原图的边界。** 只有能确认位置的标签才支持图内联动。对于已校准的 PDF 版本，可以沿用 `reading-guides/` 中的显示名称、裁剪范围和导航。示意稿中的叙述不参与生成。打开面板不会自动上传图像。已有图像解析结果只有与当前文档、模型、原图、图注及页码匹配时，才单独展示模型识别的关系。
-
-#### 内容质量对照，两版怎样解释同一对分支
-
-《A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions》没有制作过示意稿。复现时在导图选择「Hallucination Causes (§3)」，保留同一张第 4 页图 1，比较「Hallucination from Data」和「Hallucination from Training」。
-
-| 核对处 | 已接入原图、尚未修正取证时 | 当前版 |
-| --- | --- | --- |
-| 父节点总述 | 从图所在的小节取到第 3 页的句子，显示“定义了 LLM 的概念”。 | 从第 7 页第 3 章开头取证，解释作者按数据、训练、推理三方面划分成因。目录同步选中第 3 章。 |
-| 数据分支 | 提到语料规模与数据质量，未交代具体收集方式。 | 第 8 页两句原文说明，启发式收集有助于获取大规模语料，也让质量更难保持一致，错误信息可能混入。 |
-| 训练分支 | 只取到含有 *it* 的后一句，中文写成“它提高了效率”。 | 第 10 页同时展示前一句，明确这里指从左到右、仅凭前文预测下一个词元的训练目标，然后解释这种方式可能限制模型捕捉复杂上下文的能力。 |
-
-[查看修正前的页面](experiments/architecture-reading-causes-before.png) · [查看当前页面和展开的两段依据](experiments/architecture-reading-causes-after.png)
-
-图 1 能确认这两个节点是并列分支。正文进一步说明，数据分支追问训练材料中有什么问题，训练分支追问模型从材料中学习的方式有什么局限。这次验收核对了第 7、8、10 页，并实际点回第 10 页。另有 33 项后端测试、10 项浏览器测试通过。该结果覆盖上述本地用例，不能保证每篇综述的章节都能可靠匹配，或每段生成文字都准确。
 
 维护入口包括[面板与图表匹配](../services/kesearch/architecture_panel.py)、[证据选择与中文生成](../services/kesearch/architecture_v1.py)、[前端面板](../frontend/src/reading/ArchitecturePanel.tsx)和[取证回归测试](../services/kesearch/test_architecture_v1.py)。

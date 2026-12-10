@@ -1,11 +1,13 @@
 """Exercise the Nginx entry point and optional Redis failure on an isolated deployment."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import secrets
 import subprocess
 import time
 from urllib.error import HTTPError
+from zipfile import ZipFile
 
 from verification_session import session, sign_in
 
@@ -17,6 +19,49 @@ def fetch(client, url):
         response = error
     with response:
         return response.status, response.headers.get_content_type(), response.read()
+
+
+def verify_public_data(client, base, taxonomy):
+    library = Path(__file__).resolve().parents[1] / "data" / "SurveyLibrary"
+    papers = json.loads((library / "index.json").read_bytes())
+    expected = {paper["id"]: paper["pdf"] for paper in papers}
+    assert expected and len(papers) == len(expected) == taxonomy["totalPapers"]
+    stored = {}
+    for offset in range(0, len(papers), 100):
+        with client.open(f"{base}/api/surveys?size=100&page={1 + offset // 100}", timeout=15) as reply:
+            page = json.load(reply)
+        assert page["total"] == len(expected)
+        stored.update((paper["id"], paper["pdf"]) for paper in page["items"])
+    assert stored == expected, "The database catalogue differs from the checked-out index"
+
+    def branches(nodes):
+        return {node["id"]: branches(node.get("children") or []) for node in nodes}
+
+    assert branches(taxonomy["topics"]) == branches(json.loads((library / "taxonomy.json").read_bytes()))
+    with client.open(base + "/api/catalog/citations", timeout=15) as reply:
+        ranked = json.load(reply)
+    assert len(ranked) == 20 and all(work["surveyCount"] > 0 for work in ranked)
+
+    archives = sorted((library / "demo-readings").glob("*.zip"))
+    assert len(archives) == 3, "Expected all three published demo readers"
+    for archive in archives:
+        with ZipFile(archive) as bundle:
+            job = json.loads(bundle.read("job.json"))
+        route = base + "/api/jobs/" + job["id"]
+        for resource in ("", "/outline", "/pdf", "/survey-map", "/evolution-notes"):
+            code, mime, body = fetch(client, route + resource)
+            assert code == 200, (archive.name, resource, code)
+            if resource == "/pdf":
+                assert body.startswith(b"%PDF") and mime == "application/pdf"
+                original = library / expected[job["paper_id"]]
+                assert hashlib.sha256(body).digest() == hashlib.sha256(original.read_bytes()).digest()
+            else:
+                result = json.loads(body)
+                assert isinstance(result, dict), resource
+                if not resource:
+                    assert result["has_reader"] and result["paper_id"] == job["paper_id"]
+    return {"cataloguePapers": len(stored), "topCitations": len(ranked),
+            "demoReaders": len(archives), "demoResources": 5 * len(archives)}
 
 
 def main():
@@ -41,17 +86,11 @@ def main():
     sign_in(reader, base, "smoke_" + secrets.token_hex(8), secrets.token_urlsafe(24), register=True)
     status = json.loads(fetch(reader, base + "/api/status")[2])
     assert all(status[s]["status"] == "up" for s in ("database", "kesearch"))
-    for resource in ("", "/outline", "/pdf", "/survey-map", "/evolution-notes"):
-        code, mime, body = fetch(reader, base + "/api/jobs/" + sample + resource)
-        assert code == 200, (resource, code)
-        if resource == "/pdf":
-            assert body.startswith(b"%PDF") and mime == "application/pdf"
-        else:
-            assert isinstance(json.loads(body), dict), resource
     values = [fetch(reader, base + "/api/taxonomy") for _ in range(3)]
     assert all(item == values[0] for item in values) and values[0][0:2] == (200, "application/json")
     assert json.loads(values[0][2])
-    report = {"spaDeepLinks": routes, "guestJobs": 401, "staticMisses": 404, "demoResources": 5,
+    public_data = verify_public_data(reader, base, json.loads(values[0][2]))
+    report = {"spaDeepLinks": routes, "guestJobs": 401, "staticMisses": 404, **public_data,
               "database": status["database"]["status"], "kesearch": status["kesearch"]["status"]}
     if args.fault_project:
         def container(service):

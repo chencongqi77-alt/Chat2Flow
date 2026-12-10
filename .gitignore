@@ -17,3 +17,5 @@ __pycache__/
 /reference/
 /research-export-*/
 /research-export-*.zip
+/reports/
+.pytest_cache/

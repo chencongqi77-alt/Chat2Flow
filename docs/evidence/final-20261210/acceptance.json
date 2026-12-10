@@ -1809,5 +1809,60 @@
         }
       ]
     }
-  ]
+  ],
+  "releaseCleanCheckout": {
+    "githubMain": "8c91ceef58d80fdcb1769bdb45d6a9618f3e5cca",
+    "applicationCommit": "5215dca5a7a1eeae2ad57f63fc93bc2250dc222e",
+    "publicCatalogueGitTree": "1fa001eddede7d8bcd36281476db00c18634d437",
+    "initialVolumes": "new",
+    "checkout": "GitHub sparse checkout plus local unpublished changes",
+    "fullCatalogueAudit": {
+      "records": 1194,
+      "expected_pdfs": 1192,
+      "valid_pdfs": 1192,
+      "source_only": 2,
+      "bytes": 3485218976
+    },
+    "database": {
+      "activePapers": 1194,
+      "rootTopics": 12,
+      "childTopics": 81,
+      "citedWorks": 108214,
+      "citationEdges": 203283
+    },
+    "production": {
+      "spaDeepLinks": [
+        "/explore",
+        "/account",
+        "/workbenches/123",
+        "/reader/cd51f237d1dd5692ac87d11be4a5f2ce",
+        "/reader.html?job=cd51f237d1dd5692ac87d11be4a5f2ce"
+      ],
+      "guestJobs": 401,
+      "staticMisses": 404,
+      "cataloguePapers": 1194,
+      "topCitations": 20,
+      "demoReaders": 3,
+      "demoResources": 15,
+      "database": "up",
+      "kesearch": "up"
+    },
+    "browser": [
+      {
+        "file": "citation-ranking.spec.ts",
+        "name": "同一组页签随馆藏、领域和子主题切换，引用数对应可打开的综述",
+        "result": "passed"
+      },
+      {
+        "file": "citation-ranking.spec.ts",
+        "name": "文献标题打开外部来源，篇数独立展开综述",
+        "result": "passed"
+      },
+      {
+        "file": "example-readings.spec.ts",
+        "name": "新账号从综述记录打开三篇缓存读本的原文、架构解读和研究演进",
+        "result": "passed"
+      }
+    ]
+  }
 }
