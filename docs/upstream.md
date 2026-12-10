@@ -1,11 +1,11 @@
 # 上游依赖与数据来源
 
-从仓库根目录运行 `./scripts/fetch-python-refs.sh`，将锁定的 Deal_survey 和 PageIndex 提交准备到本地 `reference/`。Deal_survey 来自曾命名为 KESearch 的 Chat2Flow 仓库，脚本继续使用 `reference/KESearch/` 作为本地路径。该依赖使用部分克隆和稀疏检出，只取构建所需的源文件和前端资源。Git 忽略本地 `reference/` 目录。 [依赖获取脚本](../scripts/fetch-python-refs.sh)
+两个 Python 包从本仓库的本地构建上下文安装。开发与生产使用同一份源码。下面的提交标识用于核查来源和审查升级。
 
-| 依赖 | 项目中的用途 | 锁定来源 |
+| 依赖 | 仓库内范围与用途 | 固定来源 |
 | --- | --- | --- |
-| Deal_survey | 解析 PDF 和 MinerU 结果，生成带章节、书目、引文位置的读本，提供阅读器资源。 | [锁定的 Deal_survey 源码](https://github.com/chencongqi77-alt/Chat2Flow/tree/87fe6e5646bf29fa301292d56972a667773ad41a/Deal_survey) |
-| PageIndex | 通过 Flash 索引读取 PDF 目录、页面文字和物理页码，供本地问答检索。 | [PageIndex 源码](https://github.com/VectifyAI/PageIndex/tree/d6b4a0a3344f1d4e525ee19f8ce9608a8626beae) · [MIT 许可](https://github.com/VectifyAI/PageIndex/blob/d6b4a0a3344f1d4e525ee19f8ce9608a8626beae/LICENSE) |
+| Deal_survey 0.1.0 | 业务包、命令入口、阅读器 Web 资源与单元测试。KESearch 调用其 PDF 和 MinerU 解析、章节与引文处理。前端直接读取其中的样式。[本地源码](../Deal_survey) | Chat2Flow（原 KESearch）`87fe6e5646bf29fa301292d56972a667773ad41a` 的 `Deal_survey/`。[固定提交](https://github.com/chencongqi77-alt/Chat2Flow/tree/87fe6e5646bf29fa301292d56972a667773ad41a/Deal_survey) |
+| PageIndex 0.2.10 | Flash 离线索引及解析所需的词表和字符映射。包内说明记录了上游文件和裁剪范围。[内置源码](../vendor/pageindex) · [MIT License](../vendor/pageindex/LICENSE) | VectifyAI/PageIndex `d6b4a0a3344f1d4e525ee19f8ce9608a8626beae`。[固定提交](https://github.com/VectifyAI/PageIndex/tree/d6b4a0a3344f1d4e525ee19f8ce9608a8626beae) |
 
 前端通过 npm 安装 React Flow、D3 和 EmbedPDF，版本记录在锁文件中。React Flow 和 D3 提供交互地图。EmbedPDF 的浏览器组件负责 PDF 阅读与跳页。 [npm 锁文件](../frontend/package-lock.json) · [React Flow](https://github.com/xyflow/xyflow) · [D3](https://github.com/d3/d3) · [EmbedPDF 许可与第三方声明](https://github.com/embedpdf/embed-pdf-viewer/blob/9af4d9ee755d6e5c20a8055654e895a81b95fb83/LICENSING.md)
 

@@ -1,4 +1,4 @@
-# Runtime and build tools for the pinned PageIndex checkout.
+# Runtime and build tools for vendor/pageindex (Flash dependencies are in its pyproject.toml).
 fastapi==0.165.0
 uvicorn==0.54.0
 poetry-core==2.4.0

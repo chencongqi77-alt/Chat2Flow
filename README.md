@@ -4,7 +4,7 @@ Chat2Flow 用于浏览大语言模型综述、阅读原始 PDF，并把章节、
 
 ## 快速开始
 
-在 Linux 或 WSL2 中使用 Bash、Git、Python 3、util-linux（flock）、Docker Engine 与 Docker Compose 2.24.4 或以上版本，开启 BuildKit。首次构建需联网下载固定版本的上游源码、镜像和依赖。正式栈在容器中编译 Java 与前端。
+在 Linux 或 WSL2 中使用 Bash、Git、Python 3、util-linux（flock）、Docker Engine 与 Docker Compose 2.24.4 或以上版本，开启 BuildKit。业务源码随当前提交检出。首次构建需联网获取基础镜像和 Maven、npm、PyPI 依赖。正式栈在容器中编译 Java 与前端。
 
 ```bash
 git clone --depth=1 https://github.com/chencongqi77-alt/Chat2Flow.git
@@ -61,10 +61,11 @@ git checkout main
 
 ## 本地开发与测试
 
+KESearch 从仓库内的 `Deal_survey/` 安装解析包，前端共用其中的阅读器样式。可选 PageIndex 服务从 `vendor/pageindex/` 安装离线 Flash 索引包。[源码范围、固定提交与许可](docs/upstream.md)
+
 开发栈使用宿主 JDK 21、Node.js 24 LTS（至少 24.22.1）、npm 和 curl，MySQL 与 Python 服务在 Compose 中运行。开发、正式两种模式的默认端口和数据目录相同，切换模式或并行运行时使用部署文档中的隔离配置。[部署与运行模式](docs/deployment.md)
 
 ```bash
-./scripts/fetch-python-refs.sh
 ./scripts/dev.sh up --pageindex
 ./scripts/test.sh
 ```

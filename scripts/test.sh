@@ -11,6 +11,11 @@ redis_port=$(docker port "$redis_id" 6379/tcp)
 (cd backend && MYSQL_PASSWORD="$MYSQL_PASSWORD" JAVACAM_DB_TEST=1 JAVACAM_REDIS_TEST=1 \
   SPRING_DATA_REDIS_PORT="${redis_port##*:}" ./maven -q -B test)
 
+# Run the in-tree package's own tests against the worker's locked dependencies.
+worker_image=$(compose config --images kesearch)
+docker run --rm --network none -v "$PROJECT_DIR/Deal_survey:/src:ro" "$worker_image" \
+  python -m unittest discover -v -s /src/test -t /src
+
 for service in kesearch pageindex; do
   image=$(compose --profile pageindex config --images "$service")
   docker run --rm --network none "$image" python -m unittest discover -v -p 'test_*.py'

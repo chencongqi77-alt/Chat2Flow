@@ -3,10 +3,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.lock .
 RUN --mount=type=cache,target=/root/.cache/pip python -m pip install --only-binary=:all: -r requirements.lock
-# Package the exact local checkout entirely inside the build container.
+# Install the package and its reader assets from the Chat2Flow source tree.
 COPY --from=deal_survey /pyproject.toml /README.md /tmp/deal_survey/
 COPY --from=deal_survey /src /tmp/deal_survey/src
-RUN python -m pip install --no-index --no-build-isolation --no-deps /tmp/deal_survey && rm -rf /tmp/deal_survey && python -m pip check
+RUN --network=none python -m pip install --no-index --no-build-isolation --no-deps /tmp/deal_survey && rm -rf /tmp/deal_survey && python -m pip check
 COPY *.py ./
 COPY reading-guides/ ./reading-guides/
 COPY processing/ ./processing/

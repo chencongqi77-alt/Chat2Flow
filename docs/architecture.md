@@ -43,7 +43,9 @@ Mapper 留在拥有业务数据的模块。包依赖测试覆盖模块环路、�
 
 馆藏引用快照只包含公开被引文献、可用外链和在架综述的去重引用关系。后端按指纹在同一事务中更新 MySQL 引用表，查询时按当前馆藏分类聚合。知识地图首页、领域和专题共用一个页签组件。[引用表结构](../backend/src/main/resources/schema-citation-ranking.sql) · [馆藏页签](../frontend/src/explore/CitationTabs.tsx)
 
-上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用固定上游计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch)
+上传流同时计算 SHA-256，文件与计算结果关联到同一文档版本。旧卷上的原件首次使用时核验。在支持 Unix 文件身份与 ctime 的文件系统上复用已验证的摘要，替换或修改文件会使缓存失效。Python 通过 FastAPI 和应用级路由直接调用仓库内 Deal_survey 的计算与存储逻辑。公共引用更新时维护索引，普通状态查询复用已有快照。密钥留在提供商调用方。[Python 计算服务](../services/kesearch)
+
+KESearch 的 Docker 构建从 `Deal_survey/` 安装 Python 包及其 Web 资源。Vite 和前端镜像都从同一目录读取阅读器 CSS。PageIndex 容器从 `vendor/pageindex/` 安装 Flash 离线索引模块和解析词表，Java 继续按文档版本请求物理页码索引。两个服务各自的 `requirements.lock` 固定 Python 依赖。馆藏索引与 PDF 独立放在 `data/SurveyLibrary/`，支持按路径稀疏检出。[业务源码](../Deal_survey) · [Flash 源码与许可](../vendor/pageindex)
 
 ## 浏览器
 

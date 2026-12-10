@@ -18,14 +18,6 @@ init_env "$cmd"
 
 source "$PROJECT_DIR/scripts/local-process.sh"
 
-verify_checkout() {
-  local repo=$1 commit=$2
-  if [[ $(git -C "reference/$repo" rev-parse HEAD 2>/dev/null) != "$commit" ]]; then
-    echo "Python build requires reference/$repo at $commit (see docs/upstream.md)." >&2
-    return 1
-  fi
-}
-
 exec 9>"$RUN_DIR/dev.lock"
 flock 9
 # Compose project names are shared by every checkout on the same daemon.
@@ -50,10 +42,8 @@ case "$cmd" in
     for catalog_file in data/SurveyLibrary/{index,taxonomy}.json; do
       [[ -s $catalog_file ]] || { echo "Missing platform catalogue: $catalog_file" >&2; exit 1; }
     done
-    verify_checkout KESearch 87fe6e5646bf29fa301292d56972a667773ad41a
     profiles=()
     if [[ ${2:-} == --pageindex ]]; then
-      verify_checkout PageIndex d6b4a0a3344f1d4e525ee19f8ce9608a8626beae
       profiles=(--profile pageindex)
     fi
     [[ $FRONTEND_PORT != "$BACKEND_PORT" ]] || { echo "Use different frontend and backend ports." >&2; exit 1; }

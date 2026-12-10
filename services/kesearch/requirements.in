@@ -1,4 +1,4 @@
-# Runtime and build tools for the pinned Deal_survey checkout.
+# Runtime and build tools for the in-tree Deal_survey package.
 fastapi==0.165.0
 uvicorn==0.54.0
 httpx==0.28.1

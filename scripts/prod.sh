@@ -45,7 +45,6 @@ stack() {
 case "$action" in
   init) echo "Configuration: $JAVACAM_CONFIG_FILE" ;;
   up)
-    "$PROJECT_DIR/scripts/fetch-python-refs.sh"
     if [[ ${JAVACAM_ONLINE_PROCESSING:-0} == 1 ]] && ! owned mineru-result; then
       start_local mineru-result "$PROJECT_DIR" "" python3 "$PROJECT_DIR/scripts/mineru_result.py"
     fi

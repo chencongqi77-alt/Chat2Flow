@@ -84,7 +84,7 @@ services:
     build:
       context: ./frontend
       additional_contexts:
-        reader_web: ./reference/KESearch/Deal_survey/src/deal_survey/web
+        reader_web: ./Deal_survey/src/deal_survey/web
     ports: ["127.0.0.1:${FRONTEND_PORT:-5173}:8080"]
     networks: [internal, host-access]
     depends_on:

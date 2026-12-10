@@ -52,7 +52,7 @@ services:
     build:
       context: ./services/kesearch
       additional_contexts:
-        deal_survey: ./reference/KESearch/Deal_survey
+        deal_survey: ./Deal_survey
     ports:
       - "127.0.0.1:${KESEARCH_PORT:-8101}:8000"
     volumes:
@@ -67,7 +67,7 @@ services:
     build:
       context: ./services/pageindex
       additional_contexts:
-        pageindex_src: ./reference/PageIndex
+        pageindex_flash: ./vendor/pageindex
     ports:
       - "127.0.0.1:${PAGEINDEX_PORT:-8102}:8000"
     volumes:

@@ -2,7 +2,7 @@
 
 ## 从 Git 检出启动
 
-完整克隆包含公共馆藏原件。轻量检出沿用 README 的清单，包含全部题录、引用快照、校验清单及三篇演示 PDF 和对应读本。正式部署需要支持 `!override` 和额外构建上下文的 Docker Compose 2.24.4+、BuildKit、Bash、Git、Python 3、flock。JDK 21 和 Node 24 在构建容器内。镜像由 Dockerfile、依赖锁和 digest 固定。开发模式的 Java/Vite 在宿主机运行。[轻量检出](../README.md#快速开始) · [上游固定提交](upstream.md)
+完整克隆包含公共馆藏原件。轻量检出沿用 README 的清单，包含全部题录、引用快照、校验清单及三篇演示 PDF 和对应读本。正式部署需要支持 `!override` 和额外构建上下文的 Docker Compose 2.24.4+、BuildKit、Bash、Git、Python 3、flock。JDK 21 和 Node 24 在构建容器内。构建使用当前检出中的 `Deal_survey/` 和 `vendor/pageindex/`。镜像版本由 Dockerfile、依赖锁和基础镜像 digest 固定。首次构建需要能访问镜像及语言包仓库。开发模式的 Java/Vite 在宿主机运行。[轻量检出](../README.md#只下载三篇演示原件) · [上游固定提交](upstream.md)
 
 ```bash
 ./scripts/prod.sh init
@@ -76,4 +76,4 @@ python3 -m venv /tmp/chat2flow-test-tools
 
 正式链路的双账号检查包含列表隐藏、十个私有资源请求和原账号重登后的 PDF 比对。回执实验只改动此次脚本刚创建的合成任务。冷备份前运行 `scripts/test-upgrade.py seed`，私密账号状态保存在项目外。空卷恢复完成后运行 `check --output restored.json`，核对页码、正文、双链、修订号和旧修订冲突。
 
-输出的状态、时间和计数可写入 `--output` 指定的 JSON。远程 GitHub Actions 在 push/PR 或手动触发时执行相同的离线链路。已执行的本机验收及未覆盖项分别列在验收报告。[最终验收报告](report-evidence.md)
+输出的状态、时间和计数可写入 `--output` 指定的 JSON。GitHub Actions 在独立生产作业中以深度 1 稀疏检出三篇演示原件，禁用后续 Git 传输，执行上述生产构建、健康检查和冷恢复验收。已执行的本机验收及未覆盖项分别列在验收报告。[最终验收报告](report-evidence.md)

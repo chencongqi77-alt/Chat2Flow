@@ -1,0 +1,20 @@
+[tool.poetry]
+name = "pageindex"
+version = "0.2.10"
+description = "PageIndex offline Flash extraction for Chat2Flow"
+authors = ["Ray <ray@vectify.ai>"]
+license = "MIT"
+readme = "README.md"
+packages = [{ include = "pageindex" }]
+include = [{ path = "pageindex/flash/data/*.json", format = ["sdist", "wheel"] }]
+
+[tool.poetry.dependencies]
+python = ">=3.10"
+PyPDF2 = ">=3.0.0"
+pypdfium2 = ">=5"
+sortedcontainers = ">=2.4.0"
+regex = ">=2024.0.0"
+
+[build-system]
+requires = ["poetry-core==2.4.0"]
+build-backend = "poetry.core.masonry.api"

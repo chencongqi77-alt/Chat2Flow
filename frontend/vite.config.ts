@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const frontend = fileURLToPath(new URL('.', import.meta.url))
-const officialWeb = resolve(frontend, '../reference/KESearch/Deal_survey/src/deal_survey/web')
+const officialWeb = resolve(frontend, '../Deal_survey/src/deal_survey/web')
 
 const proxy = {
   '/api': { target: `http://127.0.0.1:${process.env.BACKEND_PORT || 8080}` },

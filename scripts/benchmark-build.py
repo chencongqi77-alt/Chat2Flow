@@ -29,7 +29,10 @@ def prepare(stage, baseline):
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(source, dest)
-    (stage / "reference").symlink_to(ROOT / "reference", target_is_directory=True)
+    # The historical Vite config resolves reader assets under its original layout.
+    reader = stage / "reference/KESearch/Deal_survey" if baseline else stage / "Deal_survey"
+    reader.parent.mkdir(parents=True, exist_ok=True)
+    reader.symlink_to(ROOT / "Deal_survey", target_is_directory=True)
 
 
 def measure(checkout, command):
