@@ -55,7 +55,7 @@ test('逐条核对解读证据，切换图表只保留当前图的讲解',async(
   await page.route(prefix+'/survey-map*',r=>r.fulfill({json:{title,status:'ready',mode:'extractive',nodes:[],figures:[]}}))
   await page.route(prefix+'/assets/*',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5ZkAAAAASUVORK5CYII=','base64')}))
   await page.route(prefix+'/architecture-reading*',r=>r.fulfill({json:{status:'ready',text:'按文档表示方式划分。',sources:[a,b],
-    panel:{title,scope:'全篇总览',sourceMode:'local',summary:title,passages:[a,b],related:[],figures:figs,guide:{title,v1:true,lead:'按文档表示方式划分。',
+    panel:{title,scope:'全篇总览',sourceMode:'local',summary:title,passages:[a,b],related:[],figures:figs,parts:{lead:'generated',contrast:'generated',figure:'generated'},guide:{title,v1:true,lead:'按文档表示方式划分。',
       claims:[{kind:'lead',text:'按文档表示方式划分。',sources:[a]},{kind:'contrast',heading:'两个分支的区别',text:'词项匹配与向量表示。',sources:[a,b]},
         {kind:'figure',heading:'对照论文原图表',text:'图一展示两类方法。',sources:[{...a,kind:'figure',text:figs[0].caption},a]}]}}}}))
   await page.goto('/reader.html?job='+job+'&tab=references')
@@ -66,7 +66,29 @@ test('逐条核对解读证据，切换图表只保留当前图的讲解',async(
   await panel.locator('.ar-alternatives summary').click()
   await panel.getByRole('button',{name:'图 2 · 第 1 页'}).click()
   await expect(panel.getByText('图一展示两类方法。')).toHaveCount(0)
+  await expect(panel.locator('.ar-part-states dd')).toHaveText(['已生成','已生成','仅供对照'])
   await expect(comparison).toBeVisible()
   await comparison.getByRole('button',{name:'原文 · 第 1 页'}).last().click()
   await expect(page.getByRole('navigation',{name:'阅读视图'}).getByRole('button',{name:'原文阅读'})).toHaveAttribute('aria-current','page')
+})
+
+test('同一节点的已生成、生成中、原文对照与无图状态分别显示',async({page})=>{
+  const job='abababababababababababababababc1',prefix='**/api/jobs/'+job,title='表示方法综述'
+  const source={kind:'text',sectionId:'s1',blockIndex:1,page:1,text:'Lexical models count matching terms [12, 13].'}
+  const lead='作者按文档表示方式区分了两个方向。'
+  await mockParsedSurvey(page,job,title)
+  await page.route(prefix+'/survey-map*',r=>r.fulfill({json:{title,status:'ready',mode:'extractive',nodes:[],figures:[]}}))
+  let finish!:()=>void
+  const held=new Promise<void>(resolve=>{finish=resolve})
+  await page.route(prefix+'/architecture-reading*',async r=>{
+    const generate=new URL(r.request().url()).searchParams.has('explain')
+    if(generate)await held
+    await r.fulfill({json:{status:'ready',text:lead,sources:[source],canExplain:true,panel:{title,scope:'全篇总览',sourceMode:'local',summary:lead,
+      parts:{lead:'generated',contrast:generate?'excerpt':'pending',figure:'no-figure'},guide:{title,lead,v1:true,claims:[]},figures:[],passages:[source],related:[]}}})
+  })
+  await page.goto('/reader.html?job='+job+'&tab=references')
+  const states=page.locator('dl[aria-label="分项解读状态"] dd')
+  try{await expect(states).toHaveText(['已生成','生成中','无对应图表'])}finally{finish()}
+  await expect(states).toHaveText(['已生成','原文对照','无对应图表'])
+  await expect(page.getByRole('button',{name:'补充解读'})).toBeVisible()
 })

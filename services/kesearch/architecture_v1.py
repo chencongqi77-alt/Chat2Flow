@@ -1,5 +1,5 @@
 """Build a reusable survey overview and source-bound comparisons for one selected map node."""
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from hashlib import sha256
 import json
 import logging
@@ -13,6 +13,9 @@ import aliyun
 from architecture_figures import clean, label
 from architecture_panel import _reader, _section_name, _citations, node_section
 from deal_survey.mineru_pdf import _write_json
+from deal_survey.citations import MATH_OR_CODE, NUMERIC, REF_HEADING, _number_values
+from deal_survey.reader import reference_catalogue
+from reference_metadata import printed_number, unique_printed_numbers
 from exploration import file_digest, cached_observations
 
 RECIPE = "architecture-v1.3"
@@ -73,10 +76,59 @@ def prose(t):
 class Document:
     def __init__(self,reader):
         self.sections={s["id"]:s for s in reader.get("sections",[])}
+        catalogue=reference_catalogue(reader)
+        self.numbers=unique_printed_numbers({rid:{"number":printed_number(ref)} for rid,ref in catalogue.items()})
+        self.paper_numbers={rid:int(n) for n,rid in self.numbers.items()}
         self.blocks={(sid,b.get("block_index"),b.get("page")):b.get("text","") for sid,s in self.sections.items()
                      for b in s.get("blocks",[]) if b.get("type")=="text" and b.get("page") and b.get("text")}
         self.positions={(sid,b.get("block_index"),b.get("page")):i for sid,s in self.sections.items()
                         for i,b in enumerate(s.get("blocks",[])) if b.get("type")=="text"}
+
+    @cached_property
+    def body_citations(self):
+        """Index printed citations in narrative sentences once per reader edition."""
+        found={}
+        for sid,section in self.sections.items():
+            if REF_HEADING.fullmatch(section.get("title","").strip()):continue
+            for b in section.get("blocks",[]):
+                if (b.get("type")!="text" or b.get("bibliography_ids") or b.get("kind")=="ref_text"
+                        or not b.get("page") or not isinstance(b.get("block_index"),int)):continue
+                raw=b.get("text") or ""
+                # Parsed diagrams sometimes put caption and labels in a single text block.
+                raw=re.split(r"(?im)^\s*(?:(?:fig(?:ure)?|table)\.?\s*(?:\d+|[IVX]+)|[图表]\s*\d+)\s*[:.：]",raw,maxsplit=1)[0]
+                full=norm(raw)
+                if not full or re.match(r"^\[\d+\]\s",full):continue
+                parts=spans(full)
+                for i,(start,end) in enumerate(parts):
+                    line=full[start:end]
+                    if not prose(line) or not 14<=len(line)<=1000:continue
+                    # Mask math/code before interpreting square brackets as citations.
+                    plain=MATH_OR_CODE.sub(" ",line).translate(str.maketrans("［］，；","[],;"))
+                    plain=re.sub(r"(?<=[\u3400-\u9fff])(?=\[)", " ", plain)
+                    numbers={n for m in NUMERIC.finditer(plain) for n in _number_values(m)}
+                    if not numbers:continue
+                    ev=self.window(dict(sectionId=sid,blockIndex=b["block_index"],page=b["page"],kind="text"),full,parts,i,end)
+                    if ev:
+                        for n in numbers:found.setdefault(n,[]).append((ev,len(numbers)>1))
+        return found
+
+    def paper_evidence(self,ref,focus):
+        direct=self.bind(ref.get("evidence"))
+        n=self.paper_numbers.get(ref.get("referenceId"))
+        if n is None or (ref.get("number") is not None and printed_number(ref)!=n):
+            return [direct] if direct else []
+        sec=node_section(self.sections.values(),focus)
+        preferred={e.get("sectionId") for e in focus.get("evidence",[]) if e.get("kind")=="text"}
+        if sec:preferred.add(sec["id"])
+        topic=tokens(label(focus.get("label","")))
+        matches=sorted(self.body_citations.get(n,()),key=lambda pair:(
+            pair[0]["sectionId"] in preferred,len(topic & tokens(quote(pair[0]))),not pair[1]),reverse=True)
+        evidence=[]
+        for e,shared in matches:
+            evidence.append({**e,"citationNumber":n,"sharedCitation":shared})
+        if direct and not any(direct["blockIndex"]==e["blockIndex"] and direct["sectionId"]==e["sectionId"]
+                              and direct["text"] in quote(e) for e in evidence):evidence.insert(0,direct)
+        return evidence[:3]
 
     def bind(self,e,context=False):
         if not e or e.get("kind")!="text":return None
@@ -213,8 +265,10 @@ def check(raw,refs,required):
 def cached_claim(directory,kind,version,config,context,question,refs,required,generate):
     refs=unique(refs)[:4]
     if not refs or not config[1]:return None
-    single=kind in ("comparison-sentence","lead-sentence") and len(refs)==1
+    single=kind in ("comparison-sentence","lead-sentence","shared-citation-sentence") and len(refs)==1
     single_prompt=("论文原文：\n"+quote(refs[0])+"\n请用一句简体中文解释这段话，写出具体对象，不要附参考文献编号。") if single else ""
+    if kind=="shared-citation-sentence":
+        single_prompt+=" 这是并列引用。只概括综述作者举的例子或讨论的问题，不给单篇论文归功。"
     identity=stable([RECIPE,SYSTEM,kind,version,config,context,question,refs,required]+([single_prompt] if single else []))
     path=directory/(kind+"-"+identity+".json")
     packets=[{**e,"text":quote(e)} for e in refs]
@@ -258,7 +312,7 @@ def plans(doc,survey,concept,paper,raw,fig,overview):
     direct=node_source(focus,opening=is_parent) if focus and not paper else None
     if paper:
         ref=next((r for r in focus.get("papers",[]) if r["referenceId"]==paper),{})
-        own=unique([doc.bind(ref.get("evidence"))])
+        own=doc.paper_evidence(ref,focus)
         if not own:return "",[],[]
     elif not concept:own=overview["evidence"]
     elif is_parent:own=unique([direct,*[e for e in own if direct and e["sectionId"]==direct["sectionId"]]])
@@ -271,7 +325,7 @@ def plans(doc,survey,concept,paper,raw,fig,overview):
     for r in p["related"]:
         if r.get("paper"):
             nr=nodes.get(r["id"],{});item=next((x for x in nr.get("papers",[]) if x["referenceId"]==r["paper"]),{})
-            ev=doc.bind(item.get("evidence"))
+            ev=next(iter(doc.paper_evidence(item,nr)),None)
         elif r.get("sectionId"):ev=doc.best([r["sectionId"]],r["label"])
         else:ev=node_source(nodes.get(r["id"],{}))
         if ev:local.append((r["kind"],r["label"],ev,r))
@@ -293,7 +347,8 @@ def plans(doc,survey,concept,paper,raw,fig,overview):
     if not concept:main=own[:2]
     jobs=[]
     if main and (not paper or own):
-        q=("说明这项被引工作为什么能作为当前分支的例子，只说综述明确归给它的贡献。" if paper else
+        q=("解释综述在这里用这组文献举什么例子。这是并列引用，不得把整组结论或独立成果归给其中一篇。" if paper and own[0].get("sharedCitation") else
+           "说明综述用这篇文献支持什么论述，只说该处原文明示的用途。" if paper else
            "指出本文的组织轴，解释至少两个一级分支分别回答哪个问题，以及为何值得放在一起讨论。" if not concept else
            "用一两句中文概括本章开头。写出作者在本章讨论什么，以及原文列出的各个分支。不要补写意义、效果或建议。" if is_parent else
            "用中文讲清第一条原句。若作者划分了层次，逐一写出各层名称和各自如何起作用；否则解释本节点的具体机制。保留原文区别。")
@@ -308,7 +363,7 @@ def plans(doc,survey,concept,paper,raw,fig,overview):
     pair=kids[:2] if len(kids)>=2 else ([(p["title"],own[0]),peers[0]] if peers and own else [])
     if len(pair)==2 and pair[0][1]!=pair[1][1] and not paper:
         jobs.append(("contrast","这两个节点如何区分","对照两个小节。「"+pair[0][0]+"」用的是原句1中的机制，「"+pair[1][0]+"」用的是原句2中的机制。用两句话解释具体差别。",[v for _,v in pair],[1,2]))
-    elif paper and own and parent_ev and own[0]!=parent_ev:
+    elif paper and own and parent_ev and not own[0].get("sharedCitation") and own[0]["text"]!=parent_ev["text"]:
         jobs.append(("assignment","为什么归入这条路线","结合第一条引文中的研究对象和第二条分支说明，说清归类理由；不要将整节成果归给这一篇。",[own[0],parent_ev],[1,2]))
     if fig:
         cap={"sectionId":fig.get("sectionId") or "","blockIndex":fig.get("blockIndex"),"page":fig["page"],"kind":fig["kind"],"text":fig["caption"]}
@@ -340,7 +395,7 @@ def generate_v1(folder,survey,concept,paper,raw,display,generate=False):
     fig=next(iter(figures),None)
     context,jobs,local=plans(doc,survey,concept,paper,raw,fig,whole)
     cfg=model_config()
-    admitted=bool(generate and cfg[1] and _MODEL_SLOTS.acquire(timeout=.1))
+    admitted=bool(jobs and generate and cfg[1] and _MODEL_SLOTS.acquire(timeout=.1))
     end=monotonic()+74
     try:
         overview=cached_claim(directory,"overview",version,cfg,"全篇主题："+whole["title"]+"\n一级分支："+"；".join(whole["branches"]),
@@ -365,11 +420,13 @@ def generate_v1(folder,survey,concept,paper,raw,display,generate=False):
                                "sources":unique(s for e in refs for s in sources_of(e)),"mode":"generated" if translated else "excerpt"})
                 continue
             c=overview if kind=="lead" and not concept else None
-            if not c and kind=="lead" and concept:
-                c=cached_claim(directory,"lead-sentence",version,cfg,context,"概括这条原句。",refs[:1],[1],False)
+            single_lead=kind=="lead" and concept
+            brief_kind="shared-citation-sentence" if paper and refs[0].get("sharedCitation") else "lead-sentence"
+            if not c and single_lead:
+                c=cached_claim(directory,brief_kind,version,cfg,context,"概括这条原句。",refs[:1],[1],False)
             c=c or cached_claim(directory,kind,version,cfg,context,q,refs,must,admitted and monotonic()<end)
-            if not c and kind=="lead" and concept:
-                c=cached_claim(directory,"lead-sentence",version,cfg,context,"概括这条原句。",refs[:1],[1],admitted and monotonic()<end)
+            if not c and single_lead:
+                c=cached_claim(directory,brief_kind,version,cfg,context,"概括这条原句。",refs[:1],[1],admitted and monotonic()<end)
             if c:claims.append({**c,"kind":kind,"heading":heading})
     finally:
         if admitted:_MODEL_SLOTS.release()
@@ -384,15 +441,32 @@ def generate_v1(folder,survey,concept,paper,raw,display,generate=False):
     for r in related:
         if r.get("sectionId") and not r.get("paper") and r["kind"]=="原文小节" and re.match(r"^\d+(?:\.\d+)*[.)]?\s+",r["label"]):r["id"]="ar-section:"+r["sectionId"]
         if not r.get("paper"):r["label"]=names.get("concept:"+r["id"],r["label"])
+    scheduled={j[0]:j[3] for j in jobs}
+    main=next(iter(scheduled.get("lead",[])),None)
+    lead_sources=sources_of(main) if main else []
     refs=unique([e for c in claims for e in c["sources"]])
-    used=unique([*refs,*[doc.bind(e) for e in p["passages"]]])
-    if not used:return raw
-    guide={**nav,"title":title,"lead":lead["text"] if lead else p["summary"],"page":(lead or {}).get("sources",used)[0]["page"],
+    used=unique([*refs,*lead_sources,*[doc.bind(e) for e in p["passages"]]])
+    ready_by_kind={c["kind"] for c in claims if c.get("mode")!="excerpt"}
+    def state(kind):
+        if kind in ready_by_kind:return "generated"
+        if kind in scheduled:
+            if not cfg[1] or admitted:return "excerpt"
+            return "pending"
+        if kind=="contrast" and paper:return "not-applicable"
+        if kind=="figure" and not fig:return "no-figure"
+        return "no-evidence"
+    parts={kind:state(kind) for kind in ("lead","contrast","figure")}
+    excerpts={kind:unique(s for ev in scheduled[kind] for s in sources_of(ev)) for kind in parts
+              if kind in scheduled and kind not in ready_by_kind}
+    first=next(iter((lead or {}).get("sources") or lead_sources or used),{})
+    guide={**nav,"title":title,"lead":lead["text"] if lead else quote(main) if main else p["summary"],"page":first.get("page"),
            "relationFirst":True,"relationHeading":"沿导图继续阅读","claims":claims,"v1":True}
+    if main and main.get("citationNumber"):
+        guide["citation"]={"number":main["citationNumber"],"shared":main.get("sharedCitation",False)}
     if concept and overview:guide["overview"]=overview
     missing=len(claims)<len(jobs) or any(c.get("mode")=="excerpt" for c in claims)
     done=bool(lead)
     return {"status":"ready" if done else "unavailable","text":guide["lead"],"sources":used,
             "canExplain":bool(jobs and cfg[1] and (missing or not done)), "retryable":bool(jobs and generate and not done and cfg[1]),
-            "panel":{**p,"figures":figures,"related":related,"guide":guide,
+            "panel":{**p,"figures":figures,"related":related,"guide":guide,"parts":parts,"partSources":excerpts,
                      "sourceMode":"local" if done and cfg[0] else "verified" if done else "excerpts"}}

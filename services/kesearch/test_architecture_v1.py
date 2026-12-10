@@ -49,6 +49,70 @@ class NodeReadingTests(TestCase):
         _,jobs,_=v.plans(self.doc,self.survey,"1","r",self.raw,self.fig,v.document_context(self.doc,self.survey))
         self.assertEqual(jobs,[])
 
+    def test_figure_reference_recovers_only_printed_body_citations(self):
+        ref={"referenceId":"work","number":12,"evidence":{**self.ev[1],"kind":"figure"}}
+        self.reader["references"]=[{"id":"work","number":12},{"id":"other","number":13}]
+        self.nodes[0]["papers"]=[ref]
+        def add(sid,title,page,text,**extra):
+            self.reader["sections"].append(dict(id=sid,title=title,blocks=[
+                dict(type="text",page=page,block_index=page,text=text,**extra)]))
+        add("unrelated","Background",4,"Separate research [12] explored a different setting.")
+        first="Language models often lack specialist training."
+        claim="This limitation is apparent in legal questions [12–13]."
+        add("s","Knowledge Boundary",9,first+" "+claim)
+        add("bib","9 References",16,"A very long bibliography record about the legal work [12].")
+        add("cap","Illustrations",11,"Figure 3: Sources for the legal task [12].")
+        add("math","Metrics",12,"The vector is defined by the expression $x = [12]$.")
+        add("other","Examples",13,"Separate work [112] studied legal knowledge.")
+        add("entries","More entries",17,"List of papers on the legal task [12].",kind="ref_text")
+        self.nodes[0]["label"]="Knowledge Boundary"
+        doc=v.Document(self.reader);ev=doc.paper_evidence(ref,self.nodes[0])
+        self.assertEqual([(e["page"],e["sharedCitation"]) for e in ev],[(9,True),(4,False)])
+        self.assertEqual(ev[0]["text"],first+" "+claim)
+        self.assertEqual(doc.paper_evidence({k:v for k,v in ref.items() if k!="number"},self.nodes[0]),ev)
+        self.assertFalse(doc.paper_evidence({**ref,"number":112},self.nodes[0]))
+        (self.folder/"reader.json").write_text(json.dumps(self.reader))
+        with patch.object(v,"model_config",return_value=("","")):
+            r=v.generate_v1(self.folder,self.survey,"1","work",self.raw,self.vis)
+        self.assertEqual(r["panel"]["guide"]["citation"],{"number":12,"shared":True})
+        self.assertEqual(r["panel"]["partSources"]["lead"][0]["blockIndex"],9)
+        self.assertEqual(r["panel"]["parts"]["contrast"],"not-applicable")
+        def grouped(cfg,prompt,single=False):
+            if not single:return {}
+            self.assertIn("不给单篇论文归功",prompt)
+            return {"讲解":"综述用法律问题举例说明模型缺乏专业训练时的局限。","依据":[1]}
+        with patch.object(v,"model_config",return_value=("local","test")),patch.object(v,"infer",side_effect=grouped):
+            r=v.generate_v1(self.folder,self.survey,"1","work",self.raw,self.vis,True)
+        self.assertEqual(r["panel"]["parts"]["lead"],"generated")
+        self.reader["references"].append({"id":"ambiguous","number":12})
+        self.assertEqual(v.Document(self.reader).paper_evidence(ref,self.nodes[0]),[])
+
+    def test_chinese_number_and_range_without_spaces(self):
+        self.reader["references"]=[{"id":"work","number":12}]
+        s=self.reader["sections"][1]
+        s["blocks"][0]["text"]="作者比较相关研究［11–13，20］在不同语料上的检索表现。"
+        ev=v.Document(self.reader).paper_evidence({"referenceId":"work"},self.nodes[0])
+        self.assertTrue(ev[0]["sharedCitation"])
+        self.assertIn("［11–13，20］",ev[0]["text"])
+
+    def test_parts_distinguish_partial_generation_no_figure_and_missing_evidence(self):
+        def fake(cfg,prompt,single=False):
+            if "Sparse retrieval counts" in prompt or "图注" in prompt:return {}
+            return {"讲解":"作者按查询与文档的表示方式组织各个分支。","依据":[1]}
+        with patch.object(v,"model_config",return_value=("local","fixture")),patch.object(v,"infer",side_effect=fake):
+            def run(gen):return v.generate_v1(self.folder,self.survey,"1",None,self.raw,self.vis,gen)
+            self.assertEqual(set(run(False)["panel"]["parts"].values()),{"pending"})
+            result=run(True)
+            self.assertEqual(result["panel"]["parts"],dict(lead="generated",contrast="excerpt",figure="excerpt"))
+            self.assertTrue(result["canExplain"])
+            self.assertEqual(run(False)["panel"]["parts"]["lead"],"generated")
+            self.vis["panel"]["figures"]=[]
+            self.assertEqual(run(False)["panel"]["parts"]["figure"],"no-figure")
+            self.nodes[0]["papers"]=[{"referenceId":"lost","evidence":{**self.ev[1],"kind":"figure"}}]
+            result=v.generate_v1(self.folder,self.survey,"1","lost",self.raw,self.vis)
+            self.assertEqual(result["panel"]["parts"],dict(lead="no-evidence",contrast="not-applicable",figure="no-figure"))
+            self.assertFalse(result["canExplain"])
+
     def test_parent_reads_its_printed_chapter_opening_even_if_figure_is_elsewhere(self):
         self.nodes[0].update(label="Retrieval (§1)",evidence=[{**self.ev[0],"kind":"figure"}])
         s=self.reader["sections"][1]

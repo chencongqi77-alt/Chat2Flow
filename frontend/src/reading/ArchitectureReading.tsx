@@ -57,7 +57,7 @@ function useReadingNote(cache:Map<string,ReadingResponse>,jobId:string,map:Surve
           await new Promise(resolve=>setTimeout(resolve,650))
           if(controller.signal.aborted)return
           try{reply=await sessionPost<ReadingResponse>(path+(params.size?'&':'?')+'explain=true',{},controller.signal)}
-          catch{reply={...initial,status:'unavailable',retryable:true}}
+          catch{reply=initial.status==='ready'?initial:{...initial,retryable:true}}
         }
         if (reply.status==='ready' && typeof reply.text==='string' && /\p{Script=Han}/u.test(reply.text) &&
           reply.sources?.length && reply.sources.every(s=>s.page>0 && s.text?.trim())) {
@@ -102,7 +102,7 @@ export default function ArchitectureReading({cache,jobId,map,title,node,paperId,
   return <article className="architecture-reading survey-graph-theme" aria-label="架构解读" {...graphTone(root ? index.roots.indexOf(root) : undefined)}>
     {note.status!=='loading' && 'panel' in note && note.panel ? <ArchitecturePanel key={[jobId,map.mapVersion,node?.id,paperId].join(':')}
       jobId={jobId} data={note.panel} selectedId={paperId?undefined:node?.id} text={note.status==='ready'?note.text:undefined}
-      details={note.details} actions={actions}>{sources.length>0&&<details className="ar-more"><summary>原文依据 · {sources.length}<span aria-hidden="true">⌄</span></summary>{evidence}
+      details={note.details} generating={note.generating} actions={actions}>{sources.length>0&&<details className="ar-more"><summary>原文依据 · {sources.length}<span aria-hidden="true">⌄</span></summary>{evidence}
         <small className="ar-provenance">{note.panel.sourceMode==='reviewed'?'本版导读沿用已审阅的讲解。教学举例用于帮助理解。':note.panel.sourceMode==='local'?'中文导读由本机模型根据本节点原文生成。':'可点击页码回到本文核对。'}</small></details>}
       {note.generating?<small role="status">正在对照导图与论文原文…</small>:(note.canExplain||note.status==='unavailable'&&note.retryable)&&<button className="ar-page" onClick={retry}>{note.status==='ready'?'补充解读':'生成中文解读'}</button>}
     </ArchitecturePanel>:<>
