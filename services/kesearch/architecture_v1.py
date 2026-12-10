@@ -459,7 +459,7 @@ def generate_v1(folder,survey,concept,paper,raw,display,generate=False):
     excerpts={kind:unique(s for ev in scheduled[kind] for s in sources_of(ev)) for kind in parts
               if kind in scheduled and kind not in ready_by_kind}
     first=next(iter((lead or {}).get("sources") or lead_sources or used),{})
-    guide={**nav,"title":title,"lead":lead["text"] if lead else quote(main) if main else p["summary"],"page":first.get("page"),
+    guide={**nav,"title":title,"lead":lead["text"] if lead else p["summary"],"page":first.get("page"),
            "relationFirst":True,"relationHeading":"沿导图继续阅读","claims":claims,"v1":True}
     if main and main.get("citationNumber"):
         guide["citation"]={"number":main["citationNumber"],"shared":main.get("sharedCitation",False)}

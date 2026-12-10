@@ -205,6 +205,11 @@ class NodeReadingTests(TestCase):
         with patch.object(v,"model_config",return_value=("","")),patch.object(v,"infer") as infer:
             r=v.generate_v1(self.folder,self.survey,"1",None,self.raw,self.vis,True)
             self.assertFalse(r["canExplain"]);self.assertEqual(r["panel"]["sourceMode"],"excerpts")
+            self.assertEqual(r["panel"]["guide"]["lead"],self.raw["panel"]["summary"])
+            self.assertEqual(r["panel"]["parts"]["lead"],"excerpt")
+            source,=r["panel"]["partSources"]["lead"]
+            self.assertEqual((source["sectionId"],source["page"],source["blockIndex"]),("1",2,1))
+            self.assertTrue(source["text"] and source["text"] in self.ev[1]["text"])
             self.assertIn(self.ev[1],r["sources"]);infer.assert_not_called()
             contrast=next(c for c in r["panel"]["guide"]["claims"] if c["kind"]=="contrast")
             self.assertEqual(contrast["mode"],"excerpt")
