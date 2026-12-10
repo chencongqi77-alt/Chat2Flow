@@ -1,5 +1,28 @@
 import { expect, test } from './authenticated'
+import type { Page } from '@playwright/test'
 import type { Taxonomy } from '../src/explore/data'
+
+async function expectRootLabel(page:Page) {
+  const root = page.locator('.survey-root')
+  const chars = root.locator('.survey-root-label > span')
+  const text = await chars.allTextContents()
+  expect(text.length).toBeGreaterThan(1)
+  await expect(root).toHaveAccessibleName(text.join(''))
+  const contained = () => root.evaluate(button => {
+    const bounds = button.getBoundingClientRect()
+    let bottom = bounds.top
+    for(const span of button.querySelectorAll('.survey-root-label > span')){
+      const box = span.getBoundingClientRect()
+      if(box.height <= 0 || box.top < bottom - 0.1 || box.bottom > bounds.bottom + 0.1) return false
+      bottom = box.bottom
+    }
+    return true
+  })
+  expect(await contained()).toBe(true)
+  await root.evaluate(el=>el.style.fontFamily='monospace')
+  expect(await contained()).toBe(true)
+  await root.evaluate(el=>el.style.removeProperty('font-family'))
+}
 
 test('拖动主题后，连线即时更新、位置跨刷新保留，也可恢复自动布局', async ({ page }, info) => {
   const errors: string[] = []
@@ -25,6 +48,7 @@ test('拖动主题后，连线即时更新、位置跨刷新保留，也可恢�
   })
   await expect(node).toBeVisible()
   await expect(edge).toHaveAttribute('d', /\S/)
+  await expectRootLabel(page)
   await page.screenshot({ path: info.outputPath('atlas-desktop.png') })
 
   const initialPosition = await node.evaluate(el => (el as HTMLElement).style.transform)
@@ -108,6 +132,7 @@ test.describe('手机主题图谱', () => {
     const edge = page.locator('.react-flow__edge[data-id="root--general-surveys"] .react-flow__edge-path')
     await expect(node).toBeInViewport()
     await expect(edge).toHaveAttribute('d', /\S/)
+    await expectRootLabel(page)
     const session = await context.newCDPSession(page)
     async function swipe(x: number, y: number, dx: number, dy: number) {
       const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', fraction: number) =>

@@ -1,6 +1,7 @@
 package org.javacam.reading;
 
 import java.io.IOException;
+import org.javacam.document.JobAccess;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,13 +17,13 @@ class ReferenceController {
     }
 
     @GetMapping("/groups")
-    Map<String,Object> groups(@RequestParam(required=false) String jobId,
+    Map<String,Object> groups(@RequestAttribute(name=JobAccess.REFERENCE_JOB, required=false) String jobId,
                               @RequestParam(required=false) String surveyId,
                               @RequestParam(defaultValue="false") boolean publisherOnly) throws IOException {
         return service.overview(service.ensure(jobId,surveyId,publisherOnly));
     }
     @GetMapping
-    Map<String,Object> references(@RequestParam(required=false) String jobId,
+    Map<String,Object> references(@RequestAttribute(name=JobAccess.REFERENCE_JOB, required=false) String jobId,
                                   @RequestParam(required=false) String surveyId,
                                   @RequestParam(required=false) String group, @RequestParam(defaultValue="") String q,
                                   @RequestParam(defaultValue="0") int after, @RequestParam(defaultValue="12") int limit,

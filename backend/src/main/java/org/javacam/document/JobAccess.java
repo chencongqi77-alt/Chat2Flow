@@ -21,6 +21,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 public class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
+    public static final String REFERENCE_JOB = "chat2flow.reference-job";
     public static final String RETIRED_JOB = "chat2flow.retired-catalog-job";
     public static final String RETIRED_MESSAGE = "这篇综述已从公共馆藏下架。个人阅读记录仍保存在个人中心。";
     private final JobMapper db;
@@ -45,9 +46,9 @@ public class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
                 session != null && owner.equals(session.getAttribute("uploadOwner"));
     }
 
-    public record Visibility(Set<String> hidden, Set<String> owned) {
+    public record Visibility(Set<String> hidden, Set<String> owned, LibraryFiles files) {
         public boolean visible(String job, boolean retired) {
-            return !hidden.contains(job) && (!retired || owned.contains(job));
+            return LibraryFiles.isJobId(job) && !hidden.contains(job) && (owned.contains(job) || (!retired && !sealed(files, job)));
         }
     }
 
@@ -58,7 +59,7 @@ public class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
             if (permits(request, row.get("owner"))) owned.add(row.get("id"));
             else hidden.add(row.get("id"));
         }
-        return new Visibility(hidden, owned);
+        return new Visibility(hidden, owned, files);
     }
 
     // Bind this particular guest upload when its reader first saves private work.
@@ -71,7 +72,11 @@ public class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
     }
 
     @Override public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(this).addPathPatterns("/api/jobs/**","/api/references","/api/references/groups","/api/reading-records/**");
+        registry.addInterceptor(this).addPathPatterns("/api/jobs/**","/api/papers/read","/api/references","/api/references/groups","/api/reading-records/**");
+    }
+
+    private static boolean sealed(LibraryFiles files, String id) {
+        return !Files.notExists(files.workspace().resolve(id).resolve("originals"), LinkOption.NOFOLLOW_LINKS);
     }
 
     private String recordedPaper(String id) {
@@ -95,15 +100,37 @@ public class JobAccess implements WebMvcConfigurer, HandlerInterceptor {
                 .filter(PathContainer.PathSegment.class::isInstance).map(PathContainer.PathSegment.class::cast)
                 .map(PathContainer.PathSegment::valueToMatch).toList();
         String section = parts.size() >= 2 ? parts.get(1) : "";
+        var path = ServletRequestPathUtils.getParsedRequestPath(req).pathWithinApplication();
+        // Only an asset basename may need URL encoding. Keep routing and authorization in agreement.
+        boolean asset = parts.size() == 5 && section.equals("jobs") && parts.get(3).equals("assets");
+        String canonical = "/" + String.join("/", parts);
+        if (asset) {
+            String name = parts.getLast();
+            if (name.contains("/") || name.contains("\\") || name.equals(".") || name.equals("..")) {
+                res.setStatus(400); return false;
+            }
+            canonical = "/" + String.join("/", parts.subList(0, 4)) + "/" + path.elements().getLast().value();
+        }
+        if (!path.value().equals(canonical)) { res.setStatus(400); return false; }
         String id = null;
         if (parts.size() >= 3 && (section.equals("jobs") || section.equals("reading-records")))
             id = parts.get(2);
-        else if (section.equals("references"))
-            id = req.getParameter("jobId");
-        if (!LibraryFiles.isJobId(id)) return true;
+        else if (section.equals("references")) {
+            var values = req.getParameterValues("jobId");
+            if (req.getParameterMap().keySet().stream().anyMatch(name -> name.startsWith("jobId["))
+                    || values != null && (values.length != 1 || !LibraryFiles.isJobId(values[0]))) {
+                res.setStatus(400); return false;
+            }
+            if (values != null) {
+                id = values[0];
+                req.setAttribute(REFERENCE_JOB, id);
+            }
+        }
+        if (id == null || parts.equals(List.of("api", "reading-records", "notebooks"))) return true;
+        if (!LibraryFiles.isJobId(id)) { res.setStatus(400); return false; }
         var scope = db.scope(id);
         String owner = scope == null ? null : scope.owner();
-        if (!permits(req,owner)) { res.setStatus(404); return false; }
+        if (!permits(req,owner) || owner == null && sealed(files,id)) { res.setStatus(404); return false; }
         if (owner != null) return true;
         String paperId = scope == null ? null : scope.paperId();
         if (paperId == null || paperId.isBlank()) paperId = recordedPaper(id);

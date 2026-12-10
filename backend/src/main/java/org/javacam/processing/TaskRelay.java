@@ -3,10 +3,6 @@ package org.javacam.processing;
 import com.rabbitmq.client.*;
 import jakarta.annotation.PreDestroy;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.Path;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.javacam.document.LibraryFiles;
@@ -28,6 +24,7 @@ class TaskRelay {
     private final ConnectionFactory factory = new ConnectionFactory();
     private final ObjectMapper json;
     private final LibraryFiles files;
+    private final TaskPublicationVerifier publications;
     private final AtomicBoolean returned = new AtomicBoolean();
     private Connection connection;
     private Channel channel;
@@ -41,7 +38,7 @@ class TaskRelay {
     TaskRelay(TaskCoordinator tasks,ObjectMapper json,LibraryFiles files, @Value("${RABBITMQ_HOST:localhost}") String host,
               @Value("${RABBITMQ_PORT:5672}") int port,@Value("${RABBITMQ_USER}") String user,
               @Value("${RABBITMQ_PASSWORD}") String password) {
-        this.tasks=tasks; this.json=json; this.files=files;
+        this.tasks=tasks; this.json=json; this.files=files; this.publications=new TaskPublicationVerifier(files,json);
         factory.setHost(host); factory.setPort(port); factory.setUsername(user); factory.setPassword(password);
         factory.setConnectionTimeout(3000); factory.setHandshakeTimeout(5000);
         factory.setRequestedHeartbeat(30); factory.setAutomaticRecoveryEnabled(false);
@@ -70,7 +67,7 @@ class TaskRelay {
                 long tag=delivery.getEnvelope().getDeliveryTag();
                 try {
                     if (delivery.getBody().length>4096) throw new IllegalArgumentException("Oversize event");
-                    tasks.receive(verifyPublication(json.readTree(delivery.getBody())));
+                    tasks.receive(publications.verify(json.readTree(delivery.getBody())));
                 } catch (tools.jackson.core.JacksonException | IllegalArgumentException | EmptyResultDataAccessException malformed) {
                     channel.basicReject(tag,false);
                     continue;
@@ -99,45 +96,6 @@ class TaskRelay {
             nextConnect=System.nanoTime()+backoff*1_000_000_000L;
             backoff=Math.min(30,backoff*2);
         }
-    }
-
-    /** Validate worker-controlled references outside the MySQL transaction before committing success. */
-    private JsonNode verifyPublication(JsonNode event) throws java.io.IOException {
-        if (!event.path("status").asString("").equals("succeeded")) return event;
-        String doc=event.path("documentId").asString(""), task=event.path("taskId").asString("");
-        int attempt=event.path("attempt").asInt(0);
-        if (!LibraryFiles.isJobId(doc) || !LibraryFiles.isJobId(task) || attempt<1)
-            throw new IllegalArgumentException("Invalid publication identity");
-        String relative=doc+"/publications/"+task+"/"+attempt+".json";
-        if (!relative.equals(event.path("artifactRef").asString("")))
-            throw new IllegalArgumentException("Invalid artifact reference");
-        Path root=files.workspace(), folder=root.resolve(doc), pubs=folder.resolve("publications"), run=pubs.resolve(task);
-        Path receipt=run.resolve(attempt+".json"), snapshot=run.resolve(attempt+".artifact.json"), pdf=folder.resolve("source.pdf");
-        if (Files.isSymbolicLink(folder) || Files.isSymbolicLink(pubs) || Files.isSymbolicLink(run))
-            throw new IllegalArgumentException("Invalid publication location");
-        for (Path file:java.util.List.of(receipt,snapshot,pdf))
-            if (!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)) return failedPublication(event);
-        if (Files.size(receipt)>4096) throw new IllegalArgumentException("Invalid receipt size");
-        JsonNode record;
-        try { record=json.readTree(receipt.toFile()); }
-        catch (tools.jackson.core.JacksonException damaged) { return failedPublication(event); }
-        if (record==null || !record.isObject()) return failedPublication(event);
-        String hash=record.path("documentVersion").asString("");
-        String source=event.path("documentVersion").asString("");
-        if (!record.path("artifact").asString("").equals("publications/"+task+"/"+attempt+".artifact.json")
-                || !record.path("pipelineVersion").asString("").equals(event.path("pipelineVersion").asString(""))
-                || !(source.equals(hash) || source.equals("catalog:"+doc))
-                || !hash.equals(LibraryFiles.documentVersion(pdf))
-                || !record.path("sha256").asString("").equals(LibraryFiles.documentVersion(snapshot)))
-            return failedPublication(event);
-        return event;
-    }
-
-    private ObjectNode failedPublication(JsonNode event) {
-        var failed=(ObjectNode)event.deepCopy();
-        failed.remove("artifactRef");
-        failed.remove("next");
-        return failed.put("status","failed").put("stage","failed").put("errorCode","STALE_INPUT").put("retryable",false);
     }
 
     private void connect() throws Exception {

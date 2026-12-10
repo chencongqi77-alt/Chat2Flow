@@ -44,6 +44,7 @@ export default function Notebook(props:Props){
   const [readyEditor,setReadyEditor]=useState<Editor|null>(null)
   const inserted=useRef<NoteEntry|null>(null)
   const schedule=useRef<()=>void>(()=>{})
+  const resolveConflict=useRef<()=>void>(()=>{})
   const saveNow=useRef<()=>Promise<boolean>>(async()=>false)
   useEffect(()=>{current.current=props})
   const notify=useCallback((s:string)=>{
@@ -122,8 +123,18 @@ export default function Notebook(props:Props){
       return writing
     }
     saveNow.current=flush
+    resolveConflict.current=()=>{
+      if(conflict){
+        if(window.confirm('放弃此窗口的草稿并载入最新笔记？如需保留，请先导出。')){
+          try{sessionStorage.removeItem(backup)}catch{/* Storage may be disabled. */}
+          dirty=false;setRetry(n=>n+1)
+        }
+      }else void flush()
+    }
     schedule.current=()=>{
-      dirty=true;setStatus('保存中…');clearTimeout(debounce)
+      dirty=true
+      if(conflict){stash();setStatus('版本冲突');return}
+      setStatus('保存中…');clearTimeout(debounce)
       debounce=window.setTimeout(()=>void flush(),450)
     }
     const unload=(e:BeforeUnloadEvent)=>{if(writing||dirty){stash();e.preventDefault();e.returnValue=true}}
@@ -150,8 +161,10 @@ export default function Notebook(props:Props){
       let recovered=false
       try{
         const draft=JSON.parse(sessionStorage.getItem(backup)||'null') as Snapshot|null
-        if(draft?.body&&draft.documentVersion===snapshot.documentVersion&&draft.revision===snapshot.revision){
+        if(draft?.body&&draft.documentVersion===snapshot.documentVersion){
           body=draft.body;recovered=true
+          conflict=draft.revision!==snapshot.revision
+          if(conflict)session.current=draft
         }
       }catch{}
       setMode(body.mode);modeRef.current=body.mode
@@ -161,7 +174,11 @@ export default function Notebook(props:Props){
         edit:(clip,r)=>setPopup({type:'clip',clip,x:r.right-186,y:r.bottom})})
       ed.current=editor;setReadyEditor(editor);setClips(clipsOf(body.doc));setFailed(false)
       setStatus(snapshot.revision?'已保存':'自动保存')
-      if(recovered){notify('已恢复此窗口的未保存草稿');schedule.current()}
+      if(recovered){
+        setFailed(conflict)
+        notify(conflict?'已保留冲突草稿，请先导出，再载入最新笔记':'已恢复此窗口的未保存草稿')
+        schedule.current()
+      }
       const anchor=new URL(location.href).searchParams.get('block')
       if(anchor)void wiki('#'+anchor)
     }).catch(e=>{if(!signal.aborted){setStatus('读取失败，重试');setFailed(true);notify(e.message)}})
@@ -319,7 +336,7 @@ export default function Notebook(props:Props){
       <div className="note-text" ref={mount}/>
       <div className="note-footer"><button onClick={e=>menu('insert',e.currentTarget)}>{modes[mode]}<ChevronDown size={12}/></button>
         {clips.length>0&&<span>{clips.length} 条摘录</span>}
-        <button className={failed?'failed':''} disabled={!failed} onClick={()=>ed.current?void saveNow.current():setRetry(n=>n+1)}>{status==='已保存'&&<Check size={13}/>}{busy?'正在导出…':status}</button></div>
+        <button className={failed?'failed':''} disabled={!failed} onClick={()=>ed.current?resolveConflict.current():setRetry(n=>n+1)}>{status==='已保存'&&<Check size={13}/>}{busy?'正在导出…':status}</button></div>
     </div>
     <dialog className="note-source" ref={preview} aria-label="Markdown 源码"><form method="dialog">
       <strong>Markdown 源码</strong><button>关闭</button></form><pre>{source}</pre></dialog>

@@ -49,7 +49,7 @@
 .survey-primary { background: var(--topic-bg); }
 .survey-primary.is-selected { box-shadow: inset 0 0 0 1px #444; }
 .survey-root { justify-content: center; padding: 7px 0; font-size: 17px; letter-spacing: .07em; }
-.survey-root span { writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap; }
+.survey-root-label { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .survey-leaf { --pigment: 23%; border-inline-start: 4px solid var(--topic-bg); font-size: 14px; font-weight: 450; }
 .survey-leaf.is-selected { --pigment: 48%; }
 .survey-size-small .survey-primary { padding-inline: 9px; font-size: 14px; line-height: 1.35; }

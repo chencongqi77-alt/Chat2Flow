@@ -46,7 +46,12 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps --only-shell chromium
       - name: Java, MySQL, offline Python, Vite and browser regression
-        run: scripts/test.sh --workers=2
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ github.workspace }}/reports/playwright.xml
+        run: |
+          mkdir -p reports
+          python3 -m unittest discover -v -s scripts -p 'test_*.py'
+          scripts/test.sh --workers=2 --reporter=line,junit
       - name: Stop the development stack
         run: scripts/dev.sh down
       - name: Build and verify production with monitoring
@@ -63,7 +68,7 @@ jobs:
           mkdir -p reports
           python3 scripts/test-production.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --monitoring --output reports/production.json
           /tmp/chat2flow-test-tools/bin/python scripts/test-task-delivery.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --output reports/task-delivery.json
-          python3 scripts/test-upgrade.py seed --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account"
+          python3 scripts/test-upgrade.py seed --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account" --output reports/seed.json
           scripts/prod.sh down
           scripts/prod.sh backup "$RUNNER_TEMP/chat2flow-backup"
           initial_runtime="$JAVACAM_RUNTIME_DIR"
@@ -72,7 +77,7 @@ jobs:
           cp "$initial_runtime/dev/"{worker-token,rabbit-password,grafana-password} "$JAVACAM_RUNTIME_DIR/dev/"
           scripts/prod.sh restore "$RUNNER_TEMP/chat2flow-backup"
           scripts/prod.sh up
-          python3 scripts/test-upgrade.py check --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account"
+          python3 scripts/test-upgrade.py check --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account" --output reports/restored.json
           scripts/prod.sh down
       - uses: actions/upload-artifact@v4
         if: always()
@@ -80,6 +85,7 @@ jobs:
           name: acceptance-results
           path: |
             reports/*.json
+            reports/playwright.xml
             backend/target/surefire-reports/TEST-*.xml
             data/dev/playwright/**/*-desktop.png
             data/dev/playwright/**/*-mobile.png

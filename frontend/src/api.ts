@@ -1,4 +1,4 @@
-import {sessionExpired} from './account/session'
+import {platformUser, sessionExpired} from './account/session'
 
 export class ApiError extends Error {
   constructor(message:string, readonly status:number, readonly detail=message) { super(message) }
@@ -67,6 +67,6 @@ export async function postWithSession(path:string, payload:unknown, signal?:Abor
   }, expectedUser)
 }
 
-export async function sessionPost<T>(path:string, payload:unknown, signal?:AbortSignal, expectedUser?:string):Promise<T> {
+export async function sessionPost<T>(path:string, payload:unknown, signal?:AbortSignal, expectedUser = platformUser()):Promise<T> {
   return responseJson<T>(await postWithSession(path, payload, signal, expectedUser))
 }

@@ -103,7 +103,7 @@ export async function exportNotebook(job:string,snapshot:Snapshot,fallback:strin
 function checkedClip(value:string,version:string):Clip{
   const a=JSON.parse(decodeURIComponent(value))
   if(a.version!==version)throw new Error('摘录来自另一份 PDF，请选择原论文再导入')
-  if(!/^ext-[a-z0-9-]{1,90}$/i.test(a.id)||typeof a.text!=='string'||typeof a.area!=='boolean'||
+  if(typeof a.id!=='string'||!/^(?:ext-[a-z0-9-]{1,90}|ar-\d{1,10}-\d{1,10})$/i.test(a.id)||typeof a.text!=='string'||typeof a.area!=='boolean'||
     !Object.hasOwn(colors,a.color)||!Array.isArray(a.parts)||!a.parts.length)throw new Error('摘录格式无效')
   const parts=a.parts.map((p:Clip['parts'][number])=>{
     if(!Number.isSafeInteger(p.page)||p.page<1||!Array.isArray(p.boxes)||!p.boxes.length)throw new Error('摘录缺少位置')

@@ -1,18 +1,60 @@
 """Link the PDF's physical paragraphs to the reader's existing citation matches."""
+from collections import defaultdict
+from contextlib import closing
 from functools import lru_cache
 import json
 from zipfile import ZipFile
 
+import pypdfium2 as pdfium
 from deal_survey.server import RequestError
+
+from architecture_figures import find_boxes, pdfium_lock, unite
 
 from exploration import file_digest
 from reference_sources import resolved_reference_catalogue
 
 
 def reading_citations(folder):
-    paths = [folder / name for name in ("reader.json", "source.pdf", "reading/survey.json", "cloud/result.zip")]
+    paths = [folder / name for name in ("reader.json", "source.pdf", "reading/survey.json", "cloud/result.zip", "job.json")]
     signatures = tuple((s.st_ino, s.st_ctime_ns, s.st_size) if p.is_file() and (s := p.stat()) else None for p in paths)
     return _reading_citations(folder, signatures)
+
+
+def _local_section_boxes(pdf, sections):
+    # A page number alone cannot select a chapter when one ends and another starts on the same page.
+    by_page = defaultdict(list)
+    for section in sections:
+        for block in section.get("blocks", []):
+            if (block.get("type") == "text" and type(block.get("page")) is int
+                    and type(block.get("block_index")) is int and block.get("text")):
+                by_page[block["page"]].append((section["id"], block))
+    boxes = []
+    with pdfium_lock, pdfium.PdfDocument(str(pdf)) as document:
+        for number, blocks in by_page.items():
+            if len({section for section, _ in blocks}) < 2 or not 1 <= number <= len(document):
+                continue
+            with closing(document[number-1]) as page, closing(page.get_textpage()) as text:
+                if page.get_rotation():
+                    continue
+                left, bottom, right, top = page.get_bbox()
+                for section, block in blocks:
+                    lines = []
+                    for line in block["text"].splitlines():
+                        if not 8 <= len(line.strip()) < 256:
+                            continue
+                        matches = list(find_boxes(text, line.strip(), limit=2))
+                        if len(matches) == 1:
+                            lines.append(matches[0])
+                    # Avoid spanning columns, for which a single bounding box would include unrelated text.
+                    if not lines or max(line[0] for line in lines) >= min(line[2] for line in lines):
+                        continue
+                    x, y, X, Y = unite(lines)
+                    if left <= x < X <= right and bottom <= y < Y <= top:
+                        bounds = [(x-left)/(right-left), (top-Y)/(top-bottom),
+                                  (X-left)/(right-left), (top-y)/(top-bottom)]
+                        boxes.append({"sectionId": section, "blockIndex": block["block_index"],
+                                      "page": number, "box": [round(v*1000) for v in bounds]})
+    return boxes
 
 
 def _paragraph_boxes(folder, sections, signatures):
@@ -24,6 +66,14 @@ def _paragraph_boxes(folder, sections, signatures):
         raise RequestError(409, "精读包与当前 PDF 版本不一致，请重新解析。")
     archive = folder / "cloud/result.zip"
     member = source.get("content_list_member")
+    if pdf_hash and not signatures[3] and signatures[4]:
+        job = json.loads((folder / "job.json").read_bytes())
+        if job.get("parser") == "local":
+            try:
+                return _local_section_boxes(folder / "source.pdf", sections)
+            except pdfium.PdfiumError:
+                # Keep section citations available when the native reader cannot measure the text layer.
+                return []
     if not (pdf_hash and signatures[3] and member and source.get("zip_sha256") == file_digest(archive)):
         return []
     with ZipFile(archive) as bundle:

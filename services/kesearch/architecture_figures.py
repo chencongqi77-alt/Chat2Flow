@@ -12,7 +12,7 @@ import zlib
 
 import pypdfium2 as pdf
 
-_lock = RLock()  # PDFium must not be used concurrently, even on distinct documents.
+pdfium_lock = RLock()  # PDFium must not be used concurrently, even on distinct documents.
 CAP = re.compile(r"^(Fig(?:ure)?\.?|Tab(?:le)?\.?|图|表)\s*([0-9]+[a-z]?|[IVX]+)\s*[:.：．]?\s+", re.I)
 _PRINTED = re.compile(r"^(?:Fig(?:ure)?\.?|Tab(?:le)?\.?|图|表)\s*(?:[0-9]+[a-z]?|[IVX]+)(?:\s*[:.：．]|\s*$)", re.I)
 ASSET = re.compile(r"[a-f0-9]{64}\.(?:png|jpe?g|webp|gif)$")
@@ -219,7 +219,7 @@ def catalog(folder, reader, nodes):
     stat=source.stat()
     names=tuple((n["id"], label(n["label"])[:140]) for n in nodes[:200])
     try:
-        with _lock:
+        with pdfium_lock:
             return _catalog(folder,(stat.st_size,stat.st_mtime_ns),names,tuple(sorted(pages)),tuple(cloud))
     except (OSError,ValueError,RuntimeError,pdf.PdfiumError) as exc:
         logging.getLogger(__name__).warning("PDF figure lookup unavailable (%s)",type(exc).__name__)

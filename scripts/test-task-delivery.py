@@ -6,7 +6,9 @@ import secrets
 import subprocess
 import sys
 import time
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
+from contextlib import contextmanager
+from hashlib import sha256
 from urllib.request import Request
 
 from verification_session import post_headers, session, session_info, sign_in
@@ -54,6 +56,105 @@ def eventually(probe, seconds=120):
 
 def docker(*args,input=None):
     return subprocess.check_output(["docker", *args],text=True,input=input).strip()
+
+
+def status_body(client, request):
+    try:
+        response = client.open(request, timeout=15)
+    except HTTPError as error:
+        response = error
+    with response:
+        return response.status, response.read()
+
+
+def verify_isolation(client, base, job, original):
+    route = "/api/jobs/" + job
+    assert status_body(client, base + route + "/pdf") == (200, original)
+    visitor = session()
+    sign_in(visitor, base, "visitor_" + secrets.token_hex(6), secrets.token_urlsafe(20), register=True)
+    listing = json.load(visitor.open(base + "/api/jobs"))
+    assert job not in {row["id"] for row in listing["jobs"]}
+    notebook = "/api/reading-records/" + job + "/notebook"
+    paths = [route, route + "/pdf", route + "/reader", route + "/tasks", route + "/survey-map",
+             "/api/references?jobId=" + job, "/api/references/groups?jobId=" + job, notebook]
+    requests = [base + path for path in paths]
+    headers = post_headers(visitor, base, "application/json")
+    requests.extend(Request(base + path, data=b"{}", headers=headers) for path in (route + "/retry", notebook))
+    for request in requests:
+        assert status_body(visitor, request)[0] == 404, "Private resource was not concealed"
+    return len(requests)
+
+
+@contextmanager
+def paused(container):
+    docker("pause", container)
+    try:
+        yield
+    finally:
+        docker("unpause", container)
+
+
+def verify_publication_retry(client, base, upload, read, ready, worker, java, mysql):
+    # Hold this synthetic job between worker publication and Java verification.
+    with paused(worker):
+        job = upload()
+        route = base + "/api/jobs/" + job
+        task = read(job, "/tasks")[0]
+        query = "SELECT COUNT(*) FROM processing_outbox WHERE route='parse' AND sent_at IS NOT NULL AND task_id='" + task["taskId"] + "'"
+        def sent():
+            return docker("exec", mysql, "sh", "-ec",
+                          'MYSQL_PWD="$MYSQL_PASSWORD" mysql -N -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "$1"',
+                          "sh", query) == "1"
+        eventually(sent, 25)
+        # Suspend Java first so it cannot consume the result when the worker resumes.
+        docker("pause", java)
+    try:
+        def published():
+            check = """from pathlib import Path
+import sys
+p=Path('/data/workspace') / sys.argv[1]
+print(int((p/'reader.json').is_file() and (p/'publications'/sys.argv[2]/'1.json').is_file()))"""
+            return docker("exec",worker,"python","-c",check,job,task["taskId"]) == "1"
+        eventually(published, 25)
+        damage = """from pathlib import Path
+from hashlib import sha256
+import sys,json
+folder=Path('/data/workspace') / sys.argv[1]
+receipt=folder/'publications'/sys.argv[2]/'1.json'
+data=json.loads(receipt.read_bytes())
+data['sha256']='0'*64
+receipt.write_text(json.dumps(data))
+print(sha256((folder/'reader.json').read_bytes()).hexdigest())"""
+        reader_digest = docker("exec",worker,"python","-c",damage,job,task["taskId"])
+    finally:
+        docker("unpause", java)
+    eventually(lambda: read(job,"/tasks")[0]["status"] == "failed")
+    failure = read(job, "/tasks")[0]
+    assert failure["errorCode"] == "STALE_INPUT" and failure["attempt"] == 1
+    listing = json.load(client.open(base + "/api/jobs"))["jobs"]
+    for item in (next(row for row in listing if row["id"] == job), read(job)):
+        assert item["status"] == "failed" and item["has_reader"] is False
+    denied = status_body(client, route + "/reader")[0]
+    assert denied == 409
+    def retry():
+        request = Request(route + "/retry", data=b"{}", headers=post_headers(client,base,"application/json"))
+        return status_body(client, request)[0]
+    accepted = retry()
+    assert accepted == 202
+    ready(job)
+    success = next(t for t in read(job,"/tasks") if t["operation"] == "parse")
+    assert success["taskId"] == task["taskId"] and success["status"] == "succeeded" and success["attempt"] == 2
+    assert read(job)["has_reader"] and next(row for row in json.load(client.open(base + "/api/jobs"))["jobs"] if row["id"] == job)["has_reader"]
+    code, body = status_body(client, route + "/reader")
+    assert code == 200 and sha256(body).hexdigest() == reader_digest
+    assert status_body(client,route+"/pdf") == (200,pdf())
+    sealed = docker("exec",worker,"sha256sum","/data/workspace/"+job+"/originals/"+sha256(pdf()).hexdigest()+".pdf")
+    assert sealed.split()[0] == sha256(pdf()).hexdigest()
+    assert retry() == 409
+    assert next(t for t in read(job,"/tasks") if t["operation"] == "parse")["attempt"] == 2
+    return dict(failedAttempt=1,errorCode=failure["errorCode"],readerBeforeRetry=denied,
+                retry=accepted,succeededAttempt=success["attempt"],readerAfterRetry=code,
+                readerBytesPreserved=True,originalBytesPreserved=True,completedRetry=409)
 
 
 def main():
@@ -126,6 +227,8 @@ def main():
         sign_in(client,base,username,password)
         ready(job)
         report["brokerPauseAndJavaKill"]="recovered"
+        report["privateRequestsDenied"]=verify_isolation(client,base,job,pdf())
+        report["ownerReloginPdfIdentical"]=True
         # Kill the real worker as soon as its durable handoff is claimed.
         watch="""import os, sqlite3, time, signal
 db=sqlite3.connect('/data/workspace/.task-inbox.sqlite')
@@ -195,6 +298,7 @@ print(json.dumps([json.loads(value) for row in rows for value in row]))
         report["replayedCommands"]=2
         report["lateProgress"]="ignored"
         report["invalidPath"]="dead-lettered"
+        report["publicationRetry"]=verify_publication_retry(client,base,upload,read,ready,worker,java,container("mysql"))
     output=json.dumps(report,ensure_ascii=False,indent=2)
     if args.output: args.output.write_text(output+"\n")
     print(output)

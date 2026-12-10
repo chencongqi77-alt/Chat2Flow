@@ -55,6 +55,14 @@ class SessionReadingTest {
                 second.registerAndLogin(b,UUID.randomUUID().toString());
                 for (String closed : mutations)
                     assertEquals(403,first.post(closed,"{}","application/json",false).statusCode(),closed);
+                assertEquals(409,first.post("/api/session/register",json.writeValueAsString(Map.of("username",a,
+                        "password","another-password")),"application/json",true).statusCode());
+                assertEquals(400,first.post("/api/session/register",json.writeValueAsString(Map.of("username",prefix,
+                        "password","short")),"application/json",true).statusCode());
+                for (String query : List.of("jobId=", "jobId=bad", "jobId="+id+"&jobId="+id, "jobId%5B%5D="+id))
+                    for (String endpoint : List.of("/api/references","/api/references/groups"))
+                        assertEquals(400,first.get(endpoint+"?"+query).statusCode());
+                assertEquals(400,first.get("/api/jobs/").statusCode());
                 var catalog = app.getBean(CatalogSource.class);
                 for (var asset : Map.of("index",catalog.papers,"taxonomy",catalog.taxonomy).entrySet()) {
                     var response=first.get("/api/catalog/legacy/"+asset.getKey());
@@ -98,6 +106,9 @@ class SessionReadingTest {
                 assertEquals(200,first.post(notebook,draft.replace("\"revision\":0","\"revision\":1"),"application/json",true).statusCode());
                 assertEquals(2,json.readTree(first.get(notebook).body()).path("revision").asInt());
                 assertEquals("",json.readTree(second.get(path).body()).path("note").asString());
+                Files.createDirectory(job.resolve("originals"));
+                assertEquals(404,first.get(path).statusCode(),"sealed upload with missing ownership");
+                assertEquals(404,second.get("/api/references/groups?jobId="+id).statusCode());
                 var cookies=(CookieManager) first.client().cookieHandler().orElseThrow();
                 var old=cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals("JSESSIONID"))
                         .findFirst().orElseThrow().getValue();

@@ -80,15 +80,8 @@ public class TaskCoordinator {
                     rs.getInt("retries"),rs.getString("status"),rs.getString("stage")), key);
     }
 
-    private static void checkInput(String id,String op,String version,String pipeline) {
-        if (!LibraryFiles.isJobId(id) || !Set.of("parse","survey-map","evolution","summary").contains(op)
-                || !(version.matches("[0-9a-f]{64}") || (op.equals("parse") && version.equals("catalog:"+id)))
-                || !(op.equals("parse") ? pipeline.equals("parse-v1") : pipeline.matches("[0-9a-f]{64}")))
-            throw new IllegalArgumentException("Invalid task input");
-    }
-
     private Task request(String id,String op,String version,String pipeline,boolean manual,boolean missing) {
-        checkInput(id,op,version,pipeline);
+        TaskPublicationVerifier.checkInput(id,op,version,pipeline);
         String key = UUID.nameUUIDFromBytes(String.join("/",id,op,version,pipeline)
                 .getBytes(StandardCharsets.UTF_8)).toString().replace("-","");
         return tx.execute(ignored -> {
@@ -151,20 +144,9 @@ public class TaskCoordinator {
 
     /** Runs before basicAck. Stale attempts or reordered running events cannot reopen a terminal row. */
     void receive(JsonNode e) {
-        String key=e.path("taskId").asString(""), op=e.path("operation").asString(""),
-                status=e.path("status").asString(""), stage=e.path("stage").asString("");
-        if (!LibraryFiles.isJobId(key) || !e.path("schemaVersion").isInt() || e.path("schemaVersion").asInt()!=1
-                || !e.path("attempt").isInt() || e.path("attempt").asInt()<1
-                || !Set.of("running","succeeded","failed").contains(status))
-            throw new IllegalArgumentException("Invalid result envelope");
-        var fields=new java.util.HashSet<>(Set.of("schemaVersion","documentId","documentVersion","pipelineVersion",
-                "taskId","operation","attempt","status","stage"));
-        if (status.equals("failed")) fields.addAll(Set.of("errorCode","retryable"));
-        if (status.equals("succeeded")) {
-            fields.add("artifactRef");
-            if (e.has("next")) fields.add("next");
-        }
-        if (!fields.equals(e.propertyNames())) throw new IllegalArgumentException("Unexpected event fields");
+        TaskPublicationVerifier.validateEnvelope(e);
+        String key=e.path("taskId").asString(), op=e.path("operation").asString(),
+                status=e.path("status").asString(), stage=e.path("stage").asString();
         tx.executeWithoutResult(ignored -> {
             var row = load(key);
             if (!row.doc.equals(e.path("documentId").asString("")) || !row.version.equals(e.path("documentVersion").asString(""))
@@ -172,7 +154,6 @@ public class TaskCoordinator {
                 throw new IllegalArgumentException("Invalid result binding");
             if (row.attempt != e.path("attempt").asInt() || Set.of("succeeded","failed").contains(row.status)) return;
             String artifact = null, error = null;
-            if (status.equals("running") && !stage.equals(op)) throw new IllegalArgumentException("Invalid progress");
             if (status.equals("succeeded")) {
                 artifact = row.doc+"/publications/"+row.id+"/"+row.attempt+".json";
                 if (!stage.equals("ready") || !artifact.equals(e.path("artifactRef").asString("")))
@@ -180,8 +161,6 @@ public class TaskCoordinator {
             }
             if (status.equals("failed")) {
                 error=e.path("errorCode").asString("");
-                if (!stage.equals("failed") || !Set.of("INVALID_INPUT","STALE_INPUT","PROCESSING_ERROR").contains(error)
-                        || !e.path("retryable").isBoolean()) throw new IllegalArgumentException("Invalid failure");
                 if (e.path("retryable").asBoolean() && row.retries < 2) {
                     advanceAttempt(row,row.retries+1,row.retries==0 ? 3 : 15);
                     return;
@@ -199,8 +178,6 @@ public class TaskCoordinator {
             if (status.equals("succeeded") && e.has("next")) {
                 var next = e.path("next");
                 String nextOp=next.path("operation").asString("");
-                if (!(op.equals("parse") && nextOp.equals("survey-map") || op.equals("survey-map") && nextOp.equals("evolution")))
-                    throw new IllegalArgumentException("Invalid successor");
                 String version=next.path("documentVersion").asString("");
                 if (!row.version.startsWith("catalog:") && !row.version.equals(version))
                     throw new IllegalArgumentException("Source changed between stages");
@@ -234,6 +211,28 @@ public class TaskCoordinator {
         view.put("status",status.equals("failed")?"failed":"building");
         if (status.equals("failed")) view.put("message","任务处理失败，可重新提交。");
         return view;
+    }
+
+    boolean parseUnpublished(String id) {
+        return enabled && Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM processing_task t LEFT JOIN library_job j ON j.id=t.document_id
+               WHERE t.document_id=? AND t.operation='parse' AND t.pipeline_version='parse-v1'
+               AND t.document_version=COALESCE(j.document_version, CONCAT('catalog:',t.document_id))
+               AND t.status <> 'succeeded')
+            """, Boolean.class, id));
+    }
+
+    // A reader can exist before its publication commits. Only the matching failed parse may advance.
+    boolean retryExistingReader(String id, String version) {
+        return Boolean.TRUE.equals(tx.execute(ignored -> {
+            var rows=db.queryForList("""
+                SELECT task_id FROM processing_task WHERE document_id=? AND document_version=?
+                    AND operation='parse' AND pipeline_version='parse-v1' AND status='failed' FOR UPDATE
+                """,String.class,id,version);
+            if (rows.isEmpty()) return false;
+            advanceAttempt(load(rows.getFirst()),0,0);
+            return true;
+        }));
     }
 
     void decorateListedJobs(List<ObjectNode> visible) {

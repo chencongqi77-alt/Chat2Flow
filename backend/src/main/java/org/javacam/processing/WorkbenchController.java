@@ -63,7 +63,7 @@ class WorkbenchController {
             error(response, 403, "请从本地阅读台访问");
             return;
         }
-        String path = request.getRequestURI();
+        String path = org.springframework.web.util.ServletRequestPathUtils.getParsedRequestPath(request).pathWithinApplication().value();
         boolean posting = "POST".equals(request.getMethod());
         if ("GET".equals(request.getMethod()) && path.matches("/api/jobs/[0-9a-f]{32}")) {
             String id = path.substring("/api/jobs/".length());
@@ -76,7 +76,14 @@ class WorkbenchController {
             }
         }
         String query = request.getQueryString();
-        var outbound = WorkerAccess.authorize(HttpRequest.newBuilder(URI.create(upstream + path + (query == null ? "" : "?" + query))))
+        // In broker mode the worker provides the manifest and SQL authorizes the retry.
+        boolean brokerRetry = tasks.enabled() && posting && path.matches("/api/jobs/[0-9a-f]{32}/retry");
+        String workerPath = brokerRetry ? path.substring(0, path.lastIndexOf('/')) : path;
+        if (tasks.enabled() && path.matches("/api/jobs/[0-9a-f]{32}/(reader|markdown|outline|assets/.+|survey-map|evolution-notes)")
+                && tasks.parseUnpublished(path.split("/")[3])) {
+            error(response,409,"解析产物尚未通过校验，请查看任务状态"); return;
+        }
+        var outbound = WorkerAccess.authorize(HttpRequest.newBuilder(URI.create(upstream + workerPath + (query == null ? "" : "?" + query))))
                 .timeout(Duration.ofSeconds(120));
         boolean openingPaper = posting && path.equals("/api/papers/read");
         boolean translation = path.matches("/api/jobs/[0-9a-f]{32}/translation");
@@ -98,7 +105,7 @@ class WorkbenchController {
             }
             outbound.header(HttpHeaders.CONTENT_TYPE, "application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(payload));
-        } else if (posting) {
+        } else if (posting && !brokerRetry) {
             outbound.POST(HttpRequest.BodyPublishers.noBody());
         }
         HttpResponse<InputStream> result;
@@ -140,6 +147,16 @@ class WorkbenchController {
                     var task = (ObjectNode)json.readTree(body);
                     String id = task.path("id").asString("").trim();
                     if (LibraryFiles.isJobId(id)) {
+                        if (brokerRetry) {
+                            if (!id.equals(path.split("/")[3])) {
+                                error(response,502,"处理服务返回了错误的任务编号"); return;
+                            }
+                            if (task.path("has_reader").asBoolean(false)
+                                    && !tasks.retryExistingReader(id, JobTaskStatuses.parseVersion(task))) {
+                                error(response,409,"当前解析任务无法重试"); return;
+                            }
+                            response.setStatus(202);
+                        }
                         Runnable observe = () -> jobs.observe(id,task);
                         if (tasks.enabled()) tasks.decorateJob(task,openingPaper,posting && path.endsWith("/retry"),observe);
                         else observe.run();

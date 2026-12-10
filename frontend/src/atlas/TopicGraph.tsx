@@ -117,8 +117,11 @@ const SurveyCard = memo(function SurveyCard({ id, data }: NodeProps<SurveyNode>)
   return <>
     {data.level !== 'root' && <Handle type="target" position={Position.Left} />}
     <button type="button" data-topic={id} className={`survey-node survey-${data.level}${data.active ? ' is-selected' : ''}`}
-      style={{ '--topic-bg': data.color } as CSSProperties} aria-expanded={expanded} aria-controls="details">
-      <span>{data.label}</span>
+      style={{ '--topic-bg': data.color } as CSSProperties} aria-expanded={expanded} aria-controls="details"
+      aria-label={data.level === 'root' ? data.label : undefined}>
+      {data.level === 'root'
+        ? <span aria-hidden="true" className="survey-root-label">{Array.from(data.label, (char,i) => <span key={i}>{char}</span>)}</span>
+        : <span>{data.label}</span>}
       {data.level === 'primary' && <ChevronRight aria-hidden="true" className="survey-branch-chevron" size={14} />}
     </button>
     {data.level !== 'leaf' && <Handle type="source" position={Position.Right} />}
