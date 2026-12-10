@@ -32,7 +32,7 @@ class TaskCoordinatorTest {
     @Test void atomicRegistrationBoundedRetriesAndStaleResultProtection() throws Exception {
         var data=database();
         var db = new JdbcTemplate(data);
-        new ResourceDatabasePopulator(new ClassPathResource("schema-jobs.sql"),new ClassPathResource("schema-processing.sql"))
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V4__jobs.sql"),new ClassPathResource("db/migration/V6__processing.sql"))
                 .execute(data);
         var tx=new TransactionTemplate(new JdbcTransactionManager(data));
         var json=new ObjectMapper();
@@ -87,7 +87,7 @@ class TaskCoordinatorTest {
     @Test void listReadsCommittedStatesOnceAndMatchesDetailAndPendingUploads(@TempDir Path dataDir) throws Exception {
         var data=database();
         var files=new LibraryFiles(dataDir.toString());
-        new ResourceDatabasePopulator(new ClassPathResource("schema-processing.sql")).execute(data);
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V6__processing.sql")).execute(data);
         try (var connection=data.getConnection()) {
             var single=new SingleConnectionDataSource(connection,true);
             var db=new JdbcTemplate(single);

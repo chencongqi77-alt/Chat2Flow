@@ -31,7 +31,9 @@ MySQL 状态为 `queued → running → succeeded/failed`。瞬时错误可转�
 
 ```sh
 python3 -m pip install jsonschema==4.25.1
-python3 scripts/test-task-delivery.py --base http://127.0.0.1:5173 --fault-project chat2flow-ci --output task-delivery.json
+python3 scripts/test-task-delivery.py --base http://127.0.0.1:32000 --fault-project chat2flow-ci --output task-delivery.json
 ```
 
 脚本用生成的标准 PDF 验证解析到演进的完整链路，在正在处理真实多页 PDF 时终止 worker，检查重启领取次数及完成状态。它验证同一命令重复两次、迟到事件、非法引用和六条跨语言实际消息的 schema。SQLite 恢复、发布中断和模型调用复用另见 `test_task_transport.py`，MySQL 回滚、状态机、有限重试与死信记录见 `TaskCoordinatorTest`。这些离线用例使用合成文本或受控模型响应，付费提供商的在线返回质量需另行验证。
+
+开发模式可配置 `DEV_TASK_TRANSPORT=rabbit`，由 dev.sh 同时启动 broker 并将 Java 与 Python 切换到生产协议。默认 local 沿用本地开发执行机制。切换前排空旧队列并停止当前栈。正式部署由 Compose 强制使用 rabbit。

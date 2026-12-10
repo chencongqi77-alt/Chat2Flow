@@ -1,7 +1,6 @@
 package org.javacam.processing;
 
 import org.javacam.catalog.CatalogSource;
-import org.javacam.config.LocalRequest;
 import org.javacam.document.JobAccess;
 import org.javacam.document.JobRegistry;
 import org.javacam.document.LibraryFiles;
@@ -33,7 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class WorkbenchController {
     private final String upstream;
-    private final int frontendPort;
     private final HttpClient client = WorkerAccess.client();
 
     private final JobAccess access;
@@ -43,11 +41,9 @@ class WorkbenchController {
     private final TaskCoordinator tasks;
 
     WorkbenchController(@Value("${javacam.kesearch.url}") String upstream,
-                        @Value("${FRONTEND_PORT:5173}") int frontendPort,
                         JobAccess access, JobRegistry jobs, ObjectMapper json, CatalogSource catalog, TaskCoordinator tasks) {
         this.tasks=tasks;
         this.upstream = upstream;
-        this.frontendPort = frontendPort;
         this.access=access; this.jobs=jobs; this.json=json;
         this.catalog = catalog;
     }
@@ -59,10 +55,6 @@ class WorkbenchController {
 
     @RequestMapping(path = {"/api/jobs/**", "/api/papers/read"}, method = {RequestMethod.GET, RequestMethod.POST})
     void relay(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        if (!LocalRequest.localAccess(request, frontendPort)) {
-            error(response, 403, "请从本地阅读台访问");
-            return;
-        }
         String path = org.springframework.web.util.ServletRequestPathUtils.getParsedRequestPath(request).pathWithinApplication().value();
         boolean posting = "POST".equals(request.getMethod());
         if ("GET".equals(request.getMethod()) && path.matches("/api/jobs/[0-9a-f]{32}")) {

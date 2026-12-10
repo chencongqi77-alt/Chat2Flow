@@ -18,16 +18,7 @@ init_env "$cmd"
 
 source "$PROJECT_DIR/scripts/local-process.sh"
 
-verify_checkout() {
-  local repo=$1 commit=$2
-  if [[ $(git -C "reference/$repo" rev-parse HEAD 2>/dev/null) != "$commit" ]]; then
-    echo "Python build requires reference/$repo at $commit (see docs/upstream.md)." >&2
-    return 1
-  fi
-}
-
-exec 9>"$RUN_DIR/dev.lock"
-flock 9
+if [[ $cmd != status ]]; then exec 9>"$RUN_DIR/dev.lock"; flock 9; fi
 # Compose project names are shared by every checkout on the same daemon.
 locations=$(docker ps -a --filter label=com.docker.compose.project="$PROJECT_NAME" \
   --format '{{.Label "com.docker.compose.project.working_dir"}}')
@@ -39,29 +30,26 @@ done <<< "$locations"
 case "$cmd" in
   status)
     printf '%s\n' 'Chat2Flow service status'
-    compose --profile pageindex ps
+    compose --profile '*' ps
     curl --noproxy '*' -fsS "http://127.0.0.1:$BACKEND_PORT/api/status" | python3 -m json.tool ;;
   down)
     stop_local frontend; stop_local backend
-    compose --profile pageindex down
-    stop_local mineru-result ;;
+    compose --profile '*' down
+    ;;
   up)
     use_tools
+    export CHAT2FLOW_CATALOG_DIR="$PROJECT_DIR/data/SurveyLibrary"
+    if [[ ",${COMPOSE_PROFILES:-}," == *,mineru-fallback,* ]]; then mkdir -p "$JAVACAM_RUNTIME_DIR/kesearch/.runtime"; fi
     for catalog_file in data/SurveyLibrary/{index,taxonomy}.json; do
       [[ -s $catalog_file ]] || { echo "Missing platform catalogue: $catalog_file" >&2; exit 1; }
     done
-    verify_checkout KESearch 87fe6e5646bf29fa301292d56972a667773ad41a
     profiles=()
     if [[ ${2:-} == --pageindex ]]; then
-      verify_checkout PageIndex d6b4a0a3344f1d4e525ee19f8ce9608a8626beae
       profiles=(--profile pageindex)
     fi
+    if [[ ${DEV_TASK_TRANSPORT:-local} == rabbit ]]; then profiles+=(--profile broker); fi
     [[ $FRONTEND_PORT != "$BACKEND_PORT" ]] || { echo "Use different frontend and backend ports." >&2; exit 1; }
     python3 scripts/install-demo-readings.py --workspace "$JAVACAM_RUNTIME_DIR/kesearch/workspace"
-    stop_local mineru-result
-    if [[ ${JAVACAM_ONLINE_PROCESSING:-0} == 1 ]]; then
-      start_local mineru-result "$PROJECT_DIR" "" python3 "$PROJECT_DIR/scripts/mineru_result.py"
-    fi
     compose "${profiles[@]}" up -d --build --wait --wait-timeout 180
     if [[ ${2:-} != --pageindex ]]; then compose --profile pageindex stop pageindex; fi
     stop_local frontend; stop_local backend
@@ -88,6 +76,7 @@ PY
     # Keep the running Spring Boot nested jars stable during subsequent Maven builds.
     cp backend/target/java-cam.jar "$RUN_DIR/java-cam-runtime.jar"
     export MYSQL_PASSWORD GITHUB_TOKEN JAVACAM_DATA_DIR="$JAVACAM_RUNTIME_DIR/kesearch"
+    export JAVACAM_TASK_TRANSPORT="${DEV_TASK_TRANSPORT:-local}" RABBITMQ_USER=chat2flow RABBITMQ_HOST=127.0.0.1 RABBITMQ_PORT="${RABBITMQ_DEV_PORT:-5673}"
     start_local backend backend "http://127.0.0.1:$BACKEND_PORT/api/status" env -u DEBUG java -jar "$RUN_DIR/java-cam-runtime.jar"
     export -n MYSQL_PASSWORD GITHUB_TOKEN
     if ! start_local frontend frontend "http://127.0.0.1:$FRONTEND_PORT/" node node_modules/vite/bin/vite.js; then

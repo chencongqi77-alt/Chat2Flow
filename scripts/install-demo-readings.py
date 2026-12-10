@@ -4,14 +4,15 @@ import argparse
 import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 from tempfile import TemporaryDirectory, mkdtemp
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME = Path(os.environ.get("JAVACAM_RUNTIME_DIR", ROOT / "data/runtime/dev"))
 LIBRARY = ROOT / "data/SurveyLibrary"
 READINGS = {
     "2604.15951v2": "cd51f237d1dd5692ac87d11be4a5f2ce",
@@ -36,24 +37,8 @@ def ensure_checkout():
     files = [LIBRARY / directory / (edition + extension) for edition in READINGS
              for directory, extension in (("demo-readings", ".zip"), ("papers", ".pdf"))]
     missing = [str(path.relative_to(ROOT)) for path in files if not path.is_file()]
-    if not missing:
-        return
-    if shutil.which("git"):
-        entries = subprocess.run(["git", "ls-files", "-t", "--", *missing], cwd=ROOT,
-                                 capture_output=True, text=True)
-        sparse = [line[2:] for line in entries.stdout.splitlines() if line.startswith("S ")]
-        if sparse:
-            cone = subprocess.run(["git", "config", "--bool", "core.sparseCheckoutCone"],
-                                  cwd=ROOT, capture_output=True, text=True)
-            args = ["git", "sparse-checkout", "add", "--stdin"]
-            if cone.stdout.strip() == "true":
-                args.append("--skip-checks")
-            else:
-                sparse = ["/" + path for path in sparse]
-            subprocess.run(args, cwd=ROOT, input="\n".join(sparse) + "\n", text=True, check=True)
-    absent = [path for path in missing if not (ROOT / path).is_file()]
-    if absent:
-        raise ValueError("缺少演示读本文件。请恢复当前版本的这些文件后再启动：\n" + "\n".join(absent))
+    if missing:
+        raise ValueError("当前检出缺少演示资源，请按 README 的稀疏清单恢复这些文件：\n" + "\n".join(missing))
 
 
 def read_record(path):
@@ -129,7 +114,7 @@ def install(workspace, edition, job_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, default=ROOT / "data/kesearch/workspace")
+    parser.add_argument("--workspace", type=Path, default=RUNTIME / "kesearch/workspace")
     workspace = parser.parse_args().workspace
     try:
         ensure_checkout()

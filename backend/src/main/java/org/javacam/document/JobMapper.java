@@ -12,6 +12,12 @@ public interface JobMapper {
         VALUES(#{id},#{owner},#{filename},#{version},'queued','queued')
         """)
     void createUpload(String id,String owner,String filename,String version);
+    @Select("SELECT username FROM library_user WHERE username=#{name} FOR UPDATE")
+    String lockUploadOwner(String name);
+
+    @Select("SELECT COUNT(*) FROM library_job WHERE owner_key=#{owner} AND status IN ('queued','running','retrying')")
+    int pendingForOwner(String owner);
+
     @Select("SELECT owner_key FROM library_job WHERE id=#{id}")
     String owner(String id);
     @Select("SELECT owner_key AS owner, paper_id AS paperId FROM library_job WHERE id=#{id}")

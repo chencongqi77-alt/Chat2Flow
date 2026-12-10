@@ -1,10 +1,19 @@
 #!/bin/sh
-# Resolve the checksum-pinned Wrapper distribution before running build goals.
-# Only bootstrap may be retried. Compiler and test failures propagate directly.
+# Only bootstrap is retried here. Maven Resolver retries individual transfers.
 set -eu
 cd "$(dirname "$0")"
-if [ -z "${MVNW_REPOURL:-}" ] && ! ./mvnw --version >/dev/null; then
-    export MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2
-    echo "Maven Wrapper bootstrap failed at Central; trying the Central mirror." >&2
-fi
+attempt=1
+while ! bootstrap=$(./mvnw --version 2>&1); do
+    printf '%s\n' "$bootstrap" >&2
+    if [ "$attempt" -ge 3 ] || ! printf '%s\n' "$bootstrap" | grep -Eq 'HTTP response code: (408|429|502|503|504)|UnknownHostException|SocketTimeoutException|ConnectException|SocketException: Connection reset'; then
+        echo "Maven Wrapper bootstrap failed before project resolution." >&2
+        exit 1
+    fi
+    : "${MVNW_REPOURL:=https://maven-central.storage-download.googleapis.com/maven2}"
+    export MVNW_REPOURL
+    delay=$((attempt * 2))
+    echo "Maven Wrapper download failed temporarily. Retrying in ${delay}s." >&2
+    sleep "$delay"
+    attempt=$((attempt + 1))
+done
 exec ./mvnw "$@"

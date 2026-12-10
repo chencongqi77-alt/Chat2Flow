@@ -36,7 +36,7 @@ class ChatWorker {
         if (db.claim(task.seq(), lease) != 1) return;
         try {
             var url = URI.create(worker + "/internal/jobs/" + task.job() + "/chat");
-            var post = WorkerAccess.authorize(HttpRequest.newBuilder(url)).timeout(Duration.ofMinutes(8))
+            var post = WorkerAccess.authorize(HttpRequest.newBuilder(url), task.username()).timeout(Duration.ofMinutes(8))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(request(task)))).build();
             var reply = http.send(post, HttpResponse.BodyHandlers.ofInputStream());

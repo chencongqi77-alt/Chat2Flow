@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 
 from deal_survey.mineru_pdf import _write_json
 from deal_survey.server import RequestError, STAGES, _checking_links
+from provider_usage import account
 import aliyun
 from evolution_snapshot import recipe_version
 from exploration import file_digest
@@ -18,7 +19,7 @@ from survey_map_jobs import _job_key
 def task_hint(folder, operation, survey=None):
     version = file_digest(folder / "source.pdf")
     if operation == "summary":
-        material = ["summary-v1", aliyun.chat_endpoint(), aliyun.model_name()]
+        material = ["summary-v1", aliyun.chat_endpoint(), aliyun.model_name("ALIYUN_REPORT_MODEL")]
     elif operation == "evolution":
         material = [recipe_version(), survey["mapVersion"]]
     else:
@@ -37,6 +38,16 @@ class DocumentPipelines:
         self.stop = stop
 
     def execute(self, cmd):
+        folder = self.store.root / cmd["documentId"]
+        marker = folder / ".provider-account"
+        user = marker.read_text() if not folder.is_symlink() and not marker.is_symlink() and marker.is_file() else ""
+        token = account.set(user)
+        try:
+            return self._execute(cmd)
+        finally:
+            account.reset(token)
+
+    def _execute(self, cmd):
         job_id, operation = cmd["documentId"], cmd["operation"]
         folder = self.store.root / job_id
         if folder.is_symlink() or (folder / "job.json").is_symlink() or (folder / "source.pdf").is_symlink():

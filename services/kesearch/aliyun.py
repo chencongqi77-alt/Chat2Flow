@@ -1,4 +1,5 @@
 """Chat Completions transport for the configured Alibaba Cloud deployment."""
+from contextlib import contextmanager
 import json
 import os
 from threading import BoundedSemaphore
@@ -7,6 +8,7 @@ from urllib.request import Request
 
 from deal_survey.paper_links import fetch_bounded
 from worker_metrics import MODEL_TIME
+from provider_usage import reserve, user_slot
 
 
 DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
@@ -35,6 +37,13 @@ def chat_endpoint():
     return base if base.endswith("/chat/completions") else base + "/chat/completions"
 
 
+@contextmanager
+def model_slot():
+    with user_slot(), _MODEL_SLOTS:
+        reserve("model", "MODEL_DAILY_CALLS")
+        yield
+
+
 def chat_choice(model, instruction, content, *, max_tokens, timeout, json_object=False, limit=256 * 1024,
                 history=(), reading_chat=False):
     key = _api_key(reading_chat)
@@ -49,7 +58,7 @@ def chat_choice(model, instruction, content, *, max_tokens, timeout, json_object
     start = monotonic()
     status = "error"
     try:
-        with _MODEL_SLOTS:
+        with model_slot():
             choice = json.loads(fetch_bounded(request, timeout=timeout, limit=limit))["choices"][0]
         status = "ok"
         return choice

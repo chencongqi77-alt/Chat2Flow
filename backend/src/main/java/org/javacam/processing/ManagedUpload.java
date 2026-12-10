@@ -60,6 +60,8 @@ class ManagedUpload {
             manifest.put("created_at",Instant.now().toString()); manifest.put("status","queued");
             manifest.put("stage","queued"); manifest.put("message","文件已保存，等待读取");
             manifest.put("document_version",version);
+            if (owner != null && owner.startsWith("user:"))
+                Files.writeString(stage.resolve(".provider-account"), WorkerAccess.accountKey(owner.substring(5)));
             json.writeValue(stage.resolve("job.json").toFile(),manifest);
             tasks.registerUpload(id,version,() -> jobs.registerUpload(id,owner,filename,version));
             registered=true;

@@ -37,9 +37,9 @@ class FigureService {
         this.upstream = upstream;
     }
 
-    private JsonNode request(String path, boolean calculate) {
+    private JsonNode request(String path, boolean calculate, String requester) {
         try {
-            var builder = WorkerAccess.authorize(HttpRequest.newBuilder(URI.create(upstream + path)))
+            var builder = WorkerAccess.authorize(HttpRequest.newBuilder(URI.create(upstream + path)), requester)
                     .timeout(Duration.ofSeconds(calculate ? 100 : 12));
             if (calculate) builder.POST(HttpRequest.BodyPublishers.noBody());
             var reply = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
@@ -60,7 +60,8 @@ class FigureService {
     State state(String doc, String fid, boolean submit) {
         if (!LibraryFiles.isJobId(doc) || !fid.matches("fig-[0-9]{1,9}"))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "文档或图表编号无效");
-        var manifest = request("/internal/jobs/" + doc + "/figures/" + fid, false);
+        String requester = WorkerAccess.currentAccount();
+        var manifest = request("/internal/jobs/" + doc + "/figures/" + fid, false, requester);
         String version = manifest.path("documentVersion").asText("");
         String parser = manifest.path("parserVersion").asText("");
         if (!version.matches("[0-9a-f]{64}") || parser.isBlank() || parser.length() > 191)
@@ -76,8 +77,8 @@ class FigureService {
             return new State("unavailable", "请配置阿里云 API 密钥和支持图像输入的模型。你仍可对照原图。", null);
         if (!submit) return new State("idle", null, null);
         String evidence = json.writeValueAsString(figure);
-        if (stale) mapper.replaceInput(task.id(), task.evidence(), evidence);
-        else mapper.enqueue(doc, version, fid, parser, evidence);
+        if (stale) mapper.replaceInput(task.id(), task.evidence(), evidence, requester);
+        else mapper.enqueue(doc, version, fid, parser, evidence, requester);
         return response(mapper.find(doc, version, fid, parser));
     }
 
@@ -94,7 +95,7 @@ class FigureService {
         try {
             var result = request("/internal/jobs/" + task.documentId() + "/figures/" + task.figureId()
                     + "?documentVersion=" + task.documentVersion() + "&parserVersion="
-                    + URLEncoder.encode(task.parserVersion(), StandardCharsets.UTF_8), true);
+                    + URLEncoder.encode(task.parserVersion(), StandardCharsets.UTF_8), true, task.requestedBy());
             validate(task, result, json.readTree(task.evidence()));
             mapper.finish(task.id(), lease, "ready", json.writeValueAsString(result), null);
         } catch (ResponseStatusException error) {

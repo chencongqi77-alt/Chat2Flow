@@ -15,6 +15,7 @@ from deal_survey.prepare import prepare
 from deal_survey.reader import _summary_material, build_reader
 from deal_survey.server import _failure_message
 
+from provider_usage import BudgetExceeded, reserve
 import aliyun
 from ieee_references import restore_ieee_titles
 from reference_sources import apply_reference_sources
@@ -100,7 +101,11 @@ class ProgressMinerU(MinerUAPI):
     def submit(self, data_id, *, deadline, max_pages):
         self.report("正在向 MinerU 申请单篇解析任务")
         try:
+            reserve("mineru", "MINERU_DAILY_DOCUMENTS")
             return super().submit(data_id, deadline=deadline, max_pages=max_pages)
+        except BudgetExceeded:
+            self.submission_rejected = True
+            raise MinerUError("rate_limited") from None
         except MinerUError as error:
             # These failures are known to occur before submission or to reject it.
             # An ambiguous timeout must retain the upstream 'submitting' receipt.
@@ -206,7 +211,7 @@ def _summarize(reader):
     if previous["source"] == "aliyun":
         return previous
     result = {**previous, "warning": None}
-    model = aliyun.model_name()
+    model = aliyun.model_name("ALIYUN_REPORT_MODEL")
     if not aliyun.configured(model):
         result["warning"] = "请配置阿里云 API 密钥和模型。你仍可继续阅读原文。"
         return result

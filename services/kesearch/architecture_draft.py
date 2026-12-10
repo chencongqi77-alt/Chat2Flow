@@ -41,7 +41,7 @@ def draft(folder,response,generate=False):
                 body={"model":model,"temperature":0.1,"max_tokens":280,"response_format":{"type":"json_schema","json_schema":{"name":"guide","strict":True,"schema":schema}},
                       "messages":[{"role":"system","content":PROMPT},{"role":"user","content":payload}]}
                 req=Request(url+"/chat/completions",json.dumps(body).encode(),headers={"Content-Type":"application/json"})
-                with build_opener(ProxyHandler({})).open(req,timeout=20) as stream:
+                with aliyun.model_slot(), build_opener(ProxyHandler({})).open(req,timeout=20) as stream:
                     out=json.loads(stream.read(65536))["choices"][0]
             else:out=aliyun.chat_choice(model,PROMPT,payload,max_tokens=255,timeout=15,json_object=True)
             raw=json.loads(out["message"]["content"]) if out.get("finish_reason")=="stop" else {}

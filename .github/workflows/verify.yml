@@ -1,5 +1,13 @@
 name: Chat2Flow offline acceptance
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -7,8 +15,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
         with:
+          fetch-depth: 1
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -27,26 +37,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: backend/pom.xml
-      - name: Cache the pinned Maven Wrapper distribution
+      - name: Cache Maven artifacts and the pinned Wrapper distribution
         uses: actions/cache@v4
-        with:
-          path: ~/.m2/wrapper/dists
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+        with: &maven-cache
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ hashFiles('backend/.mvn/**') }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ hashFiles('backend/.mvn/**') }}-
+      - name: Verify Resolver backoff and hard failures against a local HTTP fixture
+        run: python3 scripts/ci/test-maven-transport.py
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Prepare fixed Python sources and Chromium
+      - name: Prepare Chromium
         run: |
-          scripts/fetch-python-refs.sh
           cd frontend
           npm ci --no-audit --no-fund
           npx playwright install --with-deps --only-shell chromium
       - name: Java, MySQL, offline Python, Vite and browser regression
         env:
+          GIT_ALLOW_PROTOCOL: ""
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ github.workspace }}/reports/playwright.xml
         run: |
           mkdir -p reports
@@ -54,39 +68,124 @@ jobs:
           scripts/test.sh --workers=2 --reporter=line,junit
       - name: Stop the development stack
         run: scripts/dev.sh down
-      - name: Build and verify production with monitoring
-        env:
-          COMPOSE_PROJECT_NAME: chat2flow-ci
-          JAVACAM_RUNTIME_DIR: ${{ runner.temp }}/chat2flow
-          JAVACAM_CONFIG_FILE: ${{ runner.temp }}/chat2flow.env
-          COMPOSE_PROFILES: pageindex,monitoring
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: development-results
+          path: |
+            reports/playwright.xml
+            backend/target/surefire-reports/TEST-*.xml
+            data/runtime/dev/dev/playwright/**/*-desktop.png
+            data/runtime/dev/dev/playwright/**/*-mobile.png
+          retention-days: 7
+  production:
+    needs: acceptance
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - *checkout
+      - &restore-maven
+        name: Restore the Maven dependencies used in acceptance
+        uses: actions/cache/restore@v4
+        with: *maven-cache
+      - &seed-buildkit
+        name: Seed the BuildKit cache mount for the Compose build
         run: |
+          mkdir -p ~/.m2/repository ~/.m2/wrapper/dists
+          docker buildx build --builder default --no-cache --target ci-maven-cache \
+            --output type=cacheonly -f backend/Dockerfile ~/.m2
+      - name: Build and deploy from the shallow checkout with Git transports disabled
+        env:
+          GIT_ALLOW_PROTOCOL: ""
+          COMPOSE_PROJECT_NAME: chat2flow-ci
+          JAVACAM_RUNTIME_DIR: ${{ runner.temp }}/chat2flow-runtime
+          JAVACAM_CONFIG_FILE: ${{ runner.temp }}/chat2flow.env
+          COMPOSE_PROFILES: pageindex,monitoring,mineru-fallback
+          CHAT2FLOW_IMAGE_PREFIX: chat2flow-ci
+          WEB_PORT: '32000'
+          WEB_BIND: 0.0.0.0
+          CHAT2FLOW_PUBLIC_ORIGINS: http://127.0.0.2:32000
+          LOW_RESOURCE: '1'
+        run: |
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test ! -e reference
+          test "$(find data/SurveyLibrary/papers -name '*.pdf' | wc -l)" -eq 3
           python3 -m venv /tmp/chat2flow-test-tools
           /tmp/chat2flow-test-tools/bin/pip install jsonschema==4.25.1
           scripts/prod.sh init
+          scripts/prod.sh doctor
+          scripts/prod.sh build
           scripts/prod.sh up
           mkdir -p reports
-          python3 scripts/test-production.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --monitoring --output reports/production.json
-          /tmp/chat2flow-test-tools/bin/python scripts/test-task-delivery.py --base http://127.0.0.1:5173 --fault-project "$COMPOSE_PROJECT_NAME" --output reports/task-delivery.json
-          python3 scripts/test-upgrade.py seed --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account" --output reports/seed.json
+          python3 scripts/test-production.py --base http://127.0.0.2:32000 --fault-project "$COMPOSE_PROJECT_NAME" --monitoring --output reports/production.json
+          /tmp/chat2flow-test-tools/bin/python scripts/test-task-delivery.py --base http://127.0.0.2:32000 --fault-project "$COMPOSE_PROJECT_NAME" --output reports/task-delivery.json
+          python3 scripts/test-upgrade.py seed --base http://127.0.0.2:32000 --state "$RUNNER_TEMP/check-account" --output reports/seed.json
           scripts/prod.sh down
           scripts/prod.sh backup "$RUNNER_TEMP/chat2flow-backup"
           initial_runtime="$JAVACAM_RUNTIME_DIR"
           export COMPOSE_PROJECT_NAME=chat2flow-ci-restored JAVACAM_RUNTIME_DIR="$RUNNER_TEMP/chat2flow-restored"
           mkdir -p "$JAVACAM_RUNTIME_DIR/dev"
           cp "$initial_runtime/dev/"{worker-token,rabbit-password,grafana-password} "$JAVACAM_RUNTIME_DIR/dev/"
+          scripts/package-deployment.sh chat2flow-ci local "$RUNNER_TEMP/deploy.tar.gz"
+          tar xzf "$RUNNER_TEMP/deploy.tar.gz" -C "$RUNNER_TEMP"
+          repo=$PWD
+          cd "$RUNNER_TEMP/chat2flow"
+          export DEPLOY_MODE=images
           scripts/prod.sh restore "$RUNNER_TEMP/chat2flow-backup"
-          scripts/prod.sh up
-          python3 scripts/test-upgrade.py check --base http://127.0.0.1:5173 --state "$RUNNER_TEMP/check-account" --output reports/restored.json
+          scripts/prod.sh up --pull never
+          python3 "$repo/scripts/test-upgrade.py" check --base http://127.0.0.2:32000 --state "$RUNNER_TEMP/check-account" --output "$repo/reports/restored.json"
+          fixture=$(docker run --rm -d --network "${COMPOSE_PROJECT_NAME}_internal" --network-alias fixture-model \
+            -v "$repo/scripts/test-provider-http.py:/fixture.py:ro" chat2flow-ci-kesearch:local python /fixture.py --serve)
+          trap 'docker stop "$fixture" >/dev/null' EXIT
+          export ALIYUN_BASE_URL=http://fixture-model:9100/v1 ALIYUN_API_KEY=local-fixture CHAT_ALIYUN_API_KEY=local-fixture
+          export ALIYUN_MODEL=fixture-chat ALIYUN_FIGURE_MODEL=fixture-vision ALIYUN_TRANSLATION_MODEL=fixture-translation
+          scripts/prod.sh up --pull never
+          python3 "$repo/scripts/test-provider-http.py" --base http://127.0.0.2:32000 > "$repo/reports/model-http.json"
+          docker stop "$fixture" >/dev/null
+          trap - EXIT
           scripts/prod.sh down
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: acceptance-results
-          path: |
-            reports/*.json
-            reports/playwright.xml
-            backend/target/surefire-reports/TEST-*.xml
-            data/dev/playwright/**/*-desktop.png
-            data/dev/playwright/**/*-mobile.png
+          name: production-results
+          path: reports/*.json
           retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [acceptance, production]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - *checkout
+      - *restore-maven
+      - *seed-buildkit
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested Linux production images and deployment files
+        env:
+          COMPOSE_PROFILES: pageindex
+          GIT_ALLOW_PROTOCOL: ""
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export CHAT2FLOW_IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}" CHAT2FLOW_VERSION="$GITHUB_REF_NAME"
+          scripts/prod.sh init
+          scripts/prod.sh build
+          scripts/prod.sh compose push backend web kesearch pageindex
+          for service in backend web kesearch pageindex; do
+            image="$CHAT2FLOW_IMAGE_PREFIX-$service"
+            docker tag "$image:$CHAT2FLOW_VERSION" "$image:sha-$GITHUB_SHA"
+            docker push "$image:sha-$GITHUB_SHA"
+          done
+          scripts/package-deployment.sh "$CHAT2FLOW_IMAGE_PREFIX" "$CHAT2FLOW_VERSION" chat2flow-deploy.tar.gz
+          sha256sum chat2flow-deploy.tar.gz > SHA256SUMS
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" chat2flow-deploy.tar.gz SHA256SUMS --clobber

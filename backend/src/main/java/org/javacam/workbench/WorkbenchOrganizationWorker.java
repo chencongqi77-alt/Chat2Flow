@@ -40,7 +40,7 @@ class WorkbenchOrganizationWorker {
             boolean hasDirectory = saved.semanticDirectory();
             var draft = hasDirectory ? null : organizations.draft(task.id());
             if (!hasDirectory && (draft == null || draft.selectedId() == null)) {
-                var plans = classifier.propose(stored.title(), description, instructions, saved.papers(), hints);
+                var plans = classifier.propose(task.username(), stored.title(), description, instructions, saved.papers(), hints);
                 transactions.executeWithoutResult(transaction -> {
                     if (organizations.awaitSelection(task.id(), lease) == 1)
                         organizations.saveDraft(task.id(), UUID.randomUUID().toString(), json.writeValueAsString(plans));
@@ -50,8 +50,8 @@ class WorkbenchOrganizationWorker {
             var result = hasDirectory
                     ? new PersonalWorkbenchClassifier.Organized(
                             new PersonalWorkbenchMap.Snapshot(saved.title(), saved.topics(), saved.papers()),
-                            classifier.guide(stored.title(), description, instructions, saved.topics(), saved.papers(), hints), null)
-                    : classifier.organize(stored.title(), description, instructions, saved.papers(), hints, selectedPlan(draft));
+                            classifier.guide(task.username(), stored.title(), description, instructions, saved.topics(), saved.papers(), hints), null)
+                    : classifier.organize(task.username(), stored.title(), description, instructions, saved.papers(), hints, selectedPlan(draft));
             transactions.executeWithoutResult(transaction -> {
                 var latest = storage.lock(task.username(), task.id());
                 if (latest == null) return;

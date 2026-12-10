@@ -8,7 +8,7 @@ from deal_survey.reader import reference_catalogue
 
 from exploration import table_passages as _table_passages
 from research_evolution import research_evolution
-from survey_map import Sources, _terms
+from survey_evidence import Sources, _terms
 
 
 # Such a passage often introduces a method without repeating the problem named in the prior paragraph.

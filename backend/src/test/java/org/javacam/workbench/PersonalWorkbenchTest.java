@@ -157,17 +157,17 @@ class PersonalWorkbenchTest {
         worker.start();
         try {
             var classifier = new PersonalWorkbenchClassifier(json, "http://127.0.0.1:" + worker.getAddress().getPort());
-            var result = classifier.organize(source.title(), "", "", source.papers(), Map.of(), selected);
+            var result = classifier.organize("test-reader", source.title(), "", "", source.papers(), Map.of(), selected);
             assertEquals(json.valueToTree(selected.groups()), request.get().path("plan").path("groups"));
             assertEquals(selected.groups().getFirst().label(), result.directory().topics().getFirst().nameZh());
             reply.set(classification(json, other).set("guide",json.readTree(GUIDE)));
             assertThrows(PersonalWorkbenchClassifier.Failed.class, () ->
-                    classifier.organize(source.title(), "", "", source.papers(), Map.of(), selected));
+                    classifier.organize("test-reader", source.title(), "", "", source.papers(), Map.of(), selected));
             var wrongChild = reply.get().deepCopy();
             ((ObjectNode)wrongChild.path("groups").get(0)).put("label", selected.groups().getFirst().label());
             reply.set(wrongChild);
             assertThrows(PersonalWorkbenchClassifier.Failed.class, () ->
-                    classifier.organize(source.title(), "", "", source.papers(), Map.of(), selected));
+                    classifier.organize("test-reader", source.title(), "", "", source.papers(), Map.of(), selected));
         } finally {
             worker.stop(0);
         }
