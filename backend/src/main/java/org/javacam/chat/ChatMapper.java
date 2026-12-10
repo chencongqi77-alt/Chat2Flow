@@ -32,6 +32,9 @@ interface ChatMapper {
         """)
     void create(String user, String job, String id, String version, String title);
 
+    @Update("UPDATE survey_chat SET title=#{title} WHERE seq=#{chat}")
+    void rename(long chat, String title);
+
     @Update("UPDATE survey_chat SET updated_at=CURRENT_TIMESTAMP(6) WHERE seq=#{chat}")
     void touch(long chat);
 

@@ -30,6 +30,15 @@ class ChatController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chats.detail(user.getName(), job, id));
     }
 
+    record ChatName(String title) {}
+
+    @PatchMapping(path="/{id}", consumes=MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<ChatName> rename(Principal user, @PathVariable String job, @PathVariable UUID id,
+                                    @RequestBody ChatName name) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new ChatName(chats.rename(user.getName(), job, id, name.title())));
+    }
+
     @GetMapping("/{id}/status")
     ResponseEntity<?> status(Principal user, @PathVariable String job, @PathVariable UUID id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chats.status(user.getName(), job, id));

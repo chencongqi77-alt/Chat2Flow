@@ -36,6 +36,15 @@ class ChatService {
 
     List<ChatMapper.Summary> list(String user, String job) { return db.list(user, job); }
 
+    @Transactional
+    public String rename(String user, String job, UUID id, String value) {
+        var chat = db.lock(user, job, id.toString());
+        if (chat == null) throw missing();
+        String title = ChatInput.checkedTitle(value);
+        if (!title.equals(chat.title())) db.rename(chat.seq(), title);
+        return title;
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Detail detail(String user, String job, UUID id) {
         var chat = db.chat(user, job, id.toString());
@@ -82,7 +91,7 @@ class ChatService {
         if (input.chatId() == null && db.chat(user, job, id) == null) {
             version = files.readyVersion(job);
             access.claimForAccount(job, user, guestOwner);
-            db.create(user, job, id, version, title(message));
+            db.create(user, job, id, version, input.initialTitle() == null ? title(message) : ChatInput.checkedTitle(input.initialTitle()));
         }
         var chat = db.lock(user, job, id);
         if (chat == null) throw missing();

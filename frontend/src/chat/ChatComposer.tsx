@@ -36,7 +36,7 @@ function mentionAt(value:string, caret:number):Mention|null {
 export default function ChatComposer({sections,ready,blocked,waiting,error,promptRef,onSend,quote,clearQuote}:Props) {
   const [draft,setDraft] = useState(emptyDraft)
   const [skill,setSkill] = useState<Skill|null>(null)
-  const payload = useMemo(()=>composeDraft(draft,skill,quote),[draft,skill,quote])
+  const payload = useMemo(()=>composeDraft(draft,skill,quote,sections.find(s=>s.id===draft.sectionIds[0])?.title),[draft,skill,quote,sections])
   const excess = payload.text.length-chatLimits.text
   const [popup,setPopup] = useState<Popover>(null)
   const [query,setQuery] = useState('')

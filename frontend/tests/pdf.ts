@@ -1,4 +1,5 @@
 import type { Viewer } from '@embedpdf/viewer-react'
+import type { SelectionHostCapability } from '@embedpdf/plugin-selection/contract/host'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import {mockArchitectureNotes} from './architectureNote'
@@ -44,7 +45,15 @@ export async function mockParsedSurvey(page: Page, id: string, title: string) {
 
 // Coordinates in the second page of the bundled graph/LLM survey, independent of zoom.
 export async function selectSurveyText(page:Page, from:[number, number], to:[number, number]) {
-  const points = await page.locator('.note-lens').evaluate((el, coords) => {
+  const lens=page.locator('.note-lens')
+  // The viewer can report page 2 before the text under the pointer is selectable.
+  await expect.poll(()=>lens.evaluate(()=>{
+    const {viewer}=document.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
+    const id=viewer.documents.getActive()!.id, target=viewer.documents.getPage(1,id)
+    const scope=viewer.forDocument(id)
+    return !!target && !scope.get('stage').isMoving() && (scope.get('selection') as SelectionHostCapability).isLoaded(target.ref)
+  })).toBe(true)
+  const points = await lens.evaluate((el, coords) => {
     const {viewer} = document.querySelector('embedpdf-viewer') as HTMLElement & {viewer:Viewer}
     const stage = viewer.forDocument(viewer.documents.getActive()!.id).get('stage')
     const rect = el.getBoundingClientRect()

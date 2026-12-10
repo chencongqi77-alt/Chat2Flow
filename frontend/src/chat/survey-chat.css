@@ -1,7 +1,7 @@
 .survey-chat {height:100%;min-width:0;display:flex;flex-direction:column;background:#fafafa}
 .survey-chat[hidden] {display:none}
 .chat-header {display:flex;align-items:center;gap:6px;padding:6px 10px 6px 14px;border-bottom:1px solid var(--k-line);flex:none;background:#fff}
-.chat-header h3 {flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-header h3 {flex:1;min-width:0;font-size:14px;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chat-icon-button {width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:9px;color:var(--k-ink)}
 .chat-icon-button:hover:not(:disabled),.chat-icon-button[aria-expanded=true] {background:#ededed}
 .survey-chat button:disabled {opacity:.48;cursor:default}
@@ -9,10 +9,26 @@
 .chat-scroll:focus:not(:focus-visible) {outline:none}
 .chat-history,.chat-load-error {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px}
 .chat-history-list,.chat-messages,.chat-draft-items,.chat-message-context,.chat-sections {list-style:none;margin:0;padding:0}
-.chat-history-list button {width:100%;display:flex;align-items:baseline;gap:7px;padding:9px 6px;text-align:start;border-radius:9px}
-.chat-history-list button:hover {background:#efefef}
-.chat-history-title {min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chat-history-list time {font-size:11px;color:var(--k-muted);white-space:nowrap}
+.chat-new {display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 8px;border-radius:7px;color:#385671;font-size:12px}
+.chat-new:hover {background:#edf2f7}
+.chat-current-title,.chat-history-row,.chat-name-fields {display:flex;align-items:center;min-width:0;gap:4px}
+.chat-current-title,.chat-name-form,.chat-history-open {flex:1;min-width:0}
+.chat-history-row {min-height:54px;border-bottom:1px solid var(--k-line);padding:3px 0}
+.chat-history-open {display:flex;align-items:center;gap:10px;padding:6px;text-align:start;border-radius:7px}
+.chat-history-open:hover,.chat-history-row:focus-within {background:#f0f3f6}
+.chat-history-open>svg {flex:none;color:#708399}
+.chat-history-copy {min-width:0;display:grid;gap:2px}
+.chat-history-title {font-size:13px;font-weight:580;color:#283b4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-history-list time {font-size:11px;color:var(--k-muted);line-height:1.4}
+.chat-history .chat-text-action[aria-expanded=true] svg {transform:rotate(180deg)}
+.chat-rename {color:#627387}
+.chat-name-fields input {flex:1;min-width:0;width:100%;height:34px;box-sizing:border-box;padding:0 8px;border:1px solid #8299ad;border-radius:6px;background:white;color:var(--k-ink);font:inherit;font-size:14px}
+.chat-name-save {color:#365a78;background:#e9eff5}
+.chat-name-error {margin:3px 0;color:#8e2f28;font-size:12px}
+.chat-header :focus-visible,.chat-history :focus-visible {outline:2px solid #587893;outline-offset:1px}
+.chat-history-empty {padding:12px 3px}
+.chat-history-empty h4 {font-size:14px;font-weight:600;color:#35495b}
+.chat-history-empty p {margin-top:5px;font-size:13px;line-height:1.6;color:var(--k-muted)}
 .chat-hint {color:var(--k-muted);font-size:13px;padding-block:6px}
 .chat-text-action,.chat-load-error button {
   display:inline-flex;align-items:center;gap:5px;justify-self:start;padding:4px 5px;color:var(--k-muted);font-size:12px
@@ -144,6 +160,8 @@
   .chat-skill-picker>button:last-child {min-width:36px}
   .chat-skills button {min-height:44px}
   .chat-icon-button {width:44px;height:44px}
+  .chat-new,.chat-history-open {min-height:44px}
+  .chat-name-fields input {height:40px;font-size:16px}
   .chat-header {padding-block:3px}
   .chat-composer {margin-bottom:8px}
 }

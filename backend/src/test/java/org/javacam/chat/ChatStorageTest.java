@@ -71,7 +71,7 @@ class ChatStorageTest {
             ImageIO.write(new BufferedImage(3,2,BufferedImage.TYPE_INT_RGB),"png",png);
             String b64 = Base64.getEncoder().encodeToString(png.toByteArray());
             var image = Map.of("name","截图.png","mimeType","image/png","data",b64);
-            String payload = json.writeValueAsString(Map.of("requestId",chatId,"text","first private turn","skill","brief",
+            String payload = json.writeValueAsString(Map.of("requestId",chatId,"text","first private turn","skill","brief","initialTitle","全文概览",
                     "sectionIds",List.of("s1"),"images",List.of(image)));
             try {
                 assertEquals(401,owner.get(path).statusCode());
@@ -92,6 +92,25 @@ class ChatStorageTest {
                 assertEquals(202,created.statusCode(),created.body());
                 var thread = json.readTree(created.body());
                 assertEquals(chatId,thread.path("id").asString());
+                assertEquals("全文概览",thread.path("title").asString());
+                String renamed = "稠密检索 的适用条件";
+                String renameBody = json.writeValueAsString(Map.of("title","  稠密检索   的适用条件  "));
+                assertEquals(403,owner.mutate("PATCH",chat,renameBody,JSON,false).statusCode());
+                assertEquals(404,other.mutate("PATCH",chat,renameBody,JSON,true).statusCode());
+                assertEquals(404,owner.mutate("PATCH",otherSurvey+"/"+chatId,renameBody,JSON,true).statusCode());
+                for (String invalid : List.of("　","字".repeat(61))) {
+                    assertEquals(400,owner.mutate("PATCH",chat,json.writeValueAsString(Map.of("title",invalid)),JSON,true).statusCode());
+                }
+                String max = "📖".repeat(60);
+                assertEquals(200,owner.mutate("PATCH",chat,json.writeValueAsString(Map.of("title",max)),JSON,true).statusCode());
+                for (int attempt=0; attempt<2; attempt++) {
+                    var result = owner.mutate("PATCH",chat,renameBody,JSON,true);
+                    assertEquals(200,result.statusCode(),result.body());
+                    assertEquals(renamed,json.readTree(result.body()).path("title").asString());
+                }
+                var listed = json.readTree(owner.get(path).body()).path("chats").get(0);
+                assertEquals(renamed,listed.path("title").asString());
+                assertEquals(thread.path("updatedAt"),listed.path("updatedAt"));
                 var state = json.readTree(owner.get(chat + "/status").body());
                 assertEquals(chatId, state.path("turnId").asString());
                 assertEquals("queued", state.path("status").asString());
@@ -118,7 +137,9 @@ class ChatStorageTest {
                 assertEquals(404,owner.get(imageUrl.replace(job,secondJob)).statusCode());
                 assertEquals(404,other.get(chat).statusCode());
                 assertEquals(404,owner.get(otherSurvey+"/"+chatId).statusCode());
-                assertEquals(202,owner.post(path+"/messages",payload,JSON,true).statusCode());
+                var replay = owner.post(path+"/messages",payload,JSON,true);
+                assertEquals(202,replay.statusCode());
+                assertEquals(renamed,json.readTree(replay.body()).path("title").asString());
                 assertEquals(409,owner.post(path+"/messages",payload.replace("first private","changed"),JSON,true).statusCode());
                 String follow = json.writeValueAsString(Map.of("requestId",id(),"chatId",chatId,"text","follow-up"));
                 assertEquals(409,owner.post(path+"/messages",follow,JSON,true).statusCode());
@@ -135,12 +156,15 @@ class ChatStorageTest {
                 assertTrue(json.readTree(other.get(path).body()).path("chats").isEmpty());
                 for (var entry : List.of(Map.entry(other,path),Map.entry(owner,otherSurvey),Map.entry(owner,path))) {
                     var separate = json.writeValueAsString(Map.of("requestId",id(),"text","unrelated conversation"));
-                    assertEquals(202,entry.getKey().post(entry.getValue()+"/messages",separate,JSON,true).statusCode());
+                    var legacy = entry.getKey().post(entry.getValue()+"/messages",separate,JSON,true);
+                    assertEquals(202,legacy.statusCode());
+                    assertEquals("unrelated conversation",json.readTree(legacy.body()).path("title").asString());
                     worker.next();
                     assertTrue(capture.get().path("history").isEmpty());
                 }
                 var appended = owner.post(path+"/messages?incremental=true",follow,JSON,true);
                 assertEquals(202,appended.statusCode());
+                assertEquals(renamed,json.readTree(appended.body()).path("title").asString());
                 var pair = json.readTree(appended.body()).path("messages");
                 assertEquals(2,pair.size());
                 assertEquals(pair,json.readTree(owner.get(chat+"/messages?after="+cursor).body()).path("messages"));

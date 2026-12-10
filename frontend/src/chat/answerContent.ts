@@ -1,5 +1,5 @@
 import type {ChatMessage} from './chatApi'
-import {pageLabel, readQuestion} from './readingPrompts'
+import {pageLabel, readingTitle, readQuestion} from './readingPrompts'
 import type {Section} from '../reading/types'
 import {markdownBlocks} from '../reading/notes/markdown'
 import {heading, paragraph, type AnswerEntry} from '../reading/notes/notebook'
@@ -11,8 +11,9 @@ export function answerMarkdown(text:string) {
 }
 
 export function noteFromReply(key:string,reply:ChatMessage,question:ChatMessage,sections:Section[]):AnswerEntry {
-  const {label,text,quote}=readQuestion(question)
-  const title=heading('AI · '+(label||'阅读问答'))
+  const {preset,text,quote}=readQuestion(question)
+  const scope=sections.find(section=>section.id===question.sectionIds[0])?.title
+  const title=heading('AI · '+readingTitle({...question,text},preset,quote,scope))
   const blocks:AnswerEntry['blocks']=[{...title,attrs:{...title.attrs,answerId:key}}]
 
   if(question.sectionIds.length) {

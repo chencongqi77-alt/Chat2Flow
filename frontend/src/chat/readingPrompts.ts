@@ -16,19 +16,36 @@ export const skills = [
     prompt:'用 Markdown 分点梳理原文明确提出的局限及其影响，再给出可验证的后续研究问题。区分作者的结论与推测，标明缺少哪些证据。'},
 ] as const
 export type Skill = typeof skills[number]
+const topics:Record<Skill['id'],string> = {
+  brief:'要点概览', explain:'概念解释', compare:'方法对比', contribution:'论文贡献', limits:'研究局限',
+}
+const explainSelection='请结合上下文解释这段选文。'
 
 export function pageLabel({first,last}:PdfSelection) {
   return '第 '+first+(last===first ? '' : '–'+last)+' 页'
 }
 
-export function composeDraft(draft:ChatDraft, skill:Skill|null, quote:PdfSelection|null):ChatDraft {
+function shortTitle(value:string, limit:number) {
+  const chars=Array.from(value.replace(/[\s\u0000-\u001f\u007f-\u009f]+/gu,' ').trim())
+  return chars.length<=limit ? chars.join('') : chars.slice(0,limit-1).join('').trimEnd()+'…'
+}
+
+export function readingTitle(draft:Pick<ChatDraft,'text'|'sectionIds'> & {images:readonly unknown[]}, skill:Skill|undefined|null, quote:PdfSelection|null, sectionTitle?:string) {
+  const question=shortTitle(quote && draft.text===explainSelection ? '' : draft.text,32)
+  if (question) return question
+  const scope=quote ? pageLabel(quote) : sectionTitle ? shortTitle(sectionTitle,18)+(draft.sectionIds.length>1?'等章节':'') : ''
+  const topic=skill ? topics[skill.id] : quote ? '选文解读' : draft.images.length ? '图片解读' : '章节讨论'
+  return scope ? scope+' · '+topic : skill?.id==='brief' ? '全文概览' : topic
+}
+
+export function composeDraft(draft:ChatDraft, skill:Skill|null, quote:PdfSelection|null, sectionTitle?:string):ChatDraft {
   const parts=[draft.text.trim()]
   if (skill?.prompt) parts.push(skill.prompt)
   if (quote) {
-    if (!skill && !parts[0]) parts.push('请结合上下文解释这段选文。')
+    if (!skill && !parts[0]) parts.push(explainSelection)
     parts.push('【PDF 选文 · '+pageLabel(quote)+'】\n'+quote.text)
   }
-  return {...draft,skill:skill?.id==='brief'?'brief':null,text:parts.filter(Boolean).join('\n\n')}
+  return {...draft,initialTitle:readingTitle(draft,skill,quote,sectionTitle),skill:skill?.id==='brief'?'brief':null,text:parts.filter(Boolean).join('\n\n')}
 }
 
 export function readQuestion({text,skill}:Pick<ChatDraft,'text'|'skill'>) {
@@ -36,5 +53,5 @@ export function readQuestion({text,skill}:Pick<ChatDraft,'text'|'skill'>) {
   const quote=match ? {first:Number(match[1]),last:Number(match[2]||match[1]),text:match[3]} : null
   const query=match ? text.slice(0,match.index).trimEnd() : text
   const preset=skill==='brief' ? skills[0] : skills.find(s=>s.prompt && (query===s.prompt||query.endsWith('\n\n'+s.prompt)))
-  return {label:preset?.label,quote,text:preset?.prompt ? query.slice(0,-preset.prompt.length).trimEnd() : query}
+  return {preset,label:preset?.label,quote,text:preset?.prompt ? query.slice(0,-preset.prompt.length).trimEnd() : query}
 }

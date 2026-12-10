@@ -1,6 +1,7 @@
 import {expect, test, type Locator, type Page} from '@playwright/test'
 import {fileURLToPath} from 'node:url'
 import {mockParsedSurvey,pdfAt,selectSurveyText} from './pdf'
+import {composeDraft,skills} from '../src/chat/readingPrompts'
 
 const job = 'cccccccccccccccccccccccccccccc45'
 const base = '/api/jobs/'+job
@@ -29,7 +30,7 @@ async function openChat(page:Page, mobile=false, survey=job) {
 }
 
 type Submission = {
-  requestId:string; chatId?:string; text:string; skill?:'brief'|null; sectionIds?:string[]
+  requestId:string; chatId?:string; initialTitle?:string; text:string; skill?:'brief'|null; sectionIds?:string[]
   images?:{name:string; mimeType:string; data:string}[]
 }
 type SavedImage = {id:string; name:string; mimeType:string; url:string}
@@ -80,6 +81,13 @@ async function chatApi(page:Page, turns=1) {
       const messages=before ? candidates.slice(-limit) : candidates.slice(0,limit)
       return route.fulfill({json:{...record,messages,hasMore:candidates.length>limit,nextCursor:(before ? messages[0] : messages.at(-1))?.cursor ?? 0}})
     }
+    if (req.method()==='PATCH') {
+      expect(req.headers()['x-csrf-token']).toBe('chat-csrf')
+      const record=records.find(item=>item.id===key)
+      if (!record) return route.fulfill({status:404,json:{error:'未找到对话'}})
+      record.title=req.postDataJSON().title
+      return route.fulfill({json:{title:record.title}})
+    }
     expect(key).toBe('messages')
     expect(url.searchParams.get('incremental')).toBe('true')
     expect(req.method()).toBe('POST')
@@ -90,7 +98,7 @@ async function chatApi(page:Page, turns=1) {
     let record = records.find(item => item.id===body.chatId)
     if (!record) {
       expect(body.chatId).toBeFalsy()
-      record = {id:uuid(records.length+1),title:body.text || '新会话',createdAt:stamp,updatedAt:stamp,sourceCurrent:true,messages:[]}
+      record = {id:uuid(records.length+1),title:body.initialTitle || body.text || '新会话',createdAt:stamp,updatedAt:stamp,sourceCurrent:true,messages:[]}
       records.unshift(record)
     }
     const user = message(1000+submissions.length*2,'user',body.text)
@@ -111,10 +119,95 @@ async function addImage(page:Page, panel:Locator) {
   await (await selection).setFiles(png)
 }
 
+test('默认标题区分问题、技能、选文、章节和图片',()=>{
+  const empty={text:'',skill:null,sectionIds:[],images:[]}
+  const quote={first:2,last:3,text:'这里是一段很长的论文原文'}
+  expect(composeDraft(empty,null,quote).initialTitle).toBe('第 2–3 页 · 选文解读')
+  expect(composeDraft(empty,skills[1],quote).initialTitle).toBe('第 2–3 页 · 概念解释')
+  expect(composeDraft(empty,skills[2],null).initialTitle).toBe('方法对比')
+  expect(composeDraft({...empty,sectionIds:['s1']},null,null,'检索方法').initialTitle).toBe('检索方法 · 章节讨论')
+  expect(composeDraft({...empty,images:[{name:'截图.png',data:'',mimeType:'image/png'}]},null,null).initialTitle).toBe('图片解读')
+  expect(composeDraft({...empty,text:'📖'.repeat(33)},null,null).initialTitle).toBe('📖'.repeat(31)+'…')
+})
+
+for (const mobile of [false,true]) test((mobile?'手机':'桌面')+'列表与会话内改名，返回、收起和刷新均保留',async({page},testInfo)=>{
+  if (mobile) await page.setViewportSize({width:390,height:844})
+  await chatApi(page)
+  const errors:string[]=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  page.on('console',m=>{if (m.type()==='error') errors.push(m.text())})
+  const panel=await openChat(page,mobile)
+  const history=panel.getByRole('region',{name:'对话记录'})
+  const prompt=panel.getByRole('textbox',{name:'消息',exact:true})
+  const name=panel.getByRole('textbox',{name:'对话名称'})
+  await expect(page).toHaveURL(url=>url.pathname==='/reader.html' && url.searchParams.get('job')===job)
+  await expect(page).toHaveTitle(/检索增强生成综述/)
+  await expect(panel.getByRole('heading',{name:'最近对话'})).toBeVisible()
+  await expect(page.locator('vite-error-overlay')).toHaveCount(0)
+  await prompt.fill('还未发送的问题')
+  await history.getByRole('button',{name:/查看全部/}).click()
+  await history.getByRole('button',{name:'重命名「'+titles[3]+'」'}).click()
+  await expect(name).toBeFocused()
+  await name.fill('未提交')
+  await name.press('Escape')
+  await expect(history.getByRole('button',{name:'重命名「'+titles[3]+'」'})).toBeFocused()
+  await history.getByRole('button',{name:'重命名「'+titles[3]+'」'}).click()
+  await name.fill('稀疏检索的适用场景')
+  await name.press('Enter')
+  await expect(history.getByText('稀疏检索的适用场景',{exact:true})).toBeVisible()
+  await expect(prompt).toHaveValue('还未发送的问题')
+  await history.getByRole('button',{name:'收起记录'}).click()
+  await history.getByRole('button',{name:/查看全部/}).click()
+  await history.getByText('稀疏检索的适用场景',{exact:true}).click()
+  await expect(panel.getByRole('heading',{name:'稀疏检索的适用场景'})).toBeVisible()
+  await panel.getByRole('button',{name:'重命名对话'}).click()
+  await name.fill('稠密与稀疏检索的取舍')
+  await expect(panel.getByRole('button',{name:'保存名称'})).toBeInViewport()
+  if (mobile) await testInfo.attach('mobile-name-editor',{body:await panel.screenshot(),contentType:'image/png'})
+  await panel.getByRole('button',{name:'保存名称'}).click()
+  await expect(panel.getByRole('heading',{name:'稠密与稀疏检索的取舍'})).toBeVisible()
+  await panel.getByRole('button',{name:'返回对话记录'}).click()
+  await page.reload()
+  if (mobile) await page.getByRole('button',{name:'阅读辅助',exact:true}).click()
+  await page.getByRole('tab',{name:'AI 对话'}).click()
+  await history.getByRole('button',{name:/查看全部/}).click()
+  await expect(history.getByText('稠密与稀疏检索的取舍',{exact:true})).toBeVisible()
+  if (!mobile) await testInfo.attach('desktop-chat-history',{body:await panel.screenshot(),contentType:'image/png'})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(mobile?390:1360)
+  expect(errors).toEqual([])
+})
+
+test('空白、超长和保存失败均保留编辑状态，可用原输入重试',async({page})=>{
+  const {records}=await chatApi(page)
+  const panel=await openChat(page)
+  await panel.getByRole('button',{name:'重命名「'+titles[0]+'」'}).click()
+  const name=panel.getByRole('textbox',{name:'对话名称'})
+  const save=panel.getByRole('button',{name:'保存名称'})
+  await name.fill('输入法选词中')
+  await name.dispatchEvent('compositionstart')
+  await name.press('Enter')
+  await expect(name).toBeVisible()
+  expect(records[0].title).toBe(titles[0])
+  await name.dispatchEvent('compositionend')
+  await name.fill('　')
+  await expect(save).toBeDisabled()
+  await name.fill('📖'.repeat(61))
+  await expect(panel.getByRole('alert')).toContainText('60')
+  await expect(save).toBeDisabled()
+  await name.fill('   检索   方法  ')
+  await page.route('**'+base+'/chats/'+records[0].id,route=>route.fulfill({status:503,json:{error:'暂时无法保存'}}),{times:1})
+  await save.click()
+  await expect(panel.getByRole('alert')).toContainText('暂时无法保存')
+  await expect(name).toHaveValue('   检索   方法  ')
+  expect(records[0].title).toBe(titles[0])
+  await save.click()
+  await expect(panel.getByText('检索 方法',{exact:true})).toBeVisible()
+})
+
 test('回看当前综述的历史会话，新对话发送和追问后可重新打开', async ({page}) => {
   const {submissions,account,calls} = await chatApi(page)
   const panel = await openChat(page)
-  const history = panel.getByRole('region',{name:'聊天记录'})
+  const history = panel.getByRole('region',{name:'对话记录'})
   const log = panel.getByRole('log',{name:'对话消息'})
   const composer = panel.getByRole('textbox',{name:'消息',exact:true})
   await expect(history.getByText(titles[0],{exact:true})).toBeVisible()
@@ -132,12 +225,13 @@ test('回看当前综述的历史会话，新对话发送和追问后可重新�
   await panel.getByRole('button',{name:'发送',exact:true}).click()
   await expect(log.getByText('已回答第 2 个问题',{exact:true})).toBeVisible()
   expect(submissions.map(turn => turn.chatId ?? null)).toEqual([null,uuid(5)])
+  expect(submissions.map(turn => turn.initialTitle)).toEqual([first,undefined])
   expect(calls.filter(call=>call.endpoint==='status')).toHaveLength(2)
   expect(calls.filter(call=>call.query.includes('after='))).toHaveLength(2)
   expect(submissions[0].requestId).not.toBe(submissions[1].requestId)
   await expect(log.getByText(first,{exact:true})).toBeVisible()
   await expect(log.getByText('已有回复 1 · '+titles[3],{exact:true})).toHaveCount(0)
-  await panel.getByRole('button',{name:'聊天记录',exact:true}).click()
+  await panel.getByRole('button',{name:'返回对话记录',exact:true}).click()
   await history.getByText(titles[0],{exact:true}).click()
   await expect(log.getByText('已有回复 1 · '+titles[0],{exact:true})).toBeVisible()
   await expect(log.getByText(first,{exact:true})).toHaveCount(0)
@@ -240,7 +334,8 @@ test('手机端可直接提交全文简述且下一轮恢复普通提问', async
   await brief.click()
   await panel.getByRole('button',{name:'发送',exact:true}).click()
   await expect(panel.getByText('已回答第 1 个问题')).toBeVisible()
-  expect(submissions[0]).toMatchObject({text:'',skill:'brief',sectionIds:[]})
+  expect(submissions[0]).toMatchObject({initialTitle:'全文概览',text:'',skill:'brief',sectionIds:[]})
+  await expect(panel.getByRole('heading',{name:'全文概览'})).toBeVisible()
   await expect(brief).toHaveAttribute('aria-pressed','false')
   await expect(brief).toBeInViewport()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
@@ -250,7 +345,7 @@ test('手机长对话可滚动，底部输入框保持可见', async ({page}) =>
   await page.setViewportSize({width:390,height:844})
   await chatApi(page,30)
   const panel = await openChat(page,true)
-  await panel.getByRole('region',{name:'聊天记录'}).getByText(titles[0],{exact:true}).click()
+  await panel.getByRole('region',{name:'对话记录'}).getByText(titles[0],{exact:true}).click()
   const log = panel.getByRole('log',{name:'对话消息'})
   const composer = panel.getByRole('textbox',{name:'消息',exact:true})
   await expect(log.getByText('已有回复 30 · '+titles[0],{exact:true})).toBeInViewport()
@@ -285,7 +380,7 @@ test('快捷技能保留输入和章节，发送一次后恢复普通对话',asy
   expect(submissions).toHaveLength(0)
   await panel.getByRole('button',{name:'发送',exact:true}).click()
   await expect(panel.getByText('已回答第 1 个问题')).toBeVisible()
-  expect(submissions[0]).toMatchObject({text:expect.stringContaining('Markdown 表格'),skill:null,sectionIds:['section-1']})
+  expect(submissions[0]).toMatchObject({initialTitle:'哪个适合短文本？',text:expect.stringContaining('Markdown 表格'),skill:null,sectionIds:['section-1']})
   expect(submissions[0].text).not.toContain('局限及其影响')
   await expect(panel.getByRole('log')).not.toContainText('Markdown 表格')
   await expect(panel.getByRole('log')).toContainText('哪个适合短文本？')
@@ -322,10 +417,12 @@ for(const mobile of [false,true])test((mobile?'手机':'桌面')+'直接从 PDF 
   await input.fill('问'.repeat(4000))
   await expect(panel.getByRole('alert')).toContainText('超出')
   await expect(panel.getByRole('button',{name:'发送',exact:true})).toBeDisabled()
-  await input.fill('为什么这样分类？')
+  await input.fill(mobile?'':'为什么这样分类？')
   await panel.getByRole('button',{name:'发送',exact:true}).click()
-  await expect(panel.getByRole('log')).toContainText('为什么这样分类？')
-  expect(submissions[0].text).toMatch(/为什么这样分类？\n\n【PDF 选文 · 第 2 页】\n.*software engineering/)
+  const expectedTitle=mobile?'第 2 页 · 选文解读':'为什么这样分类？'
+  await expect(panel.getByRole('heading',{name:expectedTitle})).toBeVisible()
+  expect(submissions[0].initialTitle).toBe(expectedTitle)
+  expect(submissions[0].text).toMatch(/(?:为什么这样分类？|请结合上下文解释这段选文。)\n\n【PDF 选文 · 第 2 页】\n.*software engineering/)
   await expect(panel.getByRole('button',{name:'移除选文'})).toHaveCount(0)
 })
 
@@ -366,6 +463,7 @@ test('Markdown 安全渲染，保存失败后重试不重复追加，笔记能�
   await expect(note).toContainText('问题 1')
   await expect(note).toContainText('原文证据片段')
   await expect(note.locator('h2')).toHaveCount(1)
+  await expect(note.locator('h2')).toHaveText('AI · '+titles[0]+'，问题 1')
   await expect(note.locator('strong').first()).toHaveText('稠密检索')
   await pdfAt(page,1)
   await note.getByRole('link',{name:/第 2 页/}).click()

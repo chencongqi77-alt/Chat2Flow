@@ -12,12 +12,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
-record ChatInput(UUID chatId, UUID requestId, String text, String skill, List<String> sectionIds, List<Upload> images) {
+record ChatInput(UUID chatId, UUID requestId, String text, String skill, List<String> sectionIds, List<Upload> images, String initialTitle) {
     record Upload(String name, String mimeType, String data) {}
     record Image(String name, String mimeType, byte[] bytes) {}
     record Checked(String text, String skill, List<String> sections, List<Image> images, String hash) {}
     static final int MAX_IMAGE = 2 * 1024 * 1024;
     static final int MAX_BODY = 2 * ((MAX_IMAGE + 2) / 3 * 4) + 64 * 1024;
+    static final int MAX_TITLE = 60;
+
+    static String checkedTitle(String value) {
+        String title = value == null ? "" : value.replaceAll("(?U)\\s+", " ").strip();
+        if (title.isEmpty() || title.codePointCount(0, title.length()) > MAX_TITLE ||
+                title.codePoints().anyMatch(Character::isISOControl))
+            throw bad("对话名称须为 1 至 60 个字符");
+        return title;
+    }
 
     Checked check(ObjectMapper json) {
         String prompt = text == null ? "" : text.strip();

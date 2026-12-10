@@ -1,10 +1,10 @@
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {ArrowLeft, AtSign, ChevronDown, LocateFixed, MessageSquarePlus, NotebookPen, Sparkles} from 'lucide-react'
+import {ArrowLeft, AtSign, LocateFixed, Plus, NotebookPen, Sparkles} from 'lucide-react'
 import {ApiError, newRequestId} from '../api'
 import {platformUser} from '../account/session'
-import {useApi} from '../useApi'
 import ChatComposer from './ChatComposer'
-import {hasPendingReply, postChat, readChat, type Chat, type ChatDraft, type ChatMessage, type ChatSummary} from './chatApi'
+import {ChatHistory, ChatName} from './ChatHistory'
+import {hasPendingReply, postChat, type Chat, type ChatDraft, type ChatMessage} from './chatApi'
 import ChatMarkdown from './ChatMarkdown'
 import {noteFromReply} from './answerContent'
 import {pageLabel, readQuestion, type PdfSelection} from './readingPrompts'
@@ -13,41 +13,11 @@ import {mergeTurn,useConversation,type Thread} from './useConversation'
 import type {Section} from '../reading/types'
 import './survey-chat.css'
 
-const date = new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
-const initialHistorySize = 3
-
 export type SurveyChatProps = {
   jobId:string; ready:boolean; sections:Section[]
   onLocate:(page:number,blockIndex?:number,sectionId?:string)=>void
   quote:PdfSelection|null; clearQuote:(quote:PdfSelection)=>void
   notes:{progress:NoteProgress;busy:boolean;save:(entry:AnswerEntry)=>void;open:(key:string)=>void}
-}
-
-function dateLabel(value:string) {
-  return Number.isNaN(Date.parse(value)) ? '' : date.format(new Date(value))
-}
-
-function HistoryList({path,revision,disabled,onOpen}:{
-  path:string; revision:number; disabled:boolean; onOpen:(id:string)=>void
-}) {
-  const [expanded,expand] = useState(false)
-  const history = useApi<{chats:ChatSummary[]}>(path,revision,readChat)
-  const records = history.data?.chats
-  const visible = expanded ? records : records?.slice(0,initialHistorySize)
-  return <section className="chat-history" aria-label="聊天记录">
-    {history.error ? <div className="chat-load-error">
-      <p role="alert">{history.error}</p><button type="button" onClick={history.retry}>重试</button>
-    </div> : !records ? <p className="chat-hint" role="status">正在读取聊天记录…</p> :
-    records.length ? <ul className="chat-history-list">
-      {visible?.map(item => <li key={item.id}><button type="button" disabled={disabled} onClick={()=>onOpen(item.id)}>
-        <span className="chat-history-title">{item.title}</span><time dateTime={item.updatedAt}>{dateLabel(item.updatedAt)}</time>
-      </button></li>)}
-    </ul> : <p className="chat-hint">这篇综述还没有对话。</p>}
-    {records && records.length > initialHistorySize && <button className="chat-text-action" type="button"
-      onClick={() => expand(value => !value)} aria-expanded={expanded}>
-      {expanded ? '收起记录' : '查看全部（'+records.length+'）'}<ChevronDown size={14} aria-hidden="true"/>
-    </button>}
-  </section>
 }
 
 type ConversationTools=Pick<SurveyChatProps,'sections'|'onLocate'|'notes'>
@@ -122,6 +92,8 @@ export default function SurveyChat({jobId,ready,sections,onLocate,quote,clearQuo
   const path = '/api/jobs/'+encodeURIComponent(jobId)+'/chats'
   const [thread,setThread] = useState<Thread>()
   const [revision,setRevision] = useState(0)
+  const [editingTitle,setEditingTitle] = useState<string|null>(null)
+  const [savedTitle,setSavedTitle] = useState<string>()
   const [draftKey,setDraftKey] = useState(0)
   const [sending,setSending] = useState(false)
   const [sendError,setSendError] = useState('')
@@ -146,6 +118,8 @@ export default function SurveyChat({jobId,ready,sections,onLocate,quote,clearQuo
   }, [thread,latest?.id,latest?.status])
 
   function openThread(id?:string) {
+    setEditingTitle(null)
+    setSavedTitle(undefined)
     setThread(id ? {id} : undefined)
     setSendError('')
     setDraftKey(value => value + 1)
@@ -184,11 +158,12 @@ export default function SurveyChat({jobId,ready,sections,onLocate,quote,clearQuo
 
   return <div className="survey-chat">
     <header className="chat-header">
-      {thread && <button className="chat-icon-button" type="button" aria-label="聊天记录" title="聊天记录" disabled={sending}
+      {thread && !editingTitle && <button className="chat-icon-button" type="button" aria-label="返回对话记录" title="返回对话记录" disabled={sending}
         onClick={()=>openThread()}><ArrowLeft size={18} aria-hidden="true"/></button>}
-      <h3 title={chat?.title}>{thread ? chat?.title || '对话' : '聊天记录'}</h3>
-      <button className="chat-icon-button" type="button" aria-label="新建对话" title="新建对话" disabled={sending}
-        onClick={() => {openThread(); requestAnimationFrame(()=>prompt.current?.focus())}}><MessageSquarePlus size={18} aria-hidden="true"/></button>
+      {thread && chat ? <ChatName key={thread.id} record={chat} path={path} username={username} disabled={sending}
+        title={savedTitle} editing={editingTitle===thread.id} onSave={setSavedTitle} onEdit={setEditingTitle}/> : <h3>{thread?'正在打开对话…':'最近对话'}</h3>}
+      {!editingTitle && <button className={thread?'chat-icon-button':'chat-new'} type="button" aria-label="新建对话" title="新建对话" disabled={sending}
+        onClick={() => {openThread(); requestAnimationFrame(()=>prompt.current?.focus())}}><Plus size={17} aria-hidden="true"/>{!thread && '新建对话'}</button>}
     </header>
     <div className="chat-scroll" ref={scroll} tabIndex={0}>
       {thread ? <>
@@ -198,7 +173,7 @@ export default function SurveyChat({jobId,ready,sections,onLocate,quote,clearQuo
           !error && <p className="chat-hint" role="status">正在读取对话…</p>}
         {error && <div className="chat-load-error"><p role="alert">{error}</p>
           <button type="button" onClick={retry}>重试</button></div>}
-      </> : <HistoryList path={path} revision={revision} disabled={sending} onOpen={openThread}/>}
+      </> : <ChatHistory key={draftKey} path={path} username={username} revision={revision} disabled={sending} onOpen={openThread}/>}
     </div>
     <ChatComposer key={draftKey} promptRef={prompt} sections={sections} ready={ready} quote={quote} clearQuote={clearQuote}
       blocked={!canContinue || !threadReady || sending || waiting} waiting={sending || waiting} error={sendError} onSend={send}/>
